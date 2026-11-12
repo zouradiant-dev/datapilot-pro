@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from datapilot.contracts import AgentFailure
 from datapilot.ingestion.common import digest
 from datapilot.persistence.backend import execute, json_value
+from datapilot.web import tenant_access
 from datapilot.web.chat_contracts import ChatDraft, GoalContractView, MessageView
 from datapilot.web.contracts import CreateTask
 from datapilot.web.intent import resolve
@@ -20,6 +21,8 @@ class ChatService:
         self.store = product.store
 
     def _lock(self, conn):
+        if self.store.quota:
+            self.store.quota.lock(conn)
         # Same owner lock/order as WebStore.command; quotas and Run linking are atomic.
         execute(
             conn,
@@ -45,6 +48,30 @@ class ChatService:
         )
         if not row:
             deny("CHAT_UNAVAILABLE", "Conversation is unavailable or expired")
+        policy = self.store.policy.tenant
+        if policy:
+            bound = (
+                execute(
+                    conn,
+                    "SELECT subject,epoch FROM execution.p10a_conversation_authority "
+                    "WHERE conversation_id=:id",
+                    id=id_,
+                )
+                .mappings()
+                .one_or_none()
+            )
+            principal = tenant_access.actor(policy)
+            if bound is None or (
+                principal and principal.subject != bound["subject"] and principal.role != "reviewer"
+            ):
+                tenant_access.reject()
+            if (
+                principal
+                and tenant_access.membership(conn, policy, principal.subject, principal.epoch).role
+                != principal.role
+            ):
+                tenant_access.reject()
+            tenant_access.membership(conn, policy, bound["subject"], bound["epoch"])
         return row
 
     def _payload(self, row):
@@ -156,9 +183,16 @@ class ChatService:
         fresh = await self.product.task_payload(request)
         if fresh != base_payload(self._payload(row)["goal_contract"]):
             deny("RECOVERY_VERSION", "合同的数据、定义或宿主配置已变化，请重新确认")
+        if self.store.policy.tenant:
+            with self.store.transaction() as conn:
+                row = self._message(conn, cid, mid)
+                state, _ = self._goal_state(conn, row)
         return self._goal_view(row, state)
 
     def _actor(self, conn, actor):
+        if self.store.policy.tenant:
+            self.store.active_session(conn, actor)
+            return
         if (
             not actor
             or not execute(
@@ -241,15 +275,17 @@ class ChatService:
         ):
             deny("GOAL_STALE", "请重新读取当前完整合同；旧确认不能复用")
 
-    def confirmed_run_goal(self, payload, run_id):
+    def confirmed_run_goal(self, payload, run_id, *, conn=None):
         from datapilot.web.goal_confirmation import bind_payload
 
+        if conn is None:
+            with self.store.transaction() as current:
+                return self.confirmed_run_goal(payload, run_id, conn=current)
         ref = payload["goal_confirmation"]
-        with self.store.transaction() as conn:
-            row = self._message(conn, ref["conversation_id"], ref["message_id"])
-            state, event = self._goal_state(conn, row)
-            if row["run_id"] != run_id:
-                deny("RECOVERY_IDENTITY", "确认仅绑定原业务Run")
+        row = self._message(conn, ref["conversation_id"], ref["message_id"])
+        state, event = self._goal_state(conn, row)
+        if row["run_id"] != run_id:
+            deny("RECOVERY_IDENTITY", "确认仅绑定原业务Run")
         if state != "confirmed" or not event or event["event_id"] != ref["event_id"]:
             deny("GOAL_REVOKED", "确认已撤回、替换或过期")
         snapshot = self._payload(row)["goal_contract"]
@@ -268,6 +304,9 @@ class ChatService:
 
     def create(self, key, body):
         self._key(key)
+        policy = self.store.policy.tenant
+        principal = tenant_access.actor(policy, required=True)
+        key = self.store._tenant_request_key(key)
         hashed = digest(body.model_dump(mode="json"))
         with self.store.transaction() as conn:
             self._lock(conn)
@@ -293,7 +332,7 @@ class ChatService:
             ).scalar_one()
             if count >= 30:
                 deny("CHAT_QUOTA", "At most 30 active conversations")
-            return dict(
+            row = dict(
                 execute(
                     conn,
                     "INSERT INTO execution.web_conversations "
@@ -308,16 +347,45 @@ class ChatService:
                 .mappings()
                 .one()
             )
+            if principal:
+                if (
+                    tenant_access.membership(conn, policy, principal.subject, principal.epoch).role
+                    != principal.role
+                ):
+                    tenant_access.reject()
+                execute(
+                    conn,
+                    "INSERT INTO execution.p10a_conversation_authority"
+                    "(conversation_id,subject,epoch) VALUES (:id,:subject,:epoch)",
+                    id=row["conversation_id"],
+                    subject=principal.subject,
+                    epoch=principal.epoch,
+                )
+            return row
 
     def conversations(self):
+        principal = tenant_access.actor(self.store.policy.tenant)
+        by_subject = principal and principal.role != "reviewer"
+        subject_filter = (
+            "AND EXISTS (SELECT 1 FROM execution.p10a_conversation_authority a "
+            "WHERE a.conversation_id=web_conversations.conversation_id "
+            "AND a.subject=:subject AND a.epoch=:epoch) "
+            if by_subject
+            else ""
+        )
         with self.store.transaction() as conn:
             return (
                 execute(
                     conn,
                     "SELECT conversation_id,created_at,expires_at FROM execution.web_conversations "
-                    "WHERE owner=:o AND expires_at>now() "
+                    f"WHERE owner=:o AND expires_at>now() {subject_filter}"
                     "ORDER BY created_at DESC,conversation_id LIMIT 30",
                     o=self.store.policy.owner,
+                    **(
+                        {"subject": principal.subject, "epoch": principal.epoch}
+                        if by_subject
+                        else {}
+                    ),
                 )
                 .mappings()
                 .all()
@@ -381,8 +449,12 @@ class ChatService:
                 .all()
             )
         selected = rows[:20]
+        messages = [await self._view(r) for r in reversed(selected)]
+        if self.store.policy.tenant:
+            with self.store.transaction() as conn:
+                self._conversation(conn, id_)
         return {
-            "messages": [await self._view(r) for r in reversed(selected)],
+            "messages": messages,
             "next_before": selected[-1]["sequence"] if len(rows) > 20 else None,
         }
 

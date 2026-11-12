@@ -17,13 +17,65 @@ from datapilot.ingestion.service import IngestionService
 from datapilot.persistence.backend import Backend, execute
 from datapilot.persistence.inspection import inspect_run
 from datapilot.rag.contracts import CorpusPin, RagScope, Target
-from datapilot.reporting.contracts import DocumentFact, DocumentGoal, ReportScope
+from datapilot.reporting.contracts import DocumentFact, DocumentGoal, ReportScope, UnboundMetricGoal
 from datapilot.runtime.mcp_client import dataset_session
 from datapilot.semantics.registry import RegistryStore
 from datapilot.web.admission import AdmissionGate
-from datapilot.web.config import private_directory
+from datapilot.web.config import STRUCTURE_CACHE_VERSION, private_directory
 from datapilot.web.contracts import CitationView, ErrorInfo, MetricFact, ReportView, TaskView
-from datapilot.web.store import deny
+from datapilot.web.store import dataset_payload, deny
+
+_INVOICE_SCOPE_LIMITS = (
+    (
+        r"(?:只|仅)(?:看|统计|计算|汇总|纳入|限)\s*(?:指定)?客户|"
+        r"(?:筛选|限定|按)\s*(?:指定)?客户|\b(?:filter(?:ed)?\s+by|only\s+for)\s+customer\b",
+        "客户筛选",
+    ),
+    (
+        r"同比|环比|\b(?:year[- ]over[- ]year|month[- ]over[- ]month|yoy|mom)\b",
+        "同比或环比计算",
+    ),
+    (
+        r"逐笔|逐行|(?:列出|查看|提供)\s*(?:业务|账单|发票)?明细|\b(?:itemized|row[- ]level)\b",
+        "逐笔明细",
+    ),
+    (r"(?:收款|到账|付款|支付)(?:日(?:期)?|时间)|\b(?:receipt|payment)\s+date\b", "非开票日期口径"),
+)
+
+
+def metric_scope_requirements(request):
+    """Preserve explicit requirements beyond the verified paid-invoice recipe."""
+    if not any(metric.metric_id == "paid_invoice_revenue" for metric in request.metrics):
+        return request.causal_requested, []
+    causal = request.causal_requested or bool(
+        re.search(
+            r"(?:解释|分析|说明|查明|给出).{0,24}原因|为什么|为何|"
+            r"\b(?:explain|identify|determine)\b.{0,48}\bcause\b",
+            request.question,
+            re.I,
+        )
+    )
+    missing = [
+        label
+        for pattern, label in _INVOICE_SCOPE_LIMITS
+        if re.search(pattern, request.question, re.I)
+    ]
+    if not missing:
+        return causal, []
+    # One report-only gap preserves the goal budget even if several dimensions are missing.
+    used = {metric.goal_id for metric in request.metrics}
+    goal_id = "unbound_metric_scope"
+    for suffix in range(1, len(used) + 1):
+        if goal_id not in used:
+            break
+        goal_id = f"unbound_metric_scope_{suffix}"
+    return causal, [
+        UnboundMetricGoal(
+            goal_id=goal_id,
+            description="、".join(missing),
+            reason="p3_evidence_required",
+        )
+    ]
 
 
 def safe_name(name, extensions):
@@ -173,9 +225,13 @@ def report_view(run_id, report):
 
 class ProductService:
     def __init__(self, settings, store):
-        self._settings, self.store, self.policy = settings, store, store.policy
+        self._settings, self.store, self.policy = (
+            store.effective_settings(settings),
+            store,
+            store.policy,
+        )
         self._host_bound = False
-        self.admission = AdmissionGate(self.policy, store, settings)
+        self.admission = AdmissionGate(self.policy, store, self._settings)
 
     @property
     def settings(self):
@@ -183,6 +239,7 @@ class ProductService:
 
     @settings.setter
     def settings(self, value):
+        value = self.store.effective_settings(value)
         if self._host_bound:
             self.store.publish_host_settings(value)
         self._settings = value
@@ -243,7 +300,7 @@ class ProductService:
         ):
             deny("SCHEMA_CONFIRMATION_REQUIRED", "Confirm the current schema before importing")
         importer = IngestionService(
-            management_url("ingest"), storage_dir=self.policy.data_dir / "sources"
+            management_url("ingest"), storage_dir=self.policy.private_data_dir / "sources"
         )
         try:
             result = importer.import_file(
@@ -392,13 +449,15 @@ class ProductService:
                 ],
                 independent_facts=request.documents.independent_facts,
             )
+        causal, unbound = metric_scope_requirements(request)
         report = ReportScope(
             owner=self.policy.owner,
             question=request.question,
             datasets=DatasetScope(bindings=list(bindings.values())),
             metrics=request.metrics,
             document_goal=doc_goal,
-            causal_requested=request.causal_requested,
+            causal_requested=causal,
+            unbound_metric_goals=unbound,
         )
         return {
             "question": request.question,
@@ -408,31 +467,42 @@ class ProductService:
             "sources": sources,
             "contexts": contexts,
             "host_policy_sha256": self.store.host_settings_hash(self.settings),
-            "settings": self.settings.model_dump(
-                mode="json",
-                exclude={
-                    "api_key",
-                    "reader_database_url",
-                    "upload_reader_database_url",
-                    "runtime_database_url",
-                    "rag_reader_database_url",
-                },
+            "settings": self.settings.execution_policy(),
+            **({"service_policy": self.store.quota.binding} if self.store.quota else {}),
+            **(
+                {"structural_cache_policy": STRUCTURE_CACHE_VERSION}
+                if self.policy.structural_metric_cache
+                else {}
             ),
         }
 
-    def check_dispatch_authority(self, id_, payload):
+    def check_dispatch_authority(self, id_, payload, *, conn=None, generations=None):
         """Recheck revocable host metadata without opening a new business session."""
-        self.store.check_host_settings(self.settings)
-        if self.store.run(id_)["payload"] != payload:
-            deny("RECOVERY_IDENTITY", "Run payload changed during execution")
+        if conn is None:
+            with self.store.transaction() as current:
+                return self.check_dispatch_authority(
+                    id_, payload, conn=current, generations=generations
+                )
+        chat = None
         if payload.get("goal_confirmation"):
             from datapilot.web.chat import ChatService
 
-            ChatService(self).confirmed_run_goal(payload, id_)
+            chat = ChatService(self)
+            chat._lock(conn)
+        self.store.check_host_settings(self.settings, conn=conn)
+        row = self.store.run(id_, conn)
+        self.store.check_tenant_run(conn, row)
+        if row["payload"] != payload:
+            deny("RECOVERY_IDENTITY", "Run payload changed during execution")
+        if chat:
+            chat.confirmed_run_goal(payload, id_, conn=conn)
         scope = payload["report_scope"]
         bindings = {(b["dataset_id"], b["version"]) for b in scope["datasets"]["bindings"]}
-        for dataset_id, version in bindings:
-            current = self.store.dataset(dataset_id, version)
+        observed_generations = {}
+        for dataset_id, version in sorted(bindings):
+            grant = self.store.dataset_grant(conn, dataset_id, version)
+            current = dataset_payload(grant)
+            observed_generations[dataset_id, version] = grant["cache_generation"]
             if current["schema"]["source_sha256"] != payload["sources"][dataset_id]:
                 deny("WEB_SOURCE_CHANGED", "Authorized Dataset snapshot changed")
             for metric in scope["metrics"]:
@@ -450,14 +520,32 @@ class ProductService:
         for pin in (payload.get("rag_scope") or {}).get("corpora", []):
             if not any(
                 row["payload"] == pin and (row["dataset_id"], row["dataset_version"]) in bindings
-                for row in self.store.corpora(corpus_id=pin["corpus_id"])
+                for row in self.store.corpora(corpus_id=pin["corpus_id"], conn=conn)
             ):
                 deny("WEB_SCOPE", "Host-authorized document index changed")
+        if generations is not None and observed_generations != generations:
+            deny("WEB_SOURCE_CHANGED", "Dataset grant changed before publication")
+        return row, observed_generations
+
+    def publication_guard(self, conn, id_, payload, generations, reviewed_metric=None):
+        row, _ = self.check_dispatch_authority(id_, payload, conn=conn, generations=generations)
+        if row["cancel_requested"]:
+            deny("WEB_FORBIDDEN", "Cancelled run cannot publish a report")
+        if reviewed_metric:
+            return reviewed_metric.guard(conn)
+        return row, None
 
     async def authorize_run(self, id_):
-        self.store.check_host_settings(self.settings)
-        row = self.store.run(id_)
+        with self.store.transaction() as conn:
+            self.store.check_host_settings(self.settings, conn=conn)
+            row = self.store.run(id_, conn)
+            self.store.check_tenant_run(conn, row)
         p = row["payload"]
+        if "structure_sha256" in (row.get("cache_approval") or {}) and not row["cancel_requested"]:
+            from datapilot.web.metric_cache import ReviewedMetric
+
+            with self.store.transaction() as conn:
+                row, _ = ReviewedMetric(self.store, row).guard(conn)
         if p.get("goal_confirmation"):
             from datapilot.web.chat import ChatService
 
@@ -547,7 +635,7 @@ class ProductService:
         finally:
             backend.close()
 
-    async def inspect(self, id_):
+    async def inspect(self, id_, *, actor=None):
         row = await self.authorize_run(id_)
         p = row["payload"]
         backend = Backend(
@@ -561,6 +649,8 @@ class ProductService:
         finally:
             backend.close()
         if not exists:
+            if actor is not None:
+                self.store.confirm_tenant_read(id_, actor)
             error = row["last_error"]
             status = (
                 "blocked"
@@ -582,6 +672,7 @@ class ProductService:
                     json.dumps(p["report_scope"])
                 ).metrics,
             ), None
+        _, generations = self.check_dispatch_authority(id_, p)
         observed = await inspect_run(
             self.settings,
             id_,
@@ -591,6 +682,26 @@ class ProductService:
             rag_scope=RagScope.model_validate(p["rag_scope"]) if p["rag_scope"] else None,
         )
         s, report = observed["state"], observed["report"]
+        if report:
+            from datapilot.web.metric_cache import ReviewedMetric
+
+            reviewed = (
+                ReviewedMetric(self.store, row)
+                if self.store.policy.reviewed_metric_policy and row.get("cache_approval")
+                else None
+            )
+            with self.store.transaction() as conn:
+                row, _ = self.publication_guard(conn, id_, p, generations, reviewed)
+                if actor is not None:
+                    self.store.active_session(conn, actor)
+                if row["processed_seq"] < row["command_seq"]:
+                    report = None
+                    s = {**s, "status": "running", "business_completion": None}
+        elif self.policy.tenant:
+            with self.store.transaction() as conn:
+                row, _ = self.check_dispatch_authority(id_, p, conn=conn, generations=generations)
+                if actor is not None:
+                    self.store.active_session(conn, actor)
         status = (
             "awaiting_review"
             if observed["review"]

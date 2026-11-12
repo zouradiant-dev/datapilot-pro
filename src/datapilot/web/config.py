@@ -8,9 +8,14 @@ import sys
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
+
+from datapilot.web.request_limit import RequestRatePolicy
+from datapilot.web.service_policy import ServicePolicy
+from datapilot.web.tenant_access import TenantPolicy
 
 ROOT = Path(__file__).resolve().parents[3]
+STRUCTURE_CACHE_VERSION = "p11c-structure-exact-v2"
 
 
 def private_directory(path: Path):
@@ -52,13 +57,48 @@ class HostPolicy(BaseModel):
     rag_embedding_profile: Literal["qwen3-cpu-v1", "qwen3-cuda-fp16-v1"] | None = None
     smoke_admission_file: Path | None = None
     smoke_admission_key_env: str = "DATAPILOT_SMOKE_ADMISSION_KEY"
+    exact_metric_cache: bool = False
+    structural_metric_cache: bool = False
+    deterministic_metric_fallback: bool = False
+    proactive_delivery: bool = False
+    service_policy: ServicePolicy | None = None
+    service_observation_context: Literal["local_mock", "provider_opt_in"] | None = None
+    tenant: TenantPolicy | None = None
+    request_rate: RequestRatePolicy | None = None
+
+    @model_validator(mode="after")
+    def one_metric_cache_mode(self):
+        if self.exact_metric_cache and self.structural_metric_cache:
+            raise ValueError("Choose one metric cache mode")
+        if self.owner == "__p11d_local_capacity__":
+            raise ValueError("Use a non-reserved local owner")
+        if self.tenant and self.smoke_admission_file:
+            raise ValueError("The tenant pilot cannot reuse a sealed local Live admission file")
+        return self
+
+    @property
+    def reviewed_metric_policy(self):
+        return (
+            self.exact_metric_cache
+            or self.structural_metric_cache
+            or self.deterministic_metric_fallback
+        )
+
+    @property
+    def private_data_dir(self):
+        if not self.tenant:
+            return self.data_dir
+        root = self.data_dir.resolve() / "tenants" / str(self.tenant.tenant_id)
+        if root.resolve() != root:
+            raise ValueError("Tenant storage cannot alias another directory")
+        return root
 
     def object_path(self, ref):
         import re
 
         if not re.fullmatch(r"[a-f0-9-]{36}/[\w .-]{1,128}", ref):
             raise ValueError("Invalid private object reference")
-        root = self.data_dir.resolve() / "objects"
+        root = self.private_data_dir.resolve() / "objects"
         path = root / ref
         if (
             root.is_symlink()

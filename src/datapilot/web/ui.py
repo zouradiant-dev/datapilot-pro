@@ -6,6 +6,7 @@ import streamlit as st
 from datapilot.web.client import APIClient, ClientError
 from datapilot.web.ui_chat import new_conversation, render_chat
 from datapilot.web.ui_components import render_run, show_error
+from datapilot.web.ui_delivery import render_delivery
 from datapilot.web.ui_management import render_management
 
 st.set_page_config(page_title="DataPilot Pro", page_icon="📊", layout="wide")
@@ -23,7 +24,9 @@ try:
         st.success(notice)
     with st.sidebar:
         st.header("DataPilot Pro")
-        view = st.radio("工作区", ["对话工作台", "数据管理", "设置与诊断"], key="workspace")
+        view = st.radio(
+            "工作区", ["对话工作台", "数据管理", "设置与诊断", "站内通知"], key="workspace"
+        )
         if st.button("新建对话", disabled=bool(st.session_state.get("message_intent"))):
             new_conversation(api)
             st.rerun()
@@ -60,6 +63,9 @@ try:
         st.title("设置与诊断")
         st.json(health)
         st.caption("身份、模型与预算由可信宿主配置；聊天不能改变。")
+    elif view == "站内通知":
+        st.title("站内通知")
+        render_delivery(api)
     elif report_id:
         st.title("历史任务与报告")
         render_run(api, report_id, prefix="historical-" + report_id)

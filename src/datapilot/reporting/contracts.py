@@ -149,6 +149,12 @@ class UnboundMetricGoal(Contract):
     reason: Literal["definition_missing", "p3_evidence_required"]
 
 
+class InvestigationBinding(Contract):
+    signal_id: Digest
+    admission_sha256: Digest
+    plan: Literal["planner", "template"]
+
+
 class ReportScope(Contract):
     schema_version: Literal["p6b-scope-1"] = "p6b-scope-1"
     owner: str = Field(default="local-user", min_length=1, max_length=64)
@@ -164,6 +170,7 @@ class ReportScope(Contract):
     document_explanation_policy: Literal["legacy", "evidence-reasons-v1"] = "legacy"
     goal_scope_attestation: GoalScopeAttestation | None = None
     unbound_metric_goals: list[UnboundMetricGoal] = Field(default_factory=list, max_length=6)
+    investigation: InvestigationBinding | None = None
 
     @model_serializer(mode="wrap")
     def preserve_legacy_policy(self, handler):
@@ -180,6 +187,8 @@ class ReportScope(Contract):
             value.pop("goal_scope_attestation", None)
         if not self.unbound_metric_goals:
             value.pop("unbound_metric_goals", None)
+        if self.investigation is None:
+            value.pop("investigation", None)
         return value
 
     @model_validator(mode="after")

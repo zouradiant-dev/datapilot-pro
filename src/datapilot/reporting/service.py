@@ -8,6 +8,7 @@ from datapilot.contracts import AgentFailure
 from datapilot.db.management import management_url
 from datapilot.harness.metric_verification import equal_value
 from datapilot.ingestion.common import digest
+from datapilot.llm.failover import PreIssueHealthUnavailable
 from datapilot.reporting.contracts import (
     BusinessCompletion,
     ChartPoint,
@@ -148,6 +149,8 @@ def fact_coverage(goal, documents, *, facts=None):
 
 
 class ReportService:
+    reviewed_metric = None
+
     def __init__(self, settings, scope, tools, contexts, sources, problems):
         self.settings, self.scope = settings, scope
         self.tools, self.contexts, self.sources, self.problems = tools, contexts, sources, problems
@@ -228,6 +231,25 @@ class ReportService:
                 raise AgentFailure("PLAN_INVALID", "Planner cannot reassign metric capabilities")
         return plan
 
+    def reviewed_plan(self, menu):
+        from datapilot.orchestration.contracts import ReportPlan
+
+        return self.validate_plan(
+            ReportPlan.model_validate(
+                {
+                    "tasks": [
+                        *menu,
+                        {
+                            "task_id": "report",
+                            "worker": "report",
+                            "instruction": "Project the verified metric",
+                            "dependencies": [goal["task_id"] for goal in menu],
+                        },
+                    ]
+                }
+            )
+        )
+
     async def plan(self, gateway):
         import json
 
@@ -236,6 +258,16 @@ class ReportService:
         from datapilot.orchestration.contracts import ReportPlan
 
         menu = self.plan_menu()
+        investigation = self.scope.investigation
+        if investigation and investigation.plan == "template":
+            return self.reviewed_plan(menu)
+        if (
+            self.reviewed_metric
+            and gateway.durability
+            and gateway.durability.can_plan_without_model()
+            and self.reviewed_metric.candidate(self)
+        ):
+            return self.reviewed_plan(menu)
         prompt = (
             "REPORT_PLAN_JSON: Return only a Plan JSON matching "
             + json.dumps(ReportPlan.model_json_schema())
@@ -248,14 +280,39 @@ class ReportService:
             "Do not confirm definitions, invent goals, SQL, scripts or permissions. "
             "HOST_APPROVED_GOALS: " + json.dumps(menu, ensure_ascii=False)
         )
-        reply = await gateway.invoke(
-            [SystemMessage(content=prompt), HumanMessage(content=self.scope.question)], [], "root"
-        )
+        try:
+            reply = await gateway.invoke(
+                [SystemMessage(content=prompt), HumanMessage(content=self.scope.question)],
+                [],
+                "root",
+            )
+        except PreIssueHealthUnavailable:
+            if not (
+                self.reviewed_metric
+                and self.reviewed_metric.allow_preissue_fallback(self)
+                and gateway.durability.can_plan_without_model()
+            ):
+                raise
+            if gateway.trace:
+                gateway.trace.emit("model_degradation", "verified_metric_preissue")
+            return self.reviewed_plan(menu)
         if reply.tool_calls or reply.invalid_tool_calls:
             raise AgentFailure("PLAN_INVALID", "Planner cannot call tools")
-        return self.validate_plan(ReportPlan.model_validate_json(reply.content))
+        plan = self.validate_plan(ReportPlan.model_validate_json(reply.content))
+        if investigation:
+            approved = {goal["task_id"]: goal["instruction"] for goal in menu}
+            approved["report"] = "Project the verified evidence"
+            plan = plan.model_copy(
+                update={
+                    "tasks": [
+                        task.model_copy(update={"instruction": approved[task.task_id]})
+                        for task in plan.tasks
+                    ]
+                }
+            )
+        return plan
 
-    async def compute(self, goal_id):
+    async def compute(self, goal_id, *, use_cache=True):
         request = self.requests[goal_id]
         context = self.contexts[goal_id]
         source = self.sources[request.dataset_id]["source_sha256"]
@@ -272,6 +329,10 @@ class ReportService:
                 ],
                 verified_at=datetime.now(UTC),
             )
+        if use_cache and self.reviewed_metric:
+            cached = await self.reviewed_metric.reuse(self)
+            if cached is not None:
+                return cached
         # Registry writes are isolated host infrastructure, never a Worker or MCP tool.
         registry = RegistryStore(management_url("registry"))
         try:

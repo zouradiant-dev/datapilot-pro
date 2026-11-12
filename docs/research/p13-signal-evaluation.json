@@ -1,0 +1,40 @@
+{
+  "schema_version": "p13-synthetic-evaluation-v1",
+  "detector": "median-28d-v1",
+  "parameters": "p13-thresholds-v1",
+  "fixture_start": "2025-01-06",
+  "window_days": 28,
+  "baseline_windows": 3,
+  "thresholds": {
+    "revenue": {"minimum_baseline_cny": 100, "max_baseline_relative_range": "0.20", "warning_relative": "0.25", "warning_cny": 50, "critical_relative": "0.50", "critical_cny": 100},
+    "churn": {"minimum_denominator": 20, "max_baseline_range": "0.04", "warning_delta": "0.05", "critical_delta": "0.10"}
+  },
+  "revenue_cny_by_window": [100, 104, 96, 108, 210],
+  "churned_contracts_by_window": [2, 3, 2, 3, 10],
+  "starting_contracts_per_window": 40,
+  "revised_current_revenue_cny": 260,
+  "evaluation": [
+    {"metric": "paid_invoice_revenue", "end": "2025-04-28", "label": "normal"},
+    {"metric": "subscription_churn", "end": "2025-04-28", "label": "normal"},
+    {"metric": "paid_invoice_revenue", "end": "2025-05-26", "label": "signal"},
+    {"metric": "subscription_churn", "end": "2025-05-26", "label": "signal"}
+  ],
+  "quality_cases": {
+    "short_coverage": "insufficient",
+    "late_watermark": "insufficient",
+    "calendar_exclusion": "insufficient",
+    "missing_window": "insufficient",
+    "zero_denominator": "insufficient",
+    "small_denominator": "insufficient",
+    "stale_revision": "unavailable",
+    "unconfirmed_metric": "unavailable",
+    "definition_change": "unavailable",
+    "amount_storage_change": "unavailable",
+    "cross_scope": "unavailable",
+    "fake_reference": "unavailable",
+    "forged_evidence_body": "unavailable",
+    "revoked_before_publish": "unavailable",
+    "repeat_window": "duplicate"
+  },
+  "counting": "Confusion matrix uses only the four labeled synthetic comparisons. Quality refusals, duplicate and revised-source controls are separate. No production accuracy inference."
+}

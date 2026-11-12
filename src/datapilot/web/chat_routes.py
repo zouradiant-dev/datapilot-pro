@@ -48,7 +48,7 @@ def register_chat_routes(app, product):
     )
     def launch(id_: UUID, message_id: UUID, request: ChatLaunch, http: Request):
         # Message identity itself is the persistent creation idempotency key.
-        return run_async(
+        result = run_async(
             chat.launch(
                 str(id_),
                 str(message_id),
@@ -57,6 +57,10 @@ def register_chat_routes(app, product):
                 actor=http.state.actor_session_hash,
             )
         )
+        from datapilot.web.service_observation import observe_pending
+
+        observe_pending(chat.store, result["run_id"])
+        return result
 
     @app.get(
         "/api/v1/conversations/{id_}/messages/{message_id}/goal", response_model=GoalContractView
@@ -74,7 +78,7 @@ def register_chat_routes(app, product):
         )
 
     @app.get("/api/v1/tasks/{id_}/review", response_model=ReviewView)
-    def review(id_: UUID):
+    def review(id_: UUID, incoming: Request):
         row = run_async(product.authorize_run(str(id_)))
         p = row["payload"]
         rs = p["report_scope"]
@@ -114,7 +118,7 @@ def register_chat_routes(app, product):
                     and d["semantic_version"] == m.semantic_version
                 )
             )
-        return ReviewView(
+        result = ReviewView(
             request=request,
             definitions=definitions,
             dataset_names=dataset_names,
@@ -134,3 +138,5 @@ def register_chat_routes(app, product):
             max_model_calls=product.settings.max_model_calls,
             max_tokens=product.settings.max_total_tokens,
         )
+        product.store.confirm_tenant_read(str(id_), incoming.state.actor_session_hash)
+        return result

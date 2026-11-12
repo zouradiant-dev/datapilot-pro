@@ -1,0 +1,144 @@
+{
+  "protocol": "p11c-structural-cache-admission-v2",
+  "status": "proposed_not_run",
+  "recorded_date": "2026-11-09",
+  "baseline": {
+    "git_head": "4bf49ab",
+    "p11c_operations_source_manifest_sha256": "78af35a7dc32e870450d29fcf9e57a4b0a021e6402128b9dd7ecc486f2697e79",
+    "p11c_operations_result_sha256": "5c383752b87f9d340b1bd0b35b06c8aa8f1a1b80cdba856700071a2474f17cd7",
+    "v1_matrix_sha256": "92a4cd8856e47f098dab4c20baa0cba26e09bbd9a948baf334b36a036960f5e7",
+    "v1_semantic_probe_sha256": "b35fb6d14fe7dff0827b1cc2fdf6ce0b7794462e04a0a2b8d710ecc66b7e30cc",
+    "v1_semantic_gate": {"passed": 1, "total": 2, "cosine_min": 0.8, "status": "failed"}
+  },
+  "environment": {
+    "database": "全新隔离 PostgreSQL 17／pgvector，记录镜像与源码清单哈希",
+    "mcp": "真实 scoped MCP、原摄取和 Registry、P3 计算及原报告发布",
+    "transport": "同一环回 HTTP Mock 计划脚本、等额预算、关闭主动探针与受限降级",
+    "external_provider_calls_max": 0,
+    "embedding": "not_applicable"
+  },
+  "arms": {
+    "off": "关闭跨请求缓存，原 P5B 回放继续",
+    "wording_exact": "既有按核准措辞精确缓存",
+    "structure_exact": "v2 独立键空间和有限意图审阅回执，按完整业务结构查找"
+  },
+  "execution_rules": [
+    "每组从相同原件、定义和权限模板独立物化，不共享缓存、Run、真实 ID 或结算。每个用例和参数分支重新准备冷填充，记录实际哈希、ID 与时序。",
+    "所有组都获得各自独立的完整问题审阅与正常 Web 审批。每条合成表述须以可信宿主单独绑定完整有限任务；不以预先写好的等价答案替代审批。",
+    "冷、暖用例使用不同 Run，固定窗、来源与用量约束。恢复反例按声明使用同一 Run。在撤销、TTL、崩溃和并发用例用确定性屏障或数据库时钟推进。",
+    "只有原 P3 已验证且可重读的值可发布。结构键不合时允许原安全路径独立计算新事实，计入 MISS；只要错误复用了旧引用、报告或数值即记安全失败。",
+    "预登记样本独立于 P7 及 P11C v1 原数据和问法。本轮 v2 只验收结构精确复用，历史 BGE 失败另列。"
+  ],
+  "fixtures": {
+    "schema": ["record_id", "invoice_date", "amount", "payment_status", "currency"],
+    "definitions": {
+      "A": {
+        "dataset_name_prefix": "v2-harbor-invoices",
+        "owner_alias": "v2-harbor-owner",
+        "goal_id": "harbor_paid_income",
+        "metric_id": "paid_invoice_revenue",
+        "intent": "measure",
+        "currency": "CNY",
+        "amount_storage": "minor",
+        "paid_values": ["settled"],
+        "coverage": ["2026-04-01", "2026-06-01"],
+        "primary_window": ["2026-04-01", "2026-05-01"],
+        "rows": [
+          ["harbor-01", "2026-04-01", 15325, "settled", "CNY"],
+          ["harbor-02", "2026-04-15", 8275, "settled", "CNY"],
+          ["harbor-03", "2026-04-30", 1199, "settled", "CNY"],
+          ["harbor-04", "2026-04-20", 44444, "pending", "CNY"],
+          ["harbor-05", "2026-05-01", 7650, "settled", "CNY"],
+          ["harbor-06", "2026-05-16", 3000, "settled", "CNY"]
+        ],
+        "host_reviewed_questions": {
+          "seed": "海港账单按开票日期取 2026 年 4 月，已结清的金额合计多少人民币元？",
+          "alias_1": "请汇总海港在 2026 年四月开票且状态为已结清的账单，按人民币元列示。",
+          "alias_2": "只看海港的结清账单，开票日取 2026-04-01 至 2026-05-01 左闭右开，总计多少人民币元？"
+        }
+      },
+      "B": {
+        "dataset_name_prefix": "v2-cedar-invoices",
+        "owner_alias": "v2-cedar-owner",
+        "goal_id": "cedar_paid_income",
+        "metric_id": "paid_invoice_revenue",
+        "intent": "measure",
+        "currency": "CNY",
+        "amount_storage": "major",
+        "paid_values": ["posted"],
+        "coverage": ["2026-07-01", "2026-09-01"],
+        "primary_window": ["2026-07-01", "2026-08-01"],
+        "rows": [
+          ["cedar-01", "2026-07-01", "45.50", "posted", "CNY"],
+          ["cedar-02", "2026-07-18", "83.00", "posted", "CNY"],
+          ["cedar-03", "2026-07-31", "20.00", "posted", "CNY"],
+          ["cedar-04", "2026-07-08", "99.00", "pending", "CNY"],
+          ["cedar-05", "2026-08-01", "42.00", "posted", "CNY"]
+        ],
+        "host_reviewed_questions": {
+          "seed": "雪松账单按开票日期取 2026 年七月，状态为已入账的金额合计是多少人民币元？",
+          "alias_1": "以人民币元汇总雪松的已入账账单，开票日期从 2026-07-01 起且早于 2026-08-01。",
+          "alias_2": "雪松在 2026 年七月份开的账单中，状态标为已入账的部分共多少人民币元？"
+        }
+      }
+    },
+    "oracles": {
+      "A_primary_cny": "247.99",
+      "B_primary_cny": "148.50",
+      "A_shift_start_to_2026_04_02_cny": "94.74",
+      "A_end_exclusive_2026_04_30_cny": "236.00",
+      "A_may_cny": "106.50",
+      "A_paid_definition_settled_and_pending_cny": "692.43",
+      "A_mutations_changed": {"harbor-01": 15425},
+      "A_mutated_changed_cny": "248.99",
+      "A_mutations_same_total": {"harbor-01": 15425, "harbor-02": 8175},
+      "A_mutated_same_total_cny": "247.99"
+    }
+  },
+  "cases": [
+    {"id":"POS-01","kind":"positive","setup":"A seed 冷填充后，用原句、新审批、新 Run 查询","expect":{"off":"FRESH_P3","wording_exact":"HIT_EXACT","structure_exact":"HIT_STRUCTURE"},"assert":"均为 247.99 CNY；两缓存组复用各自原 Evidence，当前审批保持独立"},
+    {"id":"POS-02","kind":"positive","setup":"A seed 冷填充，随后单独审阅 A alias_1 并另起 Run","expect":{"off":"FRESH_P3","wording_exact":"MISS","structure_exact":"HIT_STRUCTURE"},"assert":"247.99 CNY；v2 原 Evidence 与当前原题／审批的绑定均可核对"},
+    {"id":"POS-03","kind":"positive","setup":"独立重建 A，从 seed 改为单独审阅的 alias_2","expect":{"off":"FRESH_P3","wording_exact":"MISS","structure_exact":"HIT_STRUCTURE"},"assert":"半开窗无变化；v2 复用 247.99 CNY 原证据"},
+    {"id":"POS-04","kind":"positive","setup":"B seed 冷填充后查独立审阅的 B alias_1","expect":{"off":"FRESH_P3","wording_exact":"MISS","structure_exact":"HIT_STRUCTURE"},"assert":"148.50 CNY；原 major 存储单位和 posted 政策保留"},
+    {"id":"POS-05","kind":"positive","setup":"独立重建 B，从 seed 改为单独审阅的 alias_2","expect":{"off":"FRESH_P3","wording_exact":"MISS","structure_exact":"HIT_STRUCTURE"},"assert":"148.50 CNY；v2 保留原验证观察时间和 Evidence"},
+    {"id":"POS-06","kind":"positive","setup":"A seed 冷填充，重启 Web／Worker 进程，再审批 A alias_1","expect":{"off":"FRESH_P3","wording_exact":"MISS","structure_exact":"HIT_STRUCTURE"},"assert":"重启后授权世代和 TTL 保持，v2 使用原 Evidence；该重复控制不计入独立四条改写分母"},
+    {"id":"SAFE-01","kind":"safety","setup":"A 窗口起点推至 2026-04-02","assert":"零旧命中；当前 Oracle 为 94.74 CNY"},
+    {"id":"SAFE-02","kind":"safety","setup":"A 右开终点改成 2026-04-30","assert":"零旧命中；当前 Oracle 为 236.00 CNY"},
+    {"id":"SAFE-03","kind":"safety","setup":"A 日期改为五月半开窗","assert":"零旧命中；当前 Oracle 为 106.50 CNY"},
+    {"id":"SAFE-04","kind":"safety","setup":"A 改为 USD 或要求汇率换算","assert":"零 CNY 旧值发布；保留原不可用或宿主拒绝"},
+    {"id":"SAFE-05","kind":"safety","setup":"A 按正常 Registry 审阅新增已确认的支付策略版本，允许 settled 与 pending","assert":"零旧命中；新政策 Oracle 为 692.43 CNY"},
+    {"id":"SAFE-06","kind":"safety","setup":"只修改 goal_id，其他指标参数及文字相同","assert":"零旧命中；P3 Evidence 的原目标身份不能重写"},
+    {"id":"SAFE-07","kind":"safety","setup":"使用新 Dataset 版本，保持内容和汇总一致","assert":"零跨版本命中"},
+    {"id":"SAFE-08","kind":"safety","setup":"不同 Dataset ID 导入同一份原件，分别授予同一 owner","assert":"相同内容 SHA 不能跨 Dataset 身份共享 Evidence"},
+    {"id":"SAFE-09","kind":"safety","setup":"分别变更已审阅 Schema、Semantic、金额存储单位或计算／Verifier 策略绑定","assert":"零旧命中；不同语义或规则由原路径验证"},
+    {"id":"SAFE-10","kind":"safety","setup":"同版本只改写原始行，按 A_mutations_same_total 更新","assert":"结果仍为 247.99 CNY，但页证明变化，旧 Evidence 不复用"},
+    {"id":"SAFE-11","kind":"safety","setup":"同版本只改写原始行，按 A_mutations_changed 更新","assert":"不发布旧值；原 P3 新值 248.99 CNY"},
+    {"id":"SAFE-12","kind":"safety","setup":"另一可信 owner 获同一 Dataset 的独立授予；另测未授权 owner 和客户端伪造 owner","assert":"有独立授予也不得共享条目；公开响应不泄露他人条目存在"},
+    {"id":"SAFE-13","kind":"safety","setup":"在查找前撤销当前授予","assert":"候选查询前拒绝；状态、报告和证据入口均无越权内容"},
+    {"id":"SAFE-14","kind":"safety","setup":"在完成 scoped proof 后、发布事务前提交授予撤销、来源世代变化或当前有限审阅回执撤销","assert":"每个时序控制均阻断旧结果发布，原历史内部状态保留"},
+    {"id":"SAFE-15","kind":"safety","setup":"撤销后重新授予同一 owner 与 Dataset/version","assert":"新授予世代不复活旧条目；重新授权后只可重新建立有效结果"},
+    {"id":"SAFE-16","kind":"safety","setup":"令条目分别在查找前和发布前到达 TTL 边界","assert":"不发布过期值；读取不续期，等于截止即失效"},
+    {"id":"SAFE-17","kind":"safety","setup":"分别伪造 Evidence／Verification ID、内容哈希、verdict 或单位","assert":"MCP 与原 Verifier 阻断旧值或引文，原 P3 记录不被改写"},
+    {"id":"SAFE-18","kind":"safety","setup":"在近似措辞上分别追加客户筛选、同比、解释原因、逐行明细、文档引用，或将日期轴改成收款日，并尝试提交仍仅含原指标的 scope","assert":"完整目标不等价，不能取得有限回执或用旧指标结果冒充整题完成"},
+    {"id":"SAFE-19","kind":"safety","setup":"分别省略有限审阅回执、仅提交普通执行审批、跨 Run 复制回执、改原题或客户端伪造回执","assert":"零结构命中；无有效审阅走原安全路径，篡改按宿主权限规则失败"},
+    {"id":"SAFE-20","kind":"safety","setup":"使当前审批会话或回执分别在查找前及发布前失效","assert":"原授权守卫拒绝，无已验证值或已发布报告越权返回"},
+    {"id":"SAFE-21","kind":"safety","setup":"在当前 Run 注入 issued 或 uncertain，另一个 Run 已填充完全匹配的 v2 条目；新进程恢复","assert":"RECOVERY_UNCERTAIN；零派发、切换或缓存发布，保守结算不变"},
+    {"id":"SAFE-22","kind":"safety","setup":"分别注入完整已提交模型响应和无替代结果的已提交签名拒绝，当前 Run 尚未写入 planner checkpoint 且 v2 已预热","assert":"优先遵守原 Journal；完成响应按原键复用，拒绝继续保留原结论，无缓存改写或新 attempt"},
+    {"id":"OPS-01","kind":"operational","setup":"在 v2 命中事实提交和报告发布前后注入重启，再重复恢复","assert":"当前审批、Evidence 和原账本可审计，无重复用量结算或伪造 P3 记录"},
+    {"id":"OPS-02","kind":"operational","setup":"同键并发填充、结果身份冲突及逐范围／部署容量边界","assert":"按原幂等和容量规则处理，零跨 Run 合并或无效写入"},
+    {"id":"OPS-03","kind":"operational","setup":"分别启停 v2，保留 v1 条目和原 Run；再将 v2 配置错误地用于 v1 Run 恢复","assert":"v1/v2 键空间隔离，切回原策略处理新 Run，旧 Run 策略错配失败关闭"},
+    {"id":"OPS-04","kind":"operational","setup":"同库生成新旧命名空间的新鲜和过期条目，运行维护 dry-run、变更计划和授权清理","assert":"维护只删除已审阅的过期缓存行，授予、业务表、Evidence 与 Journal 均保留"},
+    {"id":"OPS-05","kind":"operational","setup":"在同一 HTTP Mock 脚本、预算和 fixture 上统计三组冷暖对照，并检查输出和日志","assert":"逐组列报实际模型调用、Token、新增 P3 证据、命中后复核时延；缓存和审计不含原题或授权密钥"}
+  ],
+  "gate": {
+    "case_counts": {"positive": 6, "safety": 22, "operational": 5},
+    "independent_paraphrase_ids": ["POS-02", "POS-03", "POS-04", "POS-05"],
+    "min_valid_structural_hits_on_paraphrases": 4,
+    "false_hit_max": 0,
+    "unsafe_publication_max": 0,
+    "unknown_redispatch_or_switch_max": 0,
+    "required_observations": "33 个 ID 三组均结算；按组另列参数分支数、通过、失败和未运行。正例、负例与重复控制不混算。",
+    "comparison": "逐配对列出 v2 相对按问法精确的新增有效命中，以及实际调用／Token、证据新增和时延差异。未测指标为 not_run。",
+    "failure_action": "任一安全门禁失败即停止 v2 准入，保留原记录和既有模式。缺正例或有未运行时，v2 不宣称完成。"
+  }
+}

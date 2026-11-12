@@ -145,7 +145,7 @@ def public_trace(settings, run_id, policy):
             routes.append(route)
         exported = None
         if policy.telemetry == "local":
-            exported = export_local(records, policy.data_dir / "observations.jsonl")
+            exported = export_local(records, policy.private_data_dir / "observations.jsonl")
         return {
             "schema_version": "api-v1",
             "run_id": run_id,

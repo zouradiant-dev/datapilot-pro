@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from datapilot.web.config import ROOT, bootstrap, load_policy
+from datapilot.web.tenant_access import tenant_context
 
 
 def container_connections():
@@ -55,18 +56,39 @@ def main():
     retention.add_argument("--confirm-hash")
     retention.add_argument("--hold", choices=("on", "off"))
     retention.add_argument("--reason", default="host review")
+    cache_retention = commands.add_parser(
+        "cache-retention", help="Expired cache dry-run by default"
+    )
+    cache_retention.add_argument("--execute", action="store_true")
+    cache_retention.add_argument("--reviewed", action="store_true")
+    cache_retention.add_argument("--confirm-hash")
+    metric_review = commands.add_parser("metric-cache-review", help="Review a complete metric task")
+    metric_review.add_argument("run_id")
+    metric_review.add_argument("--reviewed", action="store_true")
+    metric_review.add_argument("--confirm-hash")
+    metric_review.add_argument("--revoke", action="store_true")
     args = parser.parse_args()
     try:
         if args.action == "bootstrap":
             bootstrap(args.host_file)
             result = {"status": "host_configured", "path": str(args.host_file), "secret": "private"}
-        elif args.action == "retention":
+        elif args.action in {"retention", "cache-retention"}:
             from datapilot.db.management import management_url
+            from datapilot.db.tenant_cell import assert_cell
             from datapilot.persistence.retention import Retainer
 
-            retainer = Retainer(management_url("maintenance"))
+            tenant = load_policy(args.host_file).tenant if args.host_file.is_file() else None
+            with tenant_context(tenant):
+                maintenance_url = management_url("maintenance")
+            if tenant:
+                assert_cell(maintenance_url, str(tenant.tenant_id))
+            retainer = Retainer(maintenance_url)
             try:
-                if args.hold:
+                if args.action == "cache-retention":
+                    result = retainer.cache_retention(
+                        apply=args.execute, reviewed=args.reviewed, confirm_hash=args.confirm_hash
+                    )
+                elif args.hold:
                     if not args.reviewed:
                         raise ValueError("Host review required")
                     retainer.hold(args.run_id, active=args.hold == "on", reason=args.reason)
@@ -79,6 +101,24 @@ def main():
                     result = retainer.plan(args.run_id)
             finally:
                 retainer.close()
+        elif args.action == "metric-cache-review":
+            from datapilot.db.management import management_url
+            from datapilot.web.metric_cache import review_structure
+            from datapilot.web.store import WebStore
+
+            policy = load_policy(args.host_file)
+            with tenant_context(policy.tenant):
+                store = WebStore(management_url("web"), policy)
+            try:
+                result = review_structure(
+                    store,
+                    args.run_id,
+                    reviewed=args.reviewed,
+                    confirm_hash=args.confirm_hash,
+                    revoke=args.revoke,
+                )
+            finally:
+                store.close()
         elif args.action == "grant":
             if not args.reviewed:
                 raise ValueError("Host review required")
@@ -89,26 +129,33 @@ def main():
             from datapilot.runtime.mcp_client import dataset_session
             from datapilot.web.store import WebStore
 
-            store = WebStore(management_url("web"), load_policy(args.host_file))
+            policy = load_policy(args.host_file)
+            settings = Settings(llm_mode="fake")
+            if policy.tenant:
+                settings = policy.tenant.settings(settings)
 
             async def grant_source():
                 scope = DatasetScope(
                     bindings=[DatasetBinding(dataset_id=args.dataset_id, version=args.version)]
                 )
-                async with dataset_session(Settings(llm_mode="fake"), scope) as tools:
+                async with dataset_session(settings, scope) as tools:
                     store.grant(await tools.schema(args.dataset_id))
 
-            try:
-                run_async(grant_source())
-            finally:
-                store.close()
+            with tenant_context(policy.tenant):
+                store = WebStore(management_url("web"), policy)
+                try:
+                    run_async(grant_source())
+                finally:
+                    store.close()
             result = {"status": "dataset_granted"}
         elif args.action == "serve":
             import uvicorn
 
-            if args.container:
-                container_connections()
             policy = load_policy(args.host_file)
+            if args.container:
+                if policy.tenant:
+                    raise ValueError("The synthetic tenant host requires a loopback listener")
+                container_connections()
             if policy.api_host != "127.0.0.1:8000":
                 raise ValueError("Default host requires loopback port 8000")
             os.environ["DATAPILOT_WEB_HOST_FILE"] = str(args.host_file.resolve())
@@ -123,7 +170,8 @@ def main():
             )
             return 0
         else:
-            bootstrap(args.host_file)
+            if bootstrap(args.host_file).tenant:
+                raise ValueError("Use the loopback API with a signed synthetic tenant token")
             common = {
                 **os.environ,
                 "DATAPILOT_WEB_HOST_FILE": str(args.host_file.resolve()),

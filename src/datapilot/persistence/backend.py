@@ -13,6 +13,8 @@ from datapilot.orchestration.budget import BudgetLedger
 from datapilot.orchestration.contracts import Artifact
 from datapilot.orchestration.runtime import ArtifactStore
 
+CACHE_WRITE_LOCK = "SELECT pg_advisory_xact_lock(131103,12)"
+
 
 def execute(conn, statement, **params):
     return conn.execute(sa.text(statement), params)

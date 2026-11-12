@@ -345,7 +345,7 @@ class DatasetViews(DTO):
 class SessionView(DTO):
     schema_version: Literal["api-v1"] = "api-v1"
     csrf_token: str = Field(max_length=128)
-    deployment: Literal["trusted-local-single-user"]
+    deployment: Literal["trusted-local-single-user", "isolated-tenant-pilot"]
 
 
 class HealthView(DTO):

@@ -88,7 +88,7 @@ async def inspect_run(settings, run_id, owner, question, *, report_scope=None, r
                 unknown = True
             elif digest(call["payload"]) != call["payload_hash"]:
                 raise AgentFailure("RECOVERY_CORRUPT", "External result hash changed")
-            if call["kind"] == "model" and call["status"] == "complete":
+            if call["kind"] == "model" and call["status"] in {"complete", "rejected"}:
                 receipt = ledger.receipts.get(call["ticket"])
                 actual = (call["usage"] or {}).get("total_tokens")
                 actual = actual if type(actual) is int and actual >= 0 else None
@@ -136,7 +136,11 @@ async def inspect_run(settings, run_id, owner, question, *, report_scope=None, r
                 )
             with backend.transaction() as conn:
                 backend.authorize(conn, fresh)
-            journal = Journal(backend, ledger, store)
+            journal = Journal(backend, ledger, store, routing=settings.model_routing)
+            by_key = {call["call_key"]: call for call in calls}
+            for call in calls:
+                journal.validate_model_route(call)
+                journal.validate_attempt_chain(call, by_key)
             journal.require_review = manifest["review_required"]
             engine = Coordinator(
                 settings,

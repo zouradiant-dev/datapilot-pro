@@ -12,9 +12,12 @@ from openai import APIError, APIStatusError
 
 from datapilot.agents.sql import SYSTEM as SQL_SYSTEM
 from datapilot.contracts import AgentFailure, SQLProposal
-from datapilot.llm.provider import create_chat_model
+from datapilot.llm.failover import PreIssueHealthUnavailable, backoff_ms, classify_failure
+from datapilot.llm.provider import ProviderAdapter, create_chat_model
+from datapilot.llm.routing import verify_response_model
 from datapilot.orchestration.context import measure_context
 from datapilot.orchestration.contracts import Plan, TaskSpec
+from datapilot.persistence.provider_health import ProviderHealth
 
 
 class ChatTransport(Protocol):
@@ -25,9 +28,10 @@ class NativeTransport:
     def __init__(self, chat):
         self.chat = chat
 
-    async def respond(self, messages, tools):
+    async def respond(self, messages, tools, *, attempt=None):
         chat = self.chat.bind_tools(tools) if tools else self.chat
-        return await chat.ainvoke(messages)
+        headers = {"extra_headers": {"X-DataPilot-Attempt": attempt}} if attempt else {}
+        return await chat.ainvoke(messages, **headers)
 
 
 def live_transport(settings):
@@ -58,8 +62,10 @@ class Gateway:
         self.trace = None
         self.contexts = {}
         self.durability = None
+        self.routing = getattr(settings, "model_routing", None)
+        self.run_token_limit = settings.max_total_tokens if self.routing is not None else None
 
-    async def invoke(self, messages, tools, account):
+    async def invoke(self, messages, tools, account, *, task_kind="planner"):
         prepared = None
         identity = None
         registry = getattr(self.contexts.get(account), "registry", None)
@@ -87,6 +93,7 @@ class Gateway:
                 account,
                 reservation=prepared.reservation if prepared else None,
                 identity=identity,
+                task_kind=task_kind,
             )
         finally:
             # _invoke settles every issued request, including unknown/cancelled usage.
@@ -115,7 +122,9 @@ class Gateway:
             ],
         )
         try:
-            response = await self._invoke(messages, [], account, reservation=tickets[0])
+            response = await self._invoke(
+                messages, [], account, reservation=tickets[0], task_kind="summarizer"
+            )
             return response, tickets[1]
         except BaseException:
             for ticket in tickets:
@@ -123,7 +132,48 @@ class Gateway:
                     self.ledger.release_unissued(ticket)
             raise
 
-    async def _invoke(self, messages, tools, account, *, reservation=None, identity=None):
+    def _route(self, task_kind, tools, context, identity, account):
+        if self.durability is None or not isinstance(self.transport, ProviderAdapter):
+            raise AgentFailure("MODEL_ROUTE_POLICY", "Routing requires the durable host adapter")
+        started = time.monotonic()
+        error = None
+        try:
+            request = self.routing.request(
+                task_kind,
+                tools,
+                context.estimated_input_tokens,
+                self.settings.max_output_tokens,
+                self.run_token_limit,
+                int(self.settings.model_timeout_seconds * 1000),
+            )
+            profile, route = self.routing.decision(
+                request, self.durability.backend.run_id, identity[0]
+            )
+            try:
+                transport = NativeTransport(self.transport.chat(profile, request.output_tokens))
+            except (TypeError, ValueError):
+                raise AgentFailure(
+                    "MODEL_ROUTE_CONFIG", "Approved adapter could not initialize"
+                ) from None
+            return transport, profile.timeout_ms / 1000, route
+        except AgentFailure as exc:
+            error = exc.error.code
+            raise
+        finally:
+            if self.trace:
+                version, _, task_id = account.partition(":")
+                self.trace.emit(
+                    "model_route",
+                    "rejected" if error else "accepted",
+                    version=int(version) if version.isdigit() else 1,
+                    task_id=task_id or None,
+                    elapsed_ms=(time.monotonic() - started) * 1000,
+                    error_code=error,
+                )
+
+    async def _invoke(
+        self, messages, tools, account, *, reservation=None, identity=None, task_kind="planner"
+    ):
         self.cancel.check()
         text, context = measure_context(messages, tools, self.settings.max_output_tokens)
         exceeded = (
@@ -143,8 +193,17 @@ class Gateway:
             )
         if exceeded:
             raise AgentFailure("CONTEXT_LIMIT", "Isolated worker context exceeds its limit")
+        if self.routing and self.routing.failover:
+            return await self._invoke_failover(
+                messages, tools, account, task_kind, text, context, reservation, identity
+            )
         cached, call_key = None, None
         self.cancel.check_authority()
+        transport, timeout, route = self.transport, self.settings.model_timeout_seconds, None
+        if self.routing is not None:
+            if self.durability:
+                identity = identity or self.durability.model_identity(account, messages, tools)
+            transport, timeout, route = self._route(task_kind, tools, context, identity, account)
         if self.durability:
             call_key, ticket, cached = self.durability.begin_model(
                 account,
@@ -154,6 +213,7 @@ class Gateway:
                 self.settings.max_output_tokens,
                 reservation,
                 identity=identity,
+                **({"route": route} if route is not None else {}),
             )
         else:
             ticket = reservation or self.ledger.reserve(
@@ -169,8 +229,8 @@ class Gateway:
             failure_stage = "provider_await"
             try:
                 response = await self.cancel.wait_for(
-                    self.transport.respond(messages, tools),
-                    self.settings.model_timeout_seconds,
+                    transport.respond(messages, tools),
+                    timeout,
                     timeout_code="MODEL_TIMEOUT",
                 )
                 if self.durability:
@@ -219,9 +279,277 @@ class Gateway:
                 )
             else:
                 self.ledger.settle(ticket, usage)
+            if route is not None and isinstance(response, AIMessage):
+                verify_response_model(response, route["model"])
         registry = getattr(self.contexts.get(account), "registry", None)
         return self.validate_response(
             response, allow_invalid_completion=bool(registry and registry.rag_control)
+        )
+
+    def _route_event(self, account, status, started, *, error=None, node="model_route"):
+        if self.trace:
+            version, _, task_id = account.partition(":")
+            self.trace.emit(
+                node,
+                status,
+                version=int(version) if version.isdigit() else 1,
+                task_id=task_id or None,
+                elapsed_ms=(time.monotonic() - started) * 1000,
+                error_code=error,
+            )
+
+    @staticmethod
+    def _remaining_time(deadline, timeout_ms):
+        remaining = min(timeout_ms / 1000, deadline - time.monotonic())
+        if remaining <= 0:
+            raise AgentFailure("MODEL_ROUTE_DEADLINE", "Logical model request deadline exhausted")
+        return remaining
+
+    async def _probe_endpoint(self, health, permit, profile, prompt, timeout, account):
+        started = time.monotonic()
+        outcome, actual = None, None
+        try:
+            self.cancel.check_authority()
+            transport = NativeTransport(self.transport.chat(profile, 8))
+            outcome = "host_abort"
+            response = await self.cancel.wait_for(
+                transport.respond(prompt, []), timeout, timeout_code="MODEL_TIMEOUT"
+            )
+            actual = (response.usage_metadata or {}).get("total_tokens")
+            verify_response_model(response, profile.model)
+            outcome = (
+                "success"
+                if response.content == "OK" and not response.tool_calls
+                else "invalid_response"
+            )
+        except BaseException as exc:
+            if outcome is not None:
+                outcome = (
+                    "invalid_response"
+                    if isinstance(exc, AgentFailure) and exc.error.code == "MODEL_ROUTE_RESPONSE"
+                    else classify_failure(exc)
+                )
+            if not isinstance(exc, Exception) or (
+                isinstance(exc, AgentFailure)
+                and exc.error.code not in {"MODEL_TIMEOUT", "MODEL_ROUTE_RESPONSE"}
+            ):
+                raise
+        finally:
+            health.finish(permit, outcome, (time.monotonic() - started) * 1000, actual)
+            self._route_event(account, outcome or "not_dispatched", started, node="model_probe")
+        return outcome
+
+    async def _admit_profile(self, health, request, account, deadline, bypassed):
+        prompt = [HumanMessage(content="Reply with exactly OK.")]
+        _, usage = measure_context(prompt, [], 8)
+        probe_tokens = usage.estimated_input_tokens + usage.output_reserved_tokens
+        for profile in self.routing.candidates(request):
+            if profile.profile_id in bypassed:
+                continue
+            self.cancel.check()
+            self.cancel.check_authority()
+            timeout = self._remaining_time(deadline, profile.timeout_ms)
+            lease_ms = max(1, int((deadline - time.monotonic()) * 1000))
+            permit, reason = health.claim(profile, lease_ms, probe_tokens)
+            if permit and permit.probe:
+                outcome = await self._probe_endpoint(
+                    health, permit, profile, prompt, timeout, account
+                )
+                if outcome == "success":
+                    self._remaining_time(deadline, profile.timeout_ms)
+                    lease_ms = max(1, int((deadline - time.monotonic()) * 1000))
+                    permit, reason = health.claim(profile, lease_ms, None)
+                else:
+                    permit, reason = None, "auth" if outcome == "auth" else "open"
+            if permit:
+                return profile, permit
+            if reason == "auth":
+                raise AgentFailure("MODEL_ROUTE_AUTH", "Preferred endpoint authentication failed")
+            bypassed[profile.profile_id] = reason
+        raise PreIssueHealthUnavailable()
+
+    async def _routed_attempt(
+        self,
+        health,
+        permit,
+        profile,
+        route,
+        messages,
+        tools,
+        account,
+        text,
+        identity,
+        reservation,
+        deadline,
+    ):
+        started = time.monotonic()
+        outcome = None
+        try:
+            try:
+                transport = NativeTransport(
+                    self.transport.chat(profile, self.settings.max_output_tokens)
+                )
+            except (TypeError, ValueError):
+                raise AgentFailure(
+                    "MODEL_ROUTE_CONFIG", "Approved adapter could not initialize"
+                ) from None
+            self.cancel.check()
+            self.cancel.check_authority()
+            self._remaining_time(deadline, profile.timeout_ms)
+            call, ticket, cached = self.durability.begin_model(
+                account,
+                messages,
+                tools,
+                text,
+                self.settings.max_output_tokens,
+                reservation,
+                identity=identity,
+                route=route,
+            )
+            if cached is not None:
+                return cached, None
+            started, returned = time.monotonic(), False
+            try:
+                timeout = self._remaining_time(deadline, profile.timeout_ms)
+                self.cancel.check_authority()
+                response = await self.cancel.wait_for(
+                    transport.respond(
+                        messages, tools, attempt=route["attempt_id"] if profile.rejection else None
+                    ),
+                    timeout,
+                    timeout_code="MODEL_TIMEOUT",
+                )
+                returned = True
+                self.durability.backend.hit("model_response")
+            except BaseException as exc:
+                outcome = classify_failure(exc, returned=returned)
+                receipt = (
+                    profile.rejection.receipt(exc, route["attempt_id"])
+                    if not returned and profile.rejection
+                    else None
+                )
+                elapsed = (time.monotonic() - started) * 1000
+                self.durability.finish_model(call, ticket, None, None, elapsed, rejection=receipt)
+                if receipt:
+                    delay = backoff_ms(exc.response.headers.get("Retry-After"), route["attempt_id"])
+                    return None, delay
+                if isinstance(exc, asyncio.CancelledError) or (
+                    isinstance(exc, AgentFailure) and exc.error.code == "CANCELLED"
+                ):
+                    raise
+                code = "MODEL_ROUTE_AUTH" if outcome == "auth" else "RECOVERY_UNCERTAIN"
+                raise AgentFailure(
+                    code, "Issued model attempt retained without confirmed result"
+                ) from None
+            elapsed = (time.monotonic() - started) * 1000
+            actual = (
+                (response.usage_metadata or {}).get("total_tokens")
+                if isinstance(response, AIMessage)
+                else None
+            )
+            outcome = "persistence"
+            self.durability.finish_model(
+                call,
+                ticket,
+                response if isinstance(response, AIMessage) else None,
+                actual,
+                elapsed,
+            )
+            outcome = "invalid_response"
+            registry = getattr(self.contexts.get(account), "registry", None)
+            self.validate_response(
+                response, allow_invalid_completion=bool(registry and registry.rag_control)
+            )
+            verify_response_model(response, profile.model)
+            outcome = "success"
+            return response, None
+        finally:
+            health.finish(permit, outcome, (time.monotonic() - started) * 1000)
+
+    async def _invoke_failover(
+        self, messages, tools, account, task_kind, text, context, reservation, identity
+    ):
+        if self.durability is None or not isinstance(self.transport, ProviderAdapter):
+            raise AgentFailure("MODEL_ROUTE_POLICY", "Failover requires the durable host adapter")
+        identity = identity or self.durability.model_identity(account, messages, tools)
+        request = self.routing.request(
+            task_kind,
+            tools,
+            context.estimated_input_tokens,
+            self.settings.max_output_tokens,
+            self.run_token_limit,
+            int(self.settings.model_timeout_seconds * 1000),
+        )
+        health = ProviderHealth(self.durability.backend, self.routing.failover)
+        deadline = time.monotonic() + request.max_latency_ms / 1000
+        bypassed, prior = {}, None
+        for attempt in (1, 2):
+            started = time.monotonic()
+            try:
+                profile, permit = await self._admit_profile(
+                    health, request, account, deadline, bypassed
+                )
+            except AgentFailure as exc:
+                self._route_event(account, "rejected", started, error=exc.error.code)
+                if isinstance(exc, PreIssueHealthUnavailable) and (
+                    attempt != 1 or self.routing.failover.probe_calls
+                ):
+                    raise AgentFailure(exc.error.code, exc.error.message) from None
+                raise
+            # Keep the permit owned by exactly one attempt, including local setup failures.
+            try:
+                chosen, route = self.routing.decision(
+                    request,
+                    self.durability.backend.run_id,
+                    identity[0],
+                    bypassed=bypassed,
+                    prior_rejection=prior,
+                )
+                if chosen != profile:
+                    raise AgentFailure("MODEL_ROUTE_POLICY", "Health admission identity differs")
+                self._route_event(account, "bypassed" if bypassed else "accepted", started)
+            except BaseException:
+                health.finish(permit)
+                raise
+            response, delay = await self._routed_attempt(
+                health,
+                permit,
+                profile,
+                route,
+                messages,
+                tools,
+                account,
+                text,
+                identity,
+                reservation,
+                deadline,
+            )
+            if delay is None:
+                return response
+            self._route_event(account, "signed_rejection", started, node="model_failover")
+            calls, tokens = self.ledger.remaining(account)
+            if (
+                attempt == 2
+                or not calls
+                or tokens < request.input_tokens + request.output_tokens
+                or delay > self.routing.failover.max_backoff_ms
+                or time.monotonic() + delay / 1000 >= deadline
+            ):
+                break
+            await self.cancel.wait_for(
+                asyncio.sleep(delay / 1000),
+                deadline - time.monotonic(),
+                timeout_code="MODEL_ROUTE_DEADLINE",
+            )
+            prior, reservation = route["attempt_id"], None
+            bypassed[profile.profile_id] = "rejected"
+            bypassed.update(
+                (p.profile_id, "same_endpoint")
+                for p in self.routing.candidates(request)
+                if p.profile_id != profile.profile_id and p.endpoint == profile.endpoint
+            )
+        raise AgentFailure(
+            "MODEL_ROUTE_REJECTED", "Signed rejection retained; no further attempt allowed"
         )
 
     def validate_response(self, response, *, allow_invalid_completion=False):

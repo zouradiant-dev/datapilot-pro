@@ -6,14 +6,16 @@ from langchain_core.messages import messages_from_dict, messages_to_dict
 
 from datapilot.contracts import AgentFailure
 from datapilot.ingestion.common import digest
+from datapilot.llm.routing import RouteRequest, verify_response_model
 from datapilot.orchestration.budget import BudgetLedger
 from datapilot.orchestration.contracts import EvidenceRef
 from datapilot.persistence.backend import execute, json_value
 
 
 class Journal:
-    def __init__(self, backend, ledger, store):
+    def __init__(self, backend, ledger, store, *, routing=None):
         self.backend, self.ledger, self.store = backend, ledger, store
+        self.routing = routing
 
     def model_identity(self, account, messages, tools):
         fingerprint = digest({"messages": messages_to_dict(messages), "tools": tools})
@@ -27,6 +29,16 @@ class Journal:
         ).first():
             raise AgentFailure("RECOVERY_UNCERTAIN", "Unconfirmed execution blocks new requests")
 
+    def can_plan_without_model(self):
+        self.backend.assert_lease()
+        with self.backend.transaction() as conn:
+            return not execute(
+                conn,
+                "SELECT 1 FROM execution.calls WHERE run_id=:run "
+                "AND (kind='model' OR status IN ('issued','uncertain')) LIMIT 1",
+                run=self.backend.run_id,
+            ).first()
+
     def cached_model(self, account, messages, tools):
         key, _ = self.model_identity(account, messages, tools)
         with self.backend.transaction() as conn:
@@ -34,6 +46,17 @@ class Journal:
             row = self._row(conn, key)
             if row and row["status"] == "complete":
                 return self._restore_model(row)
+            if row and row["status"] == "rejected":
+                retry = self._row(conn, key + ":retry:2")
+                if retry:
+                    self.validate_attempt_chain(retry, {key: row})
+                    if retry["status"] == "complete":
+                        return self._restore_model(retry)
+                    if retry["status"] != "rejected":
+                        raise AgentFailure("RECOVERY_UNCERTAIN", "Replacement result is uncertain")
+                raise AgentFailure("MODEL_ROUTE_REJECTED", "Original request ended in rejection")
+            if row and self.routing and self.routing.failover:
+                raise AgentFailure("RECOVERY_UNCERTAIN", "Original model result is uncertain")
         return None
 
     def _restore_model(self, row):
@@ -41,11 +64,66 @@ class Journal:
             response = messages_from_dict([row["payload"]])[0]
             if response.type != "ai":
                 raise ValueError("Recorded response is not an assistant message")
-            return response
         except (ValueError, TypeError, KeyError, IndexError) as exc:
             raise AgentFailure(
                 "RECOVERY_CORRUPT", "Recorded model response cannot be safely decoded"
             ) from exc
+        if self.routing is not None:
+            verify_response_model(response, row["model_route"]["model"])
+        return response
+
+    def validate_model_route(self, row):
+        route = row.get("model_route")
+        route_hash = row.get("model_route_sha256")
+        expected = row["kind"] == "model" and self.routing is not None
+        if not expected and route is None and route_hash is None:
+            return
+        try:
+            if not expected or not isinstance(route, dict) or digest(route) != route_hash:
+                raise ValueError("Model route hash differs")
+            key = row["call_key"]
+            logical = key.removesuffix(":retry:2") if route.get("attempt_number") == 2 else key
+            profile, bound = self.routing.decision(
+                RouteRequest.model_validate(route["request"]),
+                self.backend.run_id,
+                logical,
+                bypassed=route.get("bypassed"),
+                prior_rejection=route.get("prior_rejection"),
+            )
+            if digest(bound) != route_hash or (logical != key) != (
+                route.get("attempt_number") == 2
+            ):
+                raise ValueError("Model route identity differs")
+            if row.get("status") == "rejected" and (
+                self.routing.failover is None
+                or profile.rejection is None
+                or not profile.rejection.verifies(row["payload"], route["attempt_id"])
+                or row["usage"] != {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
+            ):
+                raise ValueError("Unverified rejection receipt")
+        except (ValueError, KeyError, TypeError, AgentFailure):
+            raise AgentFailure("RECOVERY_CORRUPT", "Persisted model route is invalid") from None
+
+    def validate_attempt_chain(self, row, rows):
+        route = row.get("model_route") or {}
+        if route.get("attempt_number") != 2:
+            return
+        prior = rows.get(row["call_key"].removesuffix(":retry:2")) or {}
+        original = prior.get("model_route") or {}
+        profiles = {p.profile_id: p for p in self.routing.profiles}
+        source = profiles.get(original.get("profile_id"))
+        target = profiles.get(route.get("profile_id"))
+        if (
+            prior.get("status") != "rejected"
+            or original.get("attempt_number") != 1
+            or original.get("attempt_id") != route["prior_rejection"]
+            or original.get("request") != route["request"]
+            or source is None
+            or target is None
+            or route["bypassed"].get(source.profile_id) != "rejected"
+            or source.endpoint == target.endpoint
+        ):
+            raise AgentFailure("RECOVERY_CORRUPT", "Replacement lacks its original rejection")
 
     def _row(self, conn, key):
         row = (
@@ -60,19 +138,37 @@ class Journal:
         )
         if (
             row
-            and row["status"] == "complete"
+            and row["status"] in {"complete", "rejected"}
             and (row["payload"] is None or digest(row["payload"]) != row["payload_hash"])
         ):
             raise AgentFailure("RECOVERY_CORRUPT", "Persisted external result hash differs")
+        if row:
+            self.validate_model_route(row)
         return row
 
     def begin_model(
-        self, account, messages, tools, text, output_tokens, reservation, *, identity=None
+        self,
+        account,
+        messages,
+        tools,
+        text,
+        output_tokens,
+        reservation,
+        *,
+        identity=None,
+        route=None,
     ):
         self.backend.assert_lease()
         key, fingerprint = identity or self.model_identity(account, messages, tools)
+        original = key
+        if route and route.get("attempt_number") == 2:
+            key += ":retry:2"
         with self.backend.transaction() as conn:
             self.require_known_execution(conn)
+            if key != original:
+                self.validate_attempt_chain(
+                    {"call_key": key, "model_route": route}, {original: self._row(conn, original)}
+                )
             row = self._row(conn, key)
             if row:
                 if row["fingerprint"] != fingerprint or row["status"] != "complete":
@@ -95,35 +191,66 @@ class Journal:
                     self.ledger, account, [(len(text.encode()) + 128, output_tokens)]
                 )[0]
 
+            route_hash = digest(route) if route is not None else None
+            self.validate_model_route(
+                {
+                    "kind": "model",
+                    "call_key": key,
+                    "model_route": route,
+                    "model_route_sha256": route_hash,
+                }
+            )
             ticket = self.ledger.mutate(reserve, conn)
-            execute(
-                conn,
-                """INSERT INTO execution.calls
-                (run_id,call_key,fingerprint,kind,account,status,ticket)
-                VALUES (:run,:key,:fingerprint,'model',:account,'issued',:ticket)""",
+            values = dict(
                 run=self.backend.run_id,
                 key=key,
                 fingerprint=fingerprint,
                 account=account,
                 ticket=ticket,
             )
+            if route is None:
+                execute(
+                    conn,
+                    """INSERT INTO execution.calls
+                    (run_id,call_key,fingerprint,kind,account,status,ticket)
+                    VALUES (:run,:key,:fingerprint,'model',:account,'issued',:ticket)""",
+                    **values,
+                )
+            else:
+                execute(
+                    conn,
+                    """INSERT INTO execution.calls
+                    (run_id,call_key,fingerprint,kind,account,status,ticket,model_route,model_route_sha256)
+                    VALUES (:run,:key,:fingerprint,'model',:account,'issued',:ticket,
+                            CAST(:route AS jsonb),:route_hash)""",
+                    route=json_value(route),
+                    route_hash=route_hash,
+                    **values,
+                )
         self.backend.hit("model_issued")
         return key, ticket, None
 
-    def finish_model(self, key, ticket, response, actual, elapsed_ms):
+    def finish_model(self, key, ticket, response, actual, elapsed_ms, *, rejection=None):
         self.backend.assert_lease()
         error = None
         with self.backend.transaction() as conn:
             row = self._row(conn, key)
-            if row["status"] == "complete":
+            if row["status"] in {"complete", "rejected"}:
                 return
+            payload = messages_to_dict([response])[0] if response is not None else rejection
+            status = "complete" if response is not None else "uncertain"
+            usage = response.usage_metadata if response is not None else None
+            if rejection is not None:
+                actual = 0
+                status = "rejected"
+                usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
+                self.validate_model_route(dict(row, status=status, payload=payload, usage=usage))
 
             def settle():
                 self.ledger.record_settlement(ticket, actual)
 
             # An overage must remain charged even though it raises a budget error.
             _, error = self.ledger._apply(settle, conn)
-            payload = messages_to_dict([response])[0] if response is not None else None
             execute(
                 conn,
                 """UPDATE execution.calls SET status=:status,
@@ -131,15 +258,15 @@ class Journal:
                 usage=CAST(:usage AS jsonb),elapsed_ms=:ms WHERE run_id=:run AND call_key=:key""",
                 run=self.backend.run_id,
                 key=key,
-                status="complete" if response is not None else "uncertain",
+                status=status,
                 payload=json_value(payload),
                 hash=digest(payload) if payload else None,
-                usage=json_value(response.usage_metadata if response else None),
+                usage=json_value(usage),
                 ms=elapsed_ms,
             )
         if error:
             raise error
-        self.backend.hit("model_committed")
+        self.backend.hit("model_rejected_committed" if rejection is not None else "model_committed")
 
     def begin_tool(self, envelope, name, arguments, call_id):
         self.backend.assert_lease()
@@ -333,7 +460,7 @@ class Journal:
             if message.type == "tool":
                 self.adopt_payload(registry, json.loads(message.content))
 
-    def recover(self):
+    def recover(self, *, collect_proof=False):
         uncertain = False
         with self.backend.transaction() as conn:
             rows = (
@@ -346,12 +473,14 @@ class Journal:
                 .all()
             )
             issued = {r["ticket"] for r in rows if r["ticket"]}
+            by_key = {row["call_key"]: row for row in rows}
 
             def reconcile():
                 nonlocal uncertain
                 for row in rows:
                     self._row(conn, row["call_key"])
-                    if row["kind"] == "model" and row["status"] == "complete":
+                    self.validate_attempt_chain(row, by_key)
+                    if row["kind"] == "model" and row["status"] in {"complete", "rejected"}:
                         receipt = self.ledger.receipts.get(row["ticket"])
                         actual = (row["usage"] or {}).get("total_tokens")
                         actual = actual if type(actual) is int and actual >= 0 else None
@@ -414,4 +543,17 @@ class Journal:
             raise AgentFailure(
                 "RECOVERY_UNCERTAIN",
                 "Unconfirmed external execution retained; automatic retry denied",
+            )
+        if collect_proof:
+            return digest(
+                [
+                    [
+                        row["call_key"],
+                        row["status"],
+                        row["payload_hash"],
+                        row["model_route"],
+                        row["usage"],
+                    ]
+                    for row in sorted(rows, key=lambda row: row["call_key"])
+                ]
             )

@@ -1,0 +1,5850 @@
+{
+  "attempt": "r2",
+  "billing": "not_implemented",
+  "commercial_sla": "not_implemented",
+  "distributed_capacity": "not_implemented",
+  "external_provider_calls": 0,
+  "native_pg_mcp_http_mock": {
+    "attempts": [
+      {
+        "junit": {
+          "errors": 1,
+          "failures": 0,
+          "passed": 9,
+          "sha256": "5b53ad72038f7e4695bb5d59f279a6fef65acca3e4ddfb536d294ba40b5a40af",
+          "skipped": 0,
+          "tests": 10
+        },
+        "name": "r2",
+        "source_sha256": "2519cd5f625924d187f2b33fc912528bfec5959535955fac6546df47a8a717b2"
+      },
+      {
+        "junit": {
+          "errors": 0,
+          "failures": 0,
+          "passed": 1,
+          "sha256": "12af787ad59e2b96a276c87dd93fdb530932156a54856e1edec2b1bce45ae3cf",
+          "skipped": 0,
+          "tests": 1
+        },
+        "name": "r3",
+        "source_sha256": "24aded3b2e82f0aee162195fa80e86fc9400dd59c89bd26df865ff0384d821c3"
+      }
+    ],
+    "errors": 0,
+    "failures": 0,
+    "fixture_retry": "legacy snapshot was missing the pinned P11C synthetic input",
+    "legacy_compatibility_tests": 2,
+    "p11d_tests": 8,
+    "passed": 10,
+    "skipped": 0
+  },
+  "nonintegration_by_python": {
+    "311": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 1703,
+      "sha256": "2dffee59b0e00e4545347e96e0ee9f6635caabe9461de7df215936bc2ad2b7b3",
+      "skipped": 0,
+      "tests": 1703
+    },
+    "313": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 1703,
+      "sha256": "c461f1a1fb0f7795f0c5cb5029d52e0904f571d111d9fc102f0460be071fc547",
+      "skipped": 0,
+      "tests": 1703
+    }
+  },
+  "p7_frozen_holdout_rerun": false,
+  "prior_evidence": {
+    "P11A": {
+      "path": "artifacts/p11a/MATRIX-RESULT.json",
+      "sha256": "95116760a190755fd5210fc6a112592c7389a82d234674d921522b3fcb0c48df"
+    },
+    "P11B": {
+      "path": "artifacts/p11b/MATRIX-RESULT.json",
+      "sha256": "6d32f2d28fcc9ba6da9179b14966cca43c53afa96976ec7c0dd9762c8b694baa"
+    },
+    "P11C": {
+      "path": "artifacts/p11c-safe18-20261109/SAFE18-CONTINUATION-RESULT.json",
+      "sha256": "8b2fb261c934f4af95b08f4aff1748c13bae6f2cea3d9c0df81cded7983a743b"
+    },
+    "P7": {
+      "path": "docs/research/p7-formal60-48k-acceptance.md",
+      "sha256": "e897ce4e83c2b577fac5120a00a766e23683b87ae53e723a297d31602d198578"
+    }
+  },
+  "production_multitenancy": "not_implemented",
+  "provider_live_experiment": {
+    "paid_cost_usd": 0,
+    "samples": 0,
+    "status": "not_run"
+  },
+  "public_internet_security": "not_implemented",
+  "schema_version": "p11d-local-capacity-result-v1",
+  "scope": "trusted_local_single_user_and_simulated_accounts",
+  "source_manifest_sha256": "2519cd5f625924d187f2b33fc912528bfec5959535955fac6546df47a8a717b2",
+  "workloads": {
+    "aging-flat": {
+      "controls": {
+        "dispatch_order": [
+          "blocking-run",
+          "older-basic",
+          "newer-pro",
+          "another-pro"
+        ],
+        "duplicate_run_denials": 1,
+        "observed_max_concurrent_model_requests": 1,
+        "slot_denials": 2,
+        "unserved_basic": 0
+      },
+      "raw_sha256": "338dba25bb1602dfe16da8700fc5a73d6741119cdb7308add30d99f7d5f3a1f2",
+      "sli": {
+        "commercial_sla": "not_implemented",
+        "context": "local_mock",
+        "groups": [
+          {
+            "admission_outcomes": {
+              "accepted": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 1,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 3129.336746000263,
+                "p95": 3129.336746000263,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 12920.25,
+                "p95": 12920.25,
+                "p99": 12920.25,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    12920.25,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 11780.974,
+                "p95": 11780.974,
+                "p99": 11780.974,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    11780.974,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 27821.964,
+                "p95": 27821.964,
+                "p99": 27821.964,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    27821.964,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 27821.964,
+                "p95": 27821.964,
+                "p99": 27821.964,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    27821.964,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-flat-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 1
+            },
+            "tier": "basic",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 4
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          },
+          {
+            "admission_outcomes": {
+              "accepted": 3
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 3,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 3181.7298360001587,
+                "p95": 3187.5467099998787,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    3181.7298360001587,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 12349.212,
+                "p95": 26583.439,
+                "p99": 26583.439,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    12349.212,
+                    null
+                  ],
+                  "p99": [
+                    12349.212,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 18470.298,
+                "p95": 27805.12,
+                "p99": 27805.12,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    18470.298,
+                    null
+                  ],
+                  "p99": [
+                    18470.298,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 33993.335999999996,
+                "p95": 43054.887,
+                "p99": 43054.887,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    33993.335999999996,
+                    null
+                  ],
+                  "p99": [
+                    33993.335999999996,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 33993.335999999996,
+                "p95": 43054.887,
+                "p99": 43054.887,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    33993.335999999996,
+                    null
+                  ],
+                  "p99": [
+                    33993.335999999996,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-flat-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "positive": 3,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.4385029682449546,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 3,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  5.551115123125783e-17,
+                  0.5614970317550454
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 3,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "positive": 3,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.4385029682449546,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 3
+            },
+            "tier": "pro",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 3,
+                    "missing": 0,
+                    "observed": 3,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        4,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 12
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 3,
+                  "missing": 0,
+                  "observed": 3,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      30,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 90
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          }
+        ],
+        "out_of_window": {},
+        "schema_version": "p11d-slo-v1",
+        "window_end": "2026-11-09T12:34:32.056902+00:00",
+        "window_start": "2026-11-09T12:32:15.042523+00:00"
+      }
+    },
+    "aging-ranked": {
+      "controls": {
+        "dispatch_order": [
+          "blocking-run",
+          "older-basic",
+          "newer-pro",
+          "another-pro"
+        ],
+        "duplicate_run_denials": 1,
+        "observed_max_concurrent_model_requests": 1,
+        "slot_denials": 2,
+        "unserved_basic": 0
+      },
+      "raw_sha256": "7ea5e25ec10b9514cc34e9c0f94f77ef1531720eef8e52334d5453bf19752270",
+      "sli": {
+        "commercial_sla": "not_implemented",
+        "context": "local_mock",
+        "groups": [
+          {
+            "admission_outcomes": {
+              "accepted": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 1,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 2994.0244520003034,
+                "p95": 2994.0244520003034,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 12720.952000000001,
+                "p95": 12720.952000000001,
+                "p99": 12720.952000000001,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    12720.952000000001,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 10997.915,
+                "p95": 10997.915,
+                "p99": 10997.915,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    10997.915,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 26704.466,
+                "p95": 26704.466,
+                "p99": 26704.466,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    26704.466,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 26704.466,
+                "p95": 26704.466,
+                "p99": 26704.466,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    26704.466,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 1
+            },
+            "tier": "basic",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 4
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          },
+          {
+            "admission_outcomes": {
+              "accepted": 3
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 3,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 2855.348619999859,
+                "p95": 2882.7357629998005,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    2855.348619999859,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 12457.558,
+                "p95": 24065.128,
+                "p99": 24065.128,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    12457.558,
+                    null
+                  ],
+                  "p99": [
+                    12457.558,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 17783.779,
+                "p95": 27421.949,
+                "p99": 27421.949,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    17783.779,
+                    null
+                  ],
+                  "p99": [
+                    17783.779,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 33115.268000000004,
+                "p95": 42436.182,
+                "p99": 42436.182,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    33115.268000000004,
+                    null
+                  ],
+                  "p99": [
+                    33115.268000000004,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "p50": 33115.268000000004,
+                "p95": 42436.182,
+                "p99": 42436.182,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    33115.268000000004,
+                    null
+                  ],
+                  "p99": [
+                    33115.268000000004,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "positive": 3,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.4385029682449546,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 3,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  5.551115123125783e-17,
+                  0.5614970317550454
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 3,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "positive": 3,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.4385029682449546,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 3,
+                "missing": 3,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 3
+            },
+            "tier": "pro",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 3,
+                    "missing": 0,
+                    "observed": 3,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        4,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 12
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 3,
+                  "missing": 0,
+                  "observed": 3,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      30,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 90
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          }
+        ],
+        "out_of_window": {},
+        "schema_version": "p11d-slo-v1",
+        "window_end": "2026-11-09T12:36:46.422005+00:00",
+        "window_start": "2026-11-09T12:34:32.196421+00:00"
+      }
+    },
+    "burst-flat": {
+      "controls": {
+        "dispatch_order": [
+          "blocking-run",
+          "older-basic",
+          "newer-pro"
+        ],
+        "duplicate_run_denials": 1,
+        "observed_max_concurrent_model_requests": 1,
+        "slot_denials": 2,
+        "unserved_basic": 0
+      },
+      "raw_sha256": "77a661bde6da8200ceb5105ccb39580645cd56cc2eb4d594bbf94f6a54ee7575",
+      "sli": {
+        "commercial_sla": "not_implemented",
+        "context": "local_mock",
+        "groups": [
+          {
+            "admission_outcomes": {
+              "accepted": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 1,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 3205.167995998636,
+                "p95": 3205.167995998636,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 15327.821,
+                "p95": 15327.821,
+                "p99": 15327.821,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    15327.821,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 5726.319,
+                "p95": 5726.319,
+                "p99": 5726.319,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    5726.319,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 24249.496,
+                "p95": 24249.496,
+                "p99": 24249.496,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    24249.496,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 24249.496,
+                "p95": 24249.496,
+                "p99": 24249.496,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    24249.496,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-flat-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 1
+            },
+            "tier": "basic",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 4
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          },
+          {
+            "admission_outcomes": {
+              "accepted": 2
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 2,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 3025.262882001698,
+                "p95": 3075.739400999737,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    3025.262882001698,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 14594.500999999998,
+                "p95": 21619.667,
+                "p99": 21619.667,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    14594.500999999998,
+                    null
+                  ],
+                  "p99": [
+                    21619.667,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 23.017,
+                "p95": 18012.863,
+                "p99": 18012.863,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    23.017,
+                    null
+                  ],
+                  "p99": [
+                    18012.863,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 24660.188000000002,
+                "p95": 35674.488,
+                "p99": 35674.488,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    24660.188000000002,
+                    null
+                  ],
+                  "p99": [
+                    35674.488,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 24660.188000000002,
+                "p95": 35674.488,
+                "p99": 35674.488,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    24660.188000000002,
+                    null
+                  ],
+                  "p99": [
+                    35674.488,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-flat-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 2,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.6576197724933469
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 2,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 2
+            },
+            "tier": "pro",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 2,
+                    "missing": 0,
+                    "observed": 2,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        4,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 8
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 2,
+                  "missing": 0,
+                  "observed": 2,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      30,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 60
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          }
+        ],
+        "out_of_window": {},
+        "schema_version": "p11d-slo-v1",
+        "window_end": "2026-11-09T12:30:27.836471+00:00",
+        "window_start": "2026-11-09T12:28:33.894338+00:00"
+      }
+    },
+    "burst-ranked": {
+      "controls": {
+        "dispatch_order": [
+          "blocking-run",
+          "newer-pro",
+          "older-basic"
+        ],
+        "duplicate_run_denials": 1,
+        "observed_max_concurrent_model_requests": 1,
+        "slot_denials": 2,
+        "unserved_basic": 0
+      },
+      "raw_sha256": "029e06e8c198165818de192b562b50078ebbe180d967b4ec24d1ca6475b7ad6f",
+      "sli": {
+        "commercial_sla": "not_implemented",
+        "context": "local_mock",
+        "groups": [
+          {
+            "admission_outcomes": {
+              "accepted": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 1,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 3173.667615999875,
+                "p95": 3173.667615999875,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 12987.48,
+                "p95": 12987.48,
+                "p99": 12987.48,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    12987.48,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 19895.232,
+                "p95": 19895.232,
+                "p99": 19895.232,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    19895.232,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 36047.505000000005,
+                "p95": 36047.505000000005,
+                "p99": 36047.505000000005,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    36047.505000000005,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 36047.505000000005,
+                "p95": 36047.505000000005,
+                "p99": 36047.505000000005,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    36047.505000000005,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 1
+            },
+            "tier": "basic",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 4
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          },
+          {
+            "admission_outcomes": {
+              "accepted": 2
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 2,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 3092.7023450003617,
+                "p95": 3552.1298269995896,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    3092.7023450003617,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 13843.152999999998,
+                "p95": 19789.113,
+                "p99": 19789.113,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    13843.152999999998,
+                    null
+                  ],
+                  "p99": [
+                    19789.113,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 25.791999999999998,
+                "p95": 2463.7470000000003,
+                "p99": 2463.7470000000003,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    25.791999999999998,
+                    null
+                  ],
+                  "p99": [
+                    2463.7470000000003,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 19851.9,
+                "p95": 22898.91,
+                "p99": 22898.91,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    19851.9,
+                    null
+                  ],
+                  "p99": [
+                    22898.91,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 19851.9,
+                "p95": 22898.91,
+                "p99": 22898.91,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    19851.9,
+                    null
+                  ],
+                  "p99": [
+                    22898.91,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 2,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.6576197724933469
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 2,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 2
+            },
+            "tier": "pro",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 2,
+                    "missing": 0,
+                    "observed": 2,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        4,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 8
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 2,
+                  "missing": 0,
+                  "observed": 2,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      30,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 60
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          }
+        ],
+        "out_of_window": {},
+        "schema_version": "p11d-slo-v1",
+        "window_end": "2026-11-09T12:32:14.932070+00:00",
+        "window_start": "2026-11-09T12:30:28.237352+00:00"
+      }
+    },
+    "cache-policy-change": {
+      "controls": {
+        "cross_owner_report_denied": true,
+        "loopback_calls": 3,
+        "new_tier_old_cache_hits": 0,
+        "old_attempt_preserved": true,
+        "old_run_resume_denied": true
+      },
+      "raw_sha256": "a69754de97540daf59c01826e8142c98f58d519bd51219f774092f31966b6f58",
+      "sli": {
+        "commercial_sla": "not_implemented",
+        "context": "local_mock",
+        "groups": [
+          {
+            "admission_outcomes": {
+              "accepted": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 1,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 3092.366638000385,
+                "p95": 3092.366638000385,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 11780.82,
+                "p95": 11780.82,
+                "p99": 11780.82,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    11780.82,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 29.729,
+                "p95": 29.729,
+                "p99": 29.729,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    29.729,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 35220.61,
+                "p95": 35220.61,
+                "p99": 35220.61,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    35220.61,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 35220.61,
+                "p95": 35220.61,
+                "p99": 35220.61,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    35220.61,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-downgrade-v2",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 1
+            },
+            "tier": "basic",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 4
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          },
+          {
+            "admission_outcomes": {
+              "accepted": 2
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 2,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 3107.6318390005326,
+                "p95": 3511.805247000666,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    3107.6318390005326,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 8861.524,
+                "p95": 10304.992,
+                "p99": 10304.992,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    8861.524,
+                    null
+                  ],
+                  "p99": [
+                    10304.992,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 19.893,
+                "p95": 21.476,
+                "p99": 21.476,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    19.893,
+                    null
+                  ],
+                  "p99": [
+                    21.476,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 34028.881,
+                "p95": 35814.089,
+                "p99": 35814.089,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    34028.881,
+                    null
+                  ],
+                  "p99": [
+                    35814.089,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 34028.881,
+                "p95": 35814.089,
+                "p99": 35814.089,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    34028.881,
+                    null
+                  ],
+                  "p99": [
+                    35814.089,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 2,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.6576197724933469
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 2,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 2
+            },
+            "tier": "basic",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 2,
+                    "missing": 0,
+                    "observed": 2,
+                    "p50": 0,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        0,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 4
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 2,
+                  "missing": 0,
+                  "observed": 2,
+                  "p50": 0,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      0,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          },
+          {
+            "admission_outcomes": {
+              "accepted": 2
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 2,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 3260.7516050011327,
+                "p95": 3903.2630159999826,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    3260.7516050011327,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 8908.127999999999,
+                "p95": 11386.89,
+                "p99": 11386.89,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    8908.127999999999,
+                    null
+                  ],
+                  "p99": [
+                    11386.89,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 17.142999999999997,
+                "p95": 24.763,
+                "p99": 24.763,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    17.142999999999997,
+                    null
+                  ],
+                  "p99": [
+                    24.763,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 33699.123,
+                "p95": 35738.560999999994,
+                "p99": 35738.560999999994,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    33699.123,
+                    null
+                  ],
+                  "p99": [
+                    35738.560999999994,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 33699.123,
+                "p95": 35738.560999999994,
+                "p99": 35738.560999999994,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    33699.123,
+                    null
+                  ],
+                  "p99": [
+                    35738.560999999994,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 2,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.6576197724933469
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 2,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 2
+            },
+            "tier": "pro",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 2,
+                    "missing": 0,
+                    "observed": 2,
+                    "p50": 0,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        0,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 4
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 2,
+                  "missing": 0,
+                  "observed": 2,
+                  "p50": 0,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      0,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          }
+        ],
+        "out_of_window": {},
+        "schema_version": "p11d-slo-v1",
+        "window_end": "2026-11-09T12:44:15.713248+00:00",
+        "window_start": "2026-11-09T12:39:40.387296+00:00"
+      }
+    },
+    "cold-recovery": {
+      "controls": {
+        "new_worker_process": true,
+        "original_route_and_usage_preserved": true,
+        "recovery_mock_requests": 0,
+        "total_mock_requests": 1
+      },
+      "raw_sha256": "14fb8d231419e32e434b77251cafd75c5fce4464ee5e43df288c8bcb6932c6d5",
+      "sli": {
+        "commercial_sla": "not_implemented",
+        "context": "local_mock",
+        "groups": [
+          {
+            "admission_outcomes": {
+              "accepted": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 1,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "met",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 3101.255895999202,
+                "p95": 3101.255895999202,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 11300.687999999998,
+                "p95": 11300.687999999998,
+                "p99": 11300.687999999998,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    11300.687999999998,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 3412.9649999999997,
+                "p95": 3412.9649999999997,
+                "p99": 3412.9649999999997,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    3412.9649999999997,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 52462.539,
+                "p95": 52462.539,
+                "p99": 52462.539,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    52462.539,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 52462.539,
+                "p95": 52462.539,
+                "p99": 52462.539,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    52462.539,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 1
+            },
+            "tier": "pro",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 4,
+                    "p95": 4,
+                    "p99": 4,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        4,
+                        null
+                      ]
+                    },
+                    "total_observed": 4
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          }
+        ],
+        "out_of_window": {},
+        "schema_version": "p11d-slo-v1",
+        "window_end": "2026-11-09T12:45:35.019016+00:00",
+        "window_start": "2026-11-09T12:44:15.896095+00:00"
+      }
+    },
+    "failover": {
+      "controls": {
+        "backup_mock_calls": 1,
+        "primary_mock_calls": 3,
+        "tier_profile_controls": {
+          "basic": [
+            "compatible-local"
+          ],
+          "pro": [
+            "compatible-local",
+            "deepseek-local"
+          ]
+        },
+        "unknown_redispatched": false
+      },
+      "raw_sha256": "608a236a8b75ba91ebb2b9404711a434baa3b6733e5d32b79657d6577c7c7613",
+      "sli": {
+        "commercial_sla": "not_implemented",
+        "context": "local_mock",
+        "groups": [
+          {
+            "admission_outcomes": {
+              "accepted": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 1,
+                "observed_bad": 1,
+                "observed_burn": null,
+                "remaining_on_observed": -1.0,
+                "status": "breached",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 3519.2742479994195,
+                "p95": 3519.2742479994195,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 12030.418,
+                "p95": 12030.418,
+                "p99": 12030.418,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    12030.418,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 34.855999999999995,
+                "p95": 34.855999999999995,
+                "p99": 34.855999999999995,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    34.855999999999995,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 15568.679,
+                "p95": 15568.679,
+                "p99": 15568.679,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    15568.679,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "failover_success": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "failed": 1
+            },
+            "tier": "basic",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 0,
+                    "p95": 0,
+                    "p99": 0,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        0,
+                        null
+                      ]
+                    },
+                    "total_observed": 0
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      0,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 0
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          },
+          {
+            "admission_outcomes": {
+              "accepted": 2
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 2,
+                "observed_bad": 1,
+                "observed_burn": null,
+                "remaining_on_observed": -1.0,
+                "status": "breached",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 3185.0663850000274,
+                "p95": 3298.566714000117,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    3185.0663850000274,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 11537.383,
+                "p95": 13995.345000000001,
+                "p99": 13995.345000000001,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    11537.383,
+                    null
+                  ],
+                  "p99": [
+                    13995.345000000001,
+                    null
+                  ]
+                }
+              },
+              "queue_wait": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 24.382,
+                "p95": 46.17,
+                "p99": 46.17,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    24.382,
+                    null
+                  ],
+                  "p99": [
+                    46.17,
+                    null
+                  ]
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 14731.842,
+                "p95": 17318.101,
+                "p99": 17318.101,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    14731.842,
+                    null
+                  ],
+                  "p99": [
+                    17318.101,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 17318.101,
+                "p95": 17318.101,
+                "p99": 17318.101,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    17318.101,
+                    null
+                  ]
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 2,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.34238022750665303,
+                  1
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 1,
+                "rate": 0.5,
+                "wilson_95": [
+                  0.09453120573423074,
+                  0.9054687942657693
+                ]
+              },
+              "failover_success": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.6576197724933469
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 1,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 1,
+                "rate": 0.5,
+                "wilson_95": [
+                  0.09453120573423074,
+                  0.9054687942657693
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 2,
+                "missing": 2,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "completed": 1,
+              "uncertain": 1
+            },
+            "tier": "pro",
+            "uncertain_blocked": 1,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 8,
+                    "p95": 8,
+                    "p99": 8,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        8,
+                        null
+                      ]
+                    },
+                    "total_observed": 8
+                  }
+                },
+                "estimated_cost_missing": 1,
+                "tokens_per_task": {
+                  "eligible": 2,
+                  "missing": 1,
+                  "observed": 1,
+                  "p50": 30,
+                  "p95": 30,
+                  "p99": 30,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      30,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 30
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          }
+        ],
+        "out_of_window": {},
+        "schema_version": "p11d-slo-v1",
+        "window_end": "2026-11-09T12:39:39.914556+00:00",
+        "window_start": "2026-11-09T12:37:38.705572+00:00"
+      }
+    },
+    "queue-identity": {
+      "controls": {
+        "alternate_path_quota_denied": true,
+        "cross_owner_reads_denied": 2,
+        "denied_and_cancelled_model_calls": 0,
+        "refreshed_session_preserved_quota": true,
+        "timeout_clock_accelerated": true
+      },
+      "raw_sha256": "041dd092178322007c259368e595ea2c37d1d81722ee87792dbf798250299cf5",
+      "sli": {
+        "commercial_sla": "not_implemented",
+        "context": "local_mock",
+        "groups": [
+          {
+            "admission_outcomes": {
+              "accepted": 2,
+              "forbidden": 1,
+              "queue_full": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 0,
+                "observed_bad": 0,
+                "observed_burn": null,
+                "remaining_on_observed": 0.0,
+                "status": "insufficient_data",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 4,
+                "missing": 0,
+                "observed": 4,
+                "p50": 2946.7870730004506,
+                "p95": 3312.643843000842,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    3010.0666119997186,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "queue_wait": {
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 3,
+                "missing": 0,
+                "observed": 3,
+                "positive": 2,
+                "rate": 0.6666666666666666,
+                "wilson_95": [
+                  0.2076596008020477,
+                  0.9385080552796037
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 1,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.20654931437723745,
+                  1
+                ]
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "cancelled": 1
+            },
+            "tier": "basic",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 0,
+                    "p95": 0,
+                    "p99": 0,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        0,
+                        null
+                      ]
+                    },
+                    "total_observed": 0
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      0,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 0
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          },
+          {
+            "admission_outcomes": {
+              "accepted": 1,
+              "queue_full": 1
+            },
+            "health_samples": 0,
+            "health_states": {},
+            "internal_error_budgets": {
+              "verified_business_completion": {
+                "allowed_bad_on_observed": 0.0,
+                "max_latency_ms": null,
+                "missing_or_unknown_eligibility": 0,
+                "observed": 1,
+                "observed_bad": 1,
+                "observed_burn": null,
+                "remaining_on_observed": -1.0,
+                "status": "breached",
+                "target_good_ratio": 1.0
+              }
+            },
+            "latency_ms": {
+              "api_admission": {
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "p50": 2874.7831160017085,
+                "p95": 2948.4453160002886,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    2874.7831160017085,
+                    null
+                  ]
+                }
+              },
+              "processing": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "queue_wait": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "task_end_to_end": {
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "p50": 14679.007,
+                "p95": 14679.007,
+                "p99": 14679.007,
+                "rank_ci_95": {
+                  "p50": [
+                    null,
+                    null
+                  ],
+                  "p95": [
+                    null,
+                    null
+                  ],
+                  "p99": [
+                    14679.007,
+                    null
+                  ]
+                }
+              },
+              "verified_end_to_end": {
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              }
+            },
+            "policy_version": "capacity-ranked-v1",
+            "rates": {
+              "admission_available": {
+                "eligibility_unknown": 0,
+                "eligible": 2,
+                "missing": 0,
+                "observed": 2,
+                "positive": 1,
+                "rate": 0.5,
+                "wilson_95": [
+                  0.09453120573423074,
+                  0.9054687942657693
+                ]
+              },
+              "cache_false_hit": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "cache_freshness": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "correct_security_denial": {
+                "eligibility_unknown": 0,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_eligible": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "failover_success": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "lawful_unavailable": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              },
+              "manual_intervention": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "recovery_proven": {
+                "eligibility_unknown": 1,
+                "eligible": 0,
+                "missing": 0,
+                "observed": 0,
+                "positive": 0,
+                "rate": null,
+                "wilson_95": null
+              },
+              "verified_business_completion": {
+                "eligibility_unknown": 0,
+                "eligible": 1,
+                "missing": 0,
+                "observed": 1,
+                "positive": 0,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.7934506856227626
+                ]
+              }
+            },
+            "runtime_audit": {
+              "budget_calls_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "budget_token_limit": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "cache_decisions": {},
+              "charged_tokens_per_task": {
+                "eligible": 1,
+                "missing": 1,
+                "observed": 0,
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "rank_ci_95": {
+                  "p50": null,
+                  "p95": null,
+                  "p99": null
+                }
+              },
+              "distinct_provider_attempts": 0,
+              "queue_deadlines_observed": 0,
+              "route_versions": {}
+            },
+            "task_outcomes": {
+              "queue_timeout": 1
+            },
+            "tier": "pro",
+            "uncertain_blocked": 0,
+            "usage": {
+              "mock": {
+                "estimated_cost_microusd_per_task_by_price_ref": {
+                  "fixture-rate": {
+                    "eligible": 1,
+                    "missing": 0,
+                    "observed": 1,
+                    "p50": 0,
+                    "p95": 0,
+                    "p99": 0,
+                    "rank_ci_95": {
+                      "p50": [
+                        null,
+                        null
+                      ],
+                      "p95": [
+                        null,
+                        null
+                      ],
+                      "p99": [
+                        0,
+                        null
+                      ]
+                    },
+                    "total_observed": 0
+                  }
+                },
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 1,
+                  "missing": 0,
+                  "observed": 1,
+                  "p50": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "rank_ci_95": {
+                    "p50": [
+                      null,
+                      null
+                    ],
+                    "p95": [
+                      null,
+                      null
+                    ],
+                    "p99": [
+                      0,
+                      null
+                    ]
+                  }
+                },
+                "total_observed_tokens": 0
+              },
+              "provider": {
+                "estimated_cost_microusd_per_task_by_price_ref": {},
+                "estimated_cost_missing": 0,
+                "tokens_per_task": {
+                  "eligible": 0,
+                  "missing": 0,
+                  "observed": 0,
+                  "p50": null,
+                  "p95": null,
+                  "p99": null,
+                  "rank_ci_95": {
+                    "p50": null,
+                    "p95": null,
+                    "p99": null
+                  }
+                },
+                "total_observed_tokens": null
+              },
+              "unknown_source_tasks": 0
+            }
+          }
+        ],
+        "out_of_window": {},
+        "schema_version": "p11d-slo-v1",
+        "window_end": "2026-11-09T12:37:38.379313+00:00",
+        "window_start": "2026-11-09T12:36:46.613045+00:00"
+      }
+    }
+  }
+}

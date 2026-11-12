@@ -12,6 +12,9 @@ from sqlalchemy.engine import make_url
 from datapilot.contracts import AgentFailure
 from datapilot.ingestion.common import digest
 from datapilot.persistence.backend import execute, json_value
+from datapilot.web import tenant_access
+from datapilot.web.config import STRUCTURE_CACHE_VERSION
+from datapilot.web.service_quota import ServiceQuota
 
 
 def deny(code="WEB_FORBIDDEN", message="Host authorization or source version is invalid"):
@@ -39,13 +42,40 @@ class WebStore:
     def __init__(self, url, policy):
         if make_url(url).username != "datapilot_web":
             deny("ROLE_UNSAFE", "Use the isolated Web metadata identity")
+        self.quota = ServiceQuota(policy) if policy.service_policy else None
+        if self.quota:
+            tier = self.quota.tier
+            policy = policy.model_copy(
+                update={
+                    **tier.effective_features(policy),
+                    "max_workers": min(policy.max_workers, tier.max_active),
+                }
+            )
+            self.quota.binding["owner_slots"] = policy.max_workers
         self.policy = policy
+        if policy.tenant:
+            from datapilot.db.tenant_cell import assert_cell
+
+            if url != policy.tenant.urls["web"].get_secret_value():
+                deny("WEB_FORBIDDEN", "Web store must use its trusted cell role")
+            assert_cell(url, str(policy.tenant.tenant_id))
         # Process-local trusted host provider; never reconstructed from an outbox payload.
         self.settings_provider = None
         self.engine = sa.create_engine(
             url, hide_parameters=True, connect_args={"connect_timeout": 5}
         )
         with self.engine.connect() as conn:
+            if (
+                not policy.tenant
+                and conn.exec_driver_sql(
+                    "SELECT to_regprocedure('execution.p10a_current_tenant()') IS NOT NULL"
+                ).scalar_one()
+                and conn.exec_driver_sql(
+                    "SELECT execution.p10a_current_tenant() IS NOT NULL"
+                ).scalar_one()
+            ):
+                self.close()
+                deny("WEB_FORBIDDEN", "A bound tenant cell cannot use the legacy host")
             flags = conn.exec_driver_sql(
                 "SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication "
                 "OR rolbypassrls OR rolinherit FROM pg_roles WHERE rolname=current_user"
@@ -64,6 +94,11 @@ class WebStore:
 
     def close(self):
         self.engine.dispose()
+
+    def effective_settings(self, settings):
+        if self.policy.tenant:
+            settings = self.policy.tenant.settings(settings)
+        return self.quota.tier.effective_settings(settings) if self.quota else settings
 
     def host_settings_hash(self, settings):
         excluded = {
@@ -87,8 +122,33 @@ class WebStore:
         return digest(
             {
                 "owner": self.policy.owner,
-                "settings": settings.model_dump(exclude=excluded),
+                "settings": settings.execution_policy(),
                 "identities": identities,
+                **(
+                    {"tenant_cell": self.policy.tenant.binding()}
+                    if getattr(self.policy, "tenant", None)
+                    else {}
+                ),
+                **(
+                    {"service_policy": self.quota.binding}
+                    if getattr(self.policy, "service_policy", None)
+                    else {}
+                ),
+                **(
+                    {"exact_metric_cache": "p11c-exact-v1"}
+                    if getattr(self.policy, "exact_metric_cache", False)
+                    else {}
+                ),
+                **(
+                    {"structural_metric_cache": STRUCTURE_CACHE_VERSION}
+                    if getattr(self.policy, "structural_metric_cache", False)
+                    else {}
+                ),
+                **(
+                    {"deterministic_metric_fallback": "p11c-preissue-v1"}
+                    if getattr(self.policy, "deterministic_metric_fallback", False)
+                    else {}
+                ),
                 **(
                     {"rag_embedding_profile": self.policy.rag_embedding_profile}
                     if self.policy.rag_embedding_profile
@@ -100,6 +160,10 @@ class WebStore:
     def publish_host_settings(self, settings):
         # Only the trusted API configuration lifecycle calls this; workers only compare.
         with self.transaction() as conn:
+            if self.quota:
+                self.quota.publish(conn)
+            else:
+                ServiceQuota.check_legacy(conn)
             execute(
                 conn,
                 "INSERT INTO execution.web_requests "
@@ -110,12 +174,16 @@ class WebStore:
                 h=self.host_settings_hash(settings),
             )
 
-    def check_host_settings(self, settings):
-        with self.transaction() as conn:
+    def check_host_settings(self, settings, *, conn=None):
+        with self.transaction() if conn is None else nullcontext(conn) as conn:
+            if self.quota:
+                self.quota.check(conn)
+            else:
+                ServiceQuota.check_legacy(conn)
             actual = execute(
                 conn,
                 "SELECT body_hash FROM execution.web_requests WHERE owner=:o "
-                "AND idempotency_key='host_policy' AND operation='host_policy'",
+                "AND idempotency_key='host_policy' AND operation='host_policy' FOR SHARE",
                 o=self.policy.owner,
             ).scalar_one_or_none()
         if actual != self.host_settings_hash(settings):
@@ -126,21 +194,53 @@ class WebStore:
         with self.engine.begin() as conn:
             yield conn
 
-    def session(self):
+    def active_session(self, conn, actor):
+        expiry = execute(
+            conn,
+            "SELECT expires_at FROM execution.web_sessions WHERE session_hash=:s "
+            "AND owner=:o AND expires_at>clock_timestamp() FOR SHARE",
+            s=actor,
+            o=self.policy.owner,
+        ).scalar_one_or_none()
+        if expiry is None:
+            deny("WEB_FORBIDDEN", "Current host session is required")
+        if self.policy.tenant:
+            tenant_access.session_principal(conn, self.policy.tenant, actor)
+        return expiry
+
+    def session(self, authority=None):
         token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         with self.transaction() as conn:
+            expiry = datetime.now(UTC) + timedelta(hours=8)
+            principal = None
+            if self.policy.tenant:
+                if authority is None:
+                    tenant_access.reject()
+                subject, expiry = authority
+                principal = tenant_access.membership(conn, self.policy.tenant, subject)
+            key = token_hash(token)
             execute(
                 conn,
                 "INSERT INTO execution.web_sessions "
                 "(session_hash,owner,csrf_hash,expires_at) VALUES (:s,:o,:c,:e)",
-                s=token_hash(token),
+                s=key,
                 o=self.policy.owner,
                 c=token_hash(csrf),
-                e=datetime.now(UTC) + timedelta(hours=8),
+                e=expiry,
             )
+            if principal:
+                execute(
+                    conn,
+                    "INSERT INTO execution.p10a_session_authority(session_hash,subject,epoch,role) "
+                    "VALUES (:s,:subject,:epoch,:role)",
+                    s=key,
+                    subject=principal.subject,
+                    epoch=principal.epoch,
+                    role=principal.role,
+                )
         return token, csrf
 
-    def authenticate(self, token, csrf=None):
+    def authenticate(self, token, csrf=None, *, with_principal=False):
         if not token or len(token) > 128:
             deny()
         with self.transaction() as conn:
@@ -153,11 +253,21 @@ class WebStore:
                 .mappings()
                 .one_or_none()
             )
-        if not row or row["owner"] != self.policy.owner or row["expires_at"] <= datetime.now(UTC):
-            deny()
-        if csrf is not None and not secrets.compare_digest(row["csrf_hash"], token_hash(csrf)):
-            deny("WEB_CSRF", "A current host session and CSRF token are required")
-        return row["session_hash"]
+            if (
+                not row
+                or row["owner"] != self.policy.owner
+                or row["expires_at"] <= datetime.now(UTC)
+            ):
+                deny()
+            if csrf is not None and not secrets.compare_digest(row["csrf_hash"], token_hash(csrf)):
+                deny("WEB_CSRF", "A current host session and CSRF token are required")
+            key = row["session_hash"]
+            principal = (
+                tenant_access.session_principal(conn, self.policy.tenant, key)
+                if self.policy.tenant
+                else None
+            )
+        return (key, principal) if with_principal else key
 
     def put_upload(self, upload_id, payload):
         with self.transaction() as conn:
@@ -210,19 +320,21 @@ class WebStore:
 
     def dataset(self, id_, version):
         with self.transaction() as conn:
-            row = (
-                execute(
-                    conn,
-                    "SELECT * FROM execution.web_datasets WHERE owner=:o "
-                    "AND dataset_id=:id AND version=:v AND enabled",
-                    o=self.policy.owner,
-                    id=id_,
-                    v=version,
-                )
-                .mappings()
-                .one_or_none()
+            return dataset_payload(self.dataset_grant(conn, id_, version))
+
+    def dataset_grant(self, conn, id_, version):
+        return (
+            execute(
+                conn,
+                "SELECT * FROM execution.web_datasets WHERE owner=:o "
+                "AND dataset_id=:id AND version=:v AND enabled FOR SHARE",
+                o=self.policy.owner,
+                id=id_,
+                v=version,
             )
-        return dataset_payload(row)
+            .mappings()
+            .one_or_none()
+        )
 
     def datasets(self, *, offset=0, limit=100):
         if not 0 <= offset <= 1_000_000 or not 1 <= limit <= 100:
@@ -303,8 +415,8 @@ class WebStore:
                 h=digest(payload),
             )
 
-    def corpora(self, *, corpus_id=None):
-        with self.transaction() as conn:
+    def corpora(self, *, corpus_id=None, conn=None):
+        with self.transaction() if conn is None else nullcontext(conn) as conn:
             rows = (
                 execute(
                     conn,
@@ -315,7 +427,7 @@ class WebStore:
                     "AND d.dataset_id=c.dataset_id AND d.version=c.dataset_version "
                     "WHERE c.owner=:o AND d.enabled "
                     "AND (CAST(:id AS text) IS NULL OR c.corpus_id=:id) "
-                    "ORDER BY c.corpus_id,c.index_version LIMIT 100",
+                    "ORDER BY c.corpus_id,c.index_version LIMIT 100 FOR SHARE OF c",
                     o=self.policy.owner,
                     id=corpus_id,
                 )
@@ -358,9 +470,28 @@ class WebStore:
         )
         if not row or digest(row["payload"]) != row["payload_hash"]:
             deny()
+        if self.policy.tenant and tenant_access.actor(self.policy.tenant):
+            tenant_access.authorize_run(conn, self.policy.tenant, row)
         return dict(row)
 
+    def check_tenant_run(self, conn, row):
+        if self.policy.tenant:
+            tenant_access.authorize_run(conn, self.policy.tenant, row)
+
+    def confirm_tenant_read(self, run_id, actor):
+        if self.policy.tenant:
+            with self.transaction() as conn:
+                self.run(run_id, conn)
+                self.active_session(conn, actor)
+
+    def _tenant_request_key(self, key):
+        principal = tenant_access.actor(self.policy.tenant)
+        if not principal:
+            return key
+        return "tenant-" + digest({"subject": principal.subject, "key": key})
+
     def replay(self, key, operation, body, run_id=None):
+        key = self._tenant_request_key(key)
         hashed = digest(
             {"owner": self.policy.owner, "operation": operation, "run_id": run_id, "body": body}
         )
@@ -384,7 +515,18 @@ class WebStore:
             self.run(old["object_id"], conn)
             return old["response"]
 
-    def command(self, key, operation, body, *, run_id=None, payload=None, no_op=False, conn=None):
+    def command(
+        self,
+        key,
+        operation,
+        body,
+        *,
+        run_id=None,
+        payload=None,
+        no_op=False,
+        conn=None,
+        cache_actor=None,
+    ):
         """Serialize identical requests and changes to one run in a single PG transaction."""
         if (
             not 8 <= len(key) <= 128
@@ -392,10 +534,24 @@ class WebStore:
             or key == "host_policy"
         ):
             deny("WEB_IDEMPOTENCY", "Use an 8-128 character idempotency key")
+        principal = tenant_access.actor(self.policy.tenant, required=True)
+        if (
+            principal
+            and principal.role == "analyst"
+            and (
+                operation == "approve" or (operation == "create" and not payload["require_review"])
+            )
+        ):
+            deny("WEB_FORBIDDEN", "An authorized reviewer must approve this tenant task")
+        key = self._tenant_request_key(key)
         hashed = digest(
             {"owner": self.policy.owner, "operation": operation, "run_id": run_id, "body": body}
         )
         with self.transaction() if conn is None else nullcontext(conn) as conn:
+            if self.quota:
+                self.quota.lock(conn)
+            else:
+                ServiceQuota.check_legacy(conn)
             execute(
                 conn, "SELECT pg_advisory_xact_lock(hashtextextended(:o,6153))", o=self.policy.owner
             )
@@ -438,15 +594,31 @@ class WebStore:
                     ):
                         deny("WEB_IDEMPOTENCY_CONFLICT", "Key is already bound to another request")
                 return old["response"]
-            if operation == "create":
-                count = execute(
+            if (
+                principal
+                and tenant_access.membership(
                     conn,
-                    "SELECT count(*) FROM execution.web_runs WHERE "
-                    "owner=:o AND command_seq>processed_seq AND expires_at>now()",
-                    o=self.policy.owner,
-                ).scalar_one()
-                if count >= self.policy.max_pending:
-                    deny("WEB_QUEUE_FULL", "Local pending task limit reached")
+                    self.policy.tenant,
+                    principal.subject,
+                    principal.epoch,
+                ).role
+                != principal.role
+            ):
+                tenant_access.reject()
+            if operation == "create":
+                if self.quota:
+                    if payload.get("service_policy") != self.quota.binding:
+                        deny("RECOVERY_IDENTITY", "Command must bind the trusted service policy")
+                    self.quota.admit(conn)
+                else:
+                    count = execute(
+                        conn,
+                        "SELECT count(*) FROM execution.web_runs WHERE "
+                        "owner=:o AND command_seq>processed_seq AND expires_at>now()",
+                        o=self.policy.owner,
+                    ).scalar_one()
+                    if count >= self.policy.max_pending:
+                        deny("WEB_QUEUE_FULL", "Local pending task limit reached")
                 run_id = str(uuid4())
                 execute(
                     conn,
@@ -466,6 +638,19 @@ class WebStore:
                 if row["command_seq"] != row["processed_seq"]:
                     if operation != "cancel":
                         deny("WEB_BUSY", "An earlier command is still being processed")
+                if self.quota and operation != "cancel" and not no_op:
+                    if row["payload"].get("service_policy") != self.quota.binding:
+                        deny("RECOVERY_VERSION", "Run service policy differs")
+                    self.quota.admit(conn)
+                if (
+                    self.policy.reviewed_metric_policy
+                    and operation == "approve"
+                    and body.get("confirmed") is True
+                    and cache_actor
+                ):
+                    from datapilot.web.metric_cache import bind_approval
+
+                    bind_approval(conn, self, row, cache_actor)
                 if no_op:
                     execute(
                         conn,
@@ -484,6 +669,16 @@ class WebStore:
                         c=operation == "cancel",
                         id=run_id,
                     )
+            if self.quota and not no_op:
+                self.quota.enqueue(conn, run_id, cancel=operation == "cancel")
+            if principal:
+                tenant_access.bind_command(
+                    conn,
+                    run_id,
+                    1 if operation == "create" else row["command_seq"] + 1,
+                    principal,
+                    create=operation == "create",
+                )
             response = {"schema_version": "api-v1", "run_id": run_id, "accepted": True}
             execute(
                 conn,
@@ -502,47 +697,84 @@ class WebStore:
     def dispatch_start(self, run_id):
         """Reuse the outbox status hint to bound launches; never replay a lost launch."""
         with self.transaction() as conn:
-            row = self.run(run_id, conn)
-            seq = row["command_seq"]
-            if seq == row["processed_seq"]:
-                return None
-            hint = row["status_hint"].split(":")
-            previous = len(hint) == 3 and hint[1] == str(seq)
-            if previous and not hint[2].isdigit():
-                self.dispatch_failed(run_id, seq, conn=conn)
-                return None
-            attempts = int(hint[2]) if previous else 0
-            if previous and (hint[0] != "dispatch_busy" or attempts >= 3):
-                self.dispatch_failed(run_id, seq, conn=conn)
-                return None
-            execute(
-                conn,
-                "UPDATE execution.web_runs SET status_hint=:h,updated_at=now() WHERE run_id=:r",
-                r=run_id,
-                h=f"dispatching:{seq}:{attempts + 1}",
-            )
-            return seq
+            if self.quota:
+                self.quota.lock(conn)
+                if not execute(
+                    conn,
+                    "SELECT pg_try_advisory_xact_lock(hashtextextended(:r,6155))",
+                    r=run_id,
+                ).scalar_one():
+                    return None
+            else:
+                ServiceQuota.check_legacy(conn)
+            seq, marked = self._start_dispatch(conn, run_id)
+        if self.quota and marked:
+            from datapilot.web.service_observation import observe_dispatch_block
+
+            observe_dispatch_block(self, run_id)
+        return seq
+
+    def _start_dispatch(self, conn, run_id):
+        row = self.run(run_id, conn)
+        seq = row["command_seq"]
+        if seq == row["processed_seq"]:
+            return None, False
+        if self.quota and row["action"] != "cancel":
+            if row["payload"].get(
+                "service_policy"
+            ) != self.quota.binding or not self.quota.current_host_pin(conn, row):
+                marked = self.mark(
+                    run_id,
+                    seq,
+                    "blocked",
+                    {
+                        "code": "RECOVERY_VERSION",
+                        "message": "服务策略已变更，须重新授权",
+                        "retryable": False,
+                        "manual_action_required": True,
+                    },
+                    conn=conn,
+                )
+                return None, marked
+            if row["service_started_at"] is not None:
+                return None, self.dispatch_failed(run_id, seq, conn=conn)
+            if not any(candidate.run_id == run_id for candidate in self.quota.eligible(conn)):
+                return None, False
+        hint = row["status_hint"].split(":")
+        previous = len(hint) == 3 and hint[1] == str(seq)
+        if previous and not hint[2].isdigit():
+            return None, self.dispatch_failed(run_id, seq, conn=conn)
+        attempts = int(hint[2]) if previous else 0
+        if previous and (hint[0] != "dispatch_busy" or attempts >= 3):
+            return None, self.dispatch_failed(run_id, seq, conn=conn)
+        execute(
+            conn,
+            "UPDATE execution.web_runs SET status_hint=:h,updated_at=now() WHERE run_id=:r",
+            r=run_id,
+            h=f"dispatching:{seq}:{attempts + 1}",
+        )
+        return seq, False
 
     def dispatch_failed(self, run_id, seq, *, conn=None):
         if conn is None:
             with self.transaction() as c:
-                return self.dispatch_failed(run_id, seq, conn=c)
-        execute(
-            conn,
-            "UPDATE execution.web_runs SET processed_seq=:s,status_hint='blocked',"
-            "last_error=CAST(:e AS jsonb),updated_at=now() "
-            "WHERE run_id=:r AND owner=:o AND command_seq=:s AND processed_seq<:s",
-            s=seq,
-            r=run_id,
-            o=self.policy.owner,
-            e=json_value(
-                {
-                    "code": "WEB_DISPATCH_FAILED",
-                    "message": "后台进程未确认完成；请人工核对，不自动重派",
-                    "retryable": False,
-                    "manual_action_required": True,
-                }
-            ),
+                marked = self.dispatch_failed(run_id, seq, conn=c)
+            if self.quota and marked:
+                from datapilot.web.service_observation import observe_dispatch_block
+
+                observe_dispatch_block(self, run_id)
+            return marked
+        return self.mark(
+            run_id,
+            seq,
+            "blocked",
+            {
+                "code": "WEB_DISPATCH_FAILED",
+                "message": "后台进程未确认完成；请人工核对，不自动重派",
+                "retryable": False,
+                "manual_action_required": True,
+            },
+            conn=conn,
         )
 
     def dispatch_busy(self, run_id, seq):
@@ -563,7 +795,39 @@ class WebStore:
             )
 
     def pending(self):
+        if self.quota:
+            from datapilot.web.service_observation import observe_expired
+
+            with self.transaction() as conn:
+                self.quota.lock(conn)
+                self.quota.check(conn)
+                expired = self.quota.expire(conn)
+                controls = (
+                    execute(
+                        conn,
+                        "SELECT w.run_id FROM execution.web_runs w "
+                        "JOIN execution.web_requests h ON h.owner=w.owner "
+                        "AND h.idempotency_key='host_policy' WHERE w.owner=:o "
+                        "AND w.command_seq>w.processed_seq AND w.expires_at>clock_timestamp() "
+                        "AND (w.action='cancel' OR w.service_started_at IS NOT NULL OR "
+                        "w.payload->'service_policy' IS DISTINCT FROM CAST(:binding AS jsonb) OR "
+                        "w.payload->>'host_policy_sha256' IS DISTINCT FROM h.body_hash) "
+                        "ORDER BY w.service_enqueued_at LIMIT 100",
+                        o=self.policy.owner,
+                        binding=json_value(self.quota.binding),
+                    )
+                    .scalars()
+                    .all()
+                )
+                ready = controls + [
+                    row.run_id
+                    for row in self.quota.eligible(conn)
+                    if row.owner == self.policy.owner and row.run_id not in controls
+                ]
+            observe_expired(self, expired)
+            return ready
         with self.transaction() as conn:
+            ServiceQuota.check_legacy(conn)
             return [
                 r[0]
                 for r in execute(
@@ -575,13 +839,49 @@ class WebStore:
                 ).all()
             ]
 
-    def mark(self, run_id, seq, status, error=None):
+    def claim_service_command(self, run_id, seq):
+        if not self.quota:
+            return True
+        from datapilot.web.service_observation import observe_dispatch_block, observe_expired
+
+        orphan = False
         with self.transaction() as conn:
-            execute(
+            self.quota.lock(conn)
+            expired = self.quota.expire(conn)
+            row = self.run(run_id, conn)
+            if row["command_seq"] != seq or row["processed_seq"] >= seq:
+                claimed = False
+            elif row["service_started_at"] is not None and row["action"] != "cancel":
+                self.dispatch_failed(run_id, seq, conn=conn)
+                claimed = False
+                orphan = True
+            elif (
+                row["action"] != "cancel"
+                and row["payload"].get("service_policy") != self.quota.binding
+            ):
+                deny("RECOVERY_VERSION", "Run service policy differs")
+            else:
+                claimed = self.quota.claim(conn, row)
+        observe_expired(self, expired)
+        if orphan:
+            observe_dispatch_block(self, run_id)
+        return claimed
+
+    def mark(self, run_id, seq, status, error=None, *, conn=None):
+        timings = (
+            ",service_queue_ms=service_queue_ms+greatest(0,(extract(epoch FROM "
+            "service_started_at-service_enqueued_at)*1000)::bigint),"
+            "service_processing_ms=service_processing_ms+greatest(0,(extract(epoch FROM "
+            "clock_timestamp()-service_started_at)*1000)::bigint)"
+            if self.quota
+            else ""
+        )
+        with self.transaction() if conn is None else nullcontext(conn) as conn:
+            return execute(
                 conn,
                 "UPDATE execution.web_runs SET processed_seq=:s,status_hint=:st,"
-                "last_error=CAST(:e AS jsonb),updated_at=now() "
-                "WHERE run_id=:id AND owner=:o AND command_seq=:s",
+                f"last_error=CAST(:e AS jsonb),updated_at=clock_timestamp(){timings} "
+                "WHERE run_id=:id AND owner=:o AND command_seq=:s AND processed_seq<:s",
                 s=seq,
                 st=status,
                 e=json_value(error),

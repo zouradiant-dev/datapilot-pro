@@ -431,3 +431,11 @@ Web outbox 管理请求幂等和待派发序号，不规划 Agent 依赖或存�
 历史读取和启动继续重核当前宿主策略、grant、版本及引用；读取不执行模型或恢复。审批沿用原 Journal；取消/unknown-outcome 沿用原 P6C/P5B。报告和图表只是 P6B ReportView 的安全投影，精确 Decimal、P3 verdict/hash 不变。UI 分开展示任务/审批状态、Runtime execution_status 和 business_completion，部分结果不能冒充完整分析。
 
 详见 [Chat-first 交付与边界](chat-first-ui.md)、[ADR-015](adr/0015-chat-first-conversation.md)。本轮不新增模型调用、业务配方、调度器、恢复引擎、主动 Agent 或生产多租户能力；不修改 v2.4/v2.5 规划文档。
+
+## 28. P10A：租户单元与持久授权
+
+可信宿主从合成签名身份取得成员及授权世代，将会话、对话、Run 和命令关联到固定租户。两个租户各使用独立 PostgreSQL 实例、应用角色和私有目录。应用表由 0015 和显式新库绑定建立 FORCE RLS。MCP 复用原 Dataset、Registry 与 RAG 权限。原 Saver 使用单元内独立连接，实际单元与 Durable 设置一致才执行。报告发布和 Outbox 成功确认复核当前成员及原来源授权。详见[租户隔离](tenant-isolation.md)和 [ADR-025](adr/0025-tenant-cell-isolation.md)。
+
+## 29. P10B：数据保护与运维恢复
+
+租户单元可配置完整的 PG `verify-full` 角色连接和有界的可信宿主请求限流。独立运维入口为停写单元创建加密逻辑快照，受审阅地恢复到独立空库与新私有目录。全库恢复、物理 WAL/PITR 和日常保留清理分别留证。清理复用原 Retainer，已完成和未知调用仍由原 Journal 决定。生产密钥与存储、外围网络和切换批准由部署单独审核。[部署审计](production-security.md) · [备份与保留](backup-retention.md) · [ADR-026](adr/0026-data-protection-recovery.md)
