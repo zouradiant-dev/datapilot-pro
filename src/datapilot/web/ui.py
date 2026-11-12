@@ -7,6 +7,7 @@ from datapilot.web.client import APIClient, ClientError
 from datapilot.web.ui_chat import new_conversation, render_chat
 from datapilot.web.ui_components import render_run, show_error
 from datapilot.web.ui_delivery import render_delivery
+from datapilot.web.ui_drycleaning import render_drycleaning
 from datapilot.web.ui_management import render_management
 
 st.set_page_config(page_title="DataPilot Pro", page_icon="📊", layout="wide")
@@ -16,17 +17,21 @@ try:
         st.session_state.api = APIClient()
     api = st.session_state.api
     health = api.get("/health")
-    if health["mode"] == "fake":
-        st.info("演示模式：模型决策使用 Fake，数据库、MCP 和业务验证使用真实服务。")
-    else:
-        st.warning("Live 模式：沿用宿主模型配置，执行可能产生 API 费用。")
     if notice := st.session_state.pop("notice", None):
         st.success(notice)
     with st.sidebar:
         st.header("DataPilot Pro")
-        view = st.radio(
-            "工作区", ["对话工作台", "数据管理", "设置与诊断", "站内通知"], key="workspace"
+        workspaces = [
+            "对话工作台",
+            "数据管理",
+            "设置与诊断",
+            "站内通知",
+            "干洗店问答",
+        ]
+        default_view = (
+            "干洗店问答" if st.query_params.get("workspace") == "drycleaning" else "对话工作台"
         )
+        view = st.radio("工作区", workspaces, index=workspaces.index(default_view), key="workspace")
         if st.button("新建对话", disabled=bool(st.session_state.get("message_intent"))):
             new_conversation(api)
             st.rerun()
@@ -66,10 +71,16 @@ try:
     elif view == "站内通知":
         st.title("站内通知")
         render_delivery(api)
+    elif view == "干洗店问答":
+        render_drycleaning(api)
     elif report_id:
         st.title("历史任务与报告")
         render_run(api, report_id, prefix="historical-" + report_id)
     else:
+        if health["mode"] == "fake":
+            st.info("通用对话工作台使用 Fake 演示模型，数据库和 MCP 使用真实服务。")
+        else:
+            st.warning("通用对话工作台使用宿主模型配置，执行可能产生 API 费用。")
         render_chat(api, datasets)
 except (ClientError, httpx.HTTPError) as exc:
     show_error(exc)

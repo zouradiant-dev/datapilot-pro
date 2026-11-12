@@ -2,6 +2,10 @@
 tests/fixtures/ingestion/*.csv text eol=lf
 tests/fixtures/ingestion/*.xlsx binary
 
+# Keep the P9 synthetic fixture source digests stable across checkouts.
+evaluation/p9/fixtures/*.csv text eol=lf
+evaluation/p9/fixtures/*.xlsx binary
+
 # Preserve the preregistered P16 input hashes across checkouts.
 evaluation/p16/events.json text eol=lf
 evaluation/p16/oracle.py text eol=lf

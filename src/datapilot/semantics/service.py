@@ -8,7 +8,13 @@ from datapilot.harness.metric_verification import equal_value, make_evidence, ve
 from datapilot.ingestion.common import digest
 from datapilot.llm.client import ModelClient
 from datapilot.runtime.mcp_client import metric_session
-from datapilot.semantics.contracts import MetricOutcome, MetricReport, MetricRequest, ReportClaim
+from datapilot.semantics.contracts import (
+    POS_METRIC_IDS,
+    MetricOutcome,
+    MetricReport,
+    MetricRequest,
+    ReportClaim,
+)
 from datapilot.semantics.recipes import TITLES
 from datapilot.semantics.registry import RegistryStore
 
@@ -51,12 +57,20 @@ def validate_claims(requests, claims, evidence_lookup, verification_lookup):
 
 
 def render_report(outcomes: list[MetricOutcome]) -> str:
-    lines = [
-        "# SaaS 经营指标报告",
-        "",
-        "口径：已确认字段映射与版本化指标。账单收入不代表 MRR；描述性结果不证明因果。",
-        "",
-    ]
+    if all(outcome.request.metric_id in POS_METRIC_IDS for outcome in outcomes):
+        lines = [
+            "# 干洗店 POS 报表指标",
+            "",
+            "按已确认的 POS 流水日期汇总。实收列可能含充值，退款列可能含会员余额退回。",
+            "",
+        ]
+    else:
+        lines = [
+            "# SaaS 经营指标报告",
+            "",
+            "口径：已确认字段映射与版本化指标。账单收入不代表 MRR；描述性结果不证明因果。",
+            "",
+        ]
     for outcome in outcomes:
         ref = (
             f"[Evidence {outcome.evidence_id}; Verification {outcome.verification.verification_id}]"

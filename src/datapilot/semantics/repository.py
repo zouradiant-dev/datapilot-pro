@@ -10,11 +10,13 @@ from datapilot.datasets.repository import DatasetRepository
 from datapilot.db.semantic_schema import evidence, verification_runs
 from datapilot.ingestion.common import digest
 from datapilot.semantics.contracts import (
+    POS_METRIC_IDS,
     Evidence,
     MetricContext,
     MetricProof,
     MetricRequest,
     VerificationRecord,
+    computation_version,
 )
 from datapilot.semantics.recipes import build_context, missing, quote, request_missing
 from datapilot.semantics.recompute import RecomputationUnavailable, compute_rows
@@ -67,9 +69,14 @@ class MetricRepository:
                 projection = ",".join(
                     quote(column) + " AS " + quote(role) for role, column in fields.items()
                 )
+                order = (
+                    dict.fromkeys([*context.entity.grain, *fields.values()])
+                    if context.metric_id in POS_METRIC_IDS
+                    else [fields["record_id"]]
+                )
                 base = (
                     f"SELECT {projection} FROM uploads.{quote(context.table.physical_name)} "
-                    f"ORDER BY {quote(fields['record_id'])}"
+                    "ORDER BY " + ",".join(quote(column) for column in order)
                 )
                 deadline = time.monotonic() + 5
                 try:
@@ -112,6 +119,7 @@ class MetricRepository:
                     return MetricProof(
                         context_sha256=context.context_sha256,
                         request_sha256=digest(request),
+                        computation_version=computation_version(context.metric_id),
                         status="computed",
                         value=value,
                         source_rows=len(rows),
@@ -128,6 +136,7 @@ class MetricRepository:
         return MetricProof(
             context_sha256=context.context_sha256,
             request_sha256=digest(request),
+            computation_version=computation_version(context.metric_id),
             status="unavailable",
             missing=problems,
             source_rows=min(len(rows), 20_000),

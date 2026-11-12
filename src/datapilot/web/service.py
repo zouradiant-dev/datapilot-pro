@@ -9,21 +9,26 @@ from uuid import uuid4
 from datapilot.contracts import AgentFailure
 from datapilot.datasets.contracts import DatasetBinding, DatasetScope, ImportRequest
 from datapilot.db.management import management_url
+from datapilot.ingestion.common import digest
 from datapilot.ingestion.confirmation import confirm_schema
 from datapilot.ingestion.contracts import ParseLimits, ParseOptions, SchemaConfirmation
 from datapilot.ingestion.parser import parse_bytes
 from datapilot.ingestion.profiling import propose_schema
 from datapilot.ingestion.service import IngestionService
+from datapilot.llm.drycleaning_planner import planner_settings
 from datapilot.persistence.backend import Backend, execute
 from datapilot.persistence.inspection import inspect_run
 from datapilot.rag.contracts import CorpusPin, RagScope, Target
 from datapilot.reporting.contracts import DocumentFact, DocumentGoal, ReportScope, UnboundMetricGoal
+from datapilot.reporting.opaque_planner import NATURAL_POLICY, POLICY, NaturalPlannerBinding
 from datapilot.runtime.mcp_client import dataset_session
 from datapilot.semantics.registry import RegistryStore
 from datapilot.web.admission import AdmissionGate
 from datapilot.web.config import STRUCTURE_CACHE_VERSION, private_directory
 from datapilot.web.contracts import CitationView, ErrorInfo, MetricFact, ReportView, TaskView
 from datapilot.web.store import dataset_payload, deny
+
+DRYCLEANING_PURPOSE = "drycleaning"
 
 _INVOICE_SCOPE_LIMITS = (
     (
@@ -249,8 +254,8 @@ class ProductService:
         self.store.publish_host_settings(self.settings)
         self._host_bound = True
 
-    def upload(self, data, name, options=None):
-        safe_name(name, {".csv", ".xlsx"})
+    def upload(self, data, name, options=None, *, purpose=None):
+        safe_name(name, {".xlsx"} if purpose == "drycleaning" else {".csv", ".xlsx"})
         parsed = parse_bytes(data, name, options=options or ParseOptions(), limits=ParseLimits())
         proposal = propose_schema(parsed)
         id_ = str(uuid4())
@@ -259,11 +264,15 @@ class ProductService:
         private_directory(path.parent)
         path.write_bytes(data)
         p = {"id": id_, "object_ref": ref, "proposal": proposal.model_dump(mode="json")}
+        if purpose is not None:
+            p["purpose"] = purpose
         self.store.put_upload(id_, p)
         return preview(p)
 
-    def confirm(self, id_, request):
+    def confirm(self, id_, request, *, purpose=None):
         p = self.store.upload(id_)
+        if p.get("purpose") != purpose:
+            deny()
         from datapilot.ingestion.contracts import SchemaProposal
 
         proposal = SchemaProposal.model_validate_json(json.dumps(p["proposal"]))
@@ -280,8 +289,41 @@ class ProductService:
         self.store.put_upload(id_, p)
         return preview(p)
 
-    async def dataset(self, id_, version):
-        p = self.store.dataset(id_, version)
+    def require_drycleaning(self):
+        if (
+            self.policy.tenant
+            or self.policy.telemetry != "off"
+            or self.settings.llm_mode != "fake"
+            or self.settings.model_routing is not None
+            or self.admission.enabled
+        ):
+            deny("P9_LOCAL_REQUIRED", "干洗店问答需要本机单用户、关闭遥测和本地 Agent 模式。")
+
+    def run_settings(self, payload):
+        scope = payload["report_scope"]
+        if scope.get("planner_policy"):
+            self.require_drycleaning()
+            if not payload.get("drycleaning_source"):
+                deny("WEB_SCOPE", "私密 Planner 必须绑定干洗店报表授权。")
+        return planner_settings(self.settings, scope)
+
+    def drycleaning_source(self, reference, *, conn=None):
+        self.require_drycleaning()
+        upload = self.store.upload(reference["upload_id"], conn=conn)
+        adoption = upload.get("drycleaning_adoption")
+        binding = upload.get("drycleaning_binding") or {}
+        if (
+            upload.get("purpose") != DRYCLEANING_PURPOSE
+            or not adoption
+            or digest(adoption) != reference["adoption_sha256"]
+            or (binding.get("dataset_id"), binding.get("version"), binding.get("source_sha256"))
+            != (adoption["dataset_id"], adoption["dataset_version"], adoption["source_sha256"])
+        ):
+            deny("WEB_SOURCE_CHANGED", "报表授权或已审阅口径已变化，请重新选择。")
+        return adoption
+
+    async def dataset(self, id_, version, *, purpose=None):
+        p = self.store.dataset(id_, version, purpose=purpose)
         scope = DatasetScope(bindings=[DatasetBinding(dataset_id=id_, version=version)])
         async with dataset_session(self.settings, scope) as tools:
             schema = await tools.schema(id_)
@@ -289,8 +331,10 @@ class ProductService:
             deny("WEB_SOURCE_CHANGED", "Authorized Dataset snapshot changed")
         return p
 
-    async def import_upload(self, id_, request):
+    async def import_upload(self, id_, request, *, purpose=None):
         p = self.store.upload(id_)
+        if p.get("purpose") != purpose:
+            deny()
         if request.dataset_id:
             # Existing IDs must have been explicitly granted to this host first.
             if not self.store.has_dataset(request.dataset_id):
@@ -316,16 +360,28 @@ class ProductService:
             )
         finally:
             importer.close()
-        scope = DatasetScope(
-            bindings=[DatasetBinding(dataset_id=result.dataset_id, version=result.version)]
-        )
-        async with dataset_session(self.settings, scope) as tools:
-            self.store.grant(await tools.schema(result.dataset_id))
+        if purpose is None:
+            scope = DatasetScope(
+                bindings=[DatasetBinding(dataset_id=result.dataset_id, version=result.version)]
+            )
+            async with dataset_session(self.settings, scope) as tools:
+                self.store.grant(await tools.schema(result.dataset_id))
         return result
 
-    async def confirm_definition(self, request, kind):
+    async def confirm_definition(self, request, kind, *, purpose=None, verified_schema=None):
         d = request.draft
-        await self.dataset(d.dataset_id, d.dataset_version)
+        if verified_schema is None:
+            await self.dataset(d.dataset_id, d.dataset_version, purpose=purpose)
+        else:
+            self.require_drycleaning()
+            if purpose != DRYCLEANING_PURPOSE or (
+                verified_schema.dataset_id,
+                verified_schema.version,
+            ) != (d.dataset_id, d.dataset_version):
+                deny("WEB_SCOPE", "指标口径必须使用当前审阅报表。")
+            granted = self.store.dataset(d.dataset_id, d.dataset_version, purpose=purpose)
+            if granted["schema"] != verified_schema.model_dump(mode="json"):
+                deny("WEB_SOURCE_CHANGED", "报表快照已改变，请重新上传。")
         registry = RegistryStore(management_url("registry"))
         try:
             record = (
@@ -335,7 +391,7 @@ class ProductService:
             )
         finally:
             registry.close()
-        self.store.definition(record, kind)
+        self.store.definition(record, kind, purpose=purpose)
         return record
 
     async def documents(self, id_, version, data, name, reviewed):
@@ -378,9 +434,39 @@ class ProductService:
             "usage": usage.model_dump() if usage else None,
         }
 
-    async def task_payload(self, request, *, allow_unconfirmed=False):
+    async def task_payload(
+        self,
+        request,
+        *,
+        allow_unconfirmed=False,
+        drycleaning_source=None,
+        drycleaning_planner=None,
+        drycleaning_natural=None,
+    ):
         from datapilot.runtime.mcp_client import metric_session
 
+        if (drycleaning_planner or drycleaning_natural is not None) and not drycleaning_source:
+            deny("WEB_SCOPE", "私密 Planner 必须绑定干洗店报表授权。")
+        natural = None
+        if drycleaning_natural is not None:
+            if drycleaning_planner not in (POLICY, NATURAL_POLICY):
+                deny("WEB_SCOPE", "自然问法必须绑定已启用的私密 Planner。")
+            natural = NaturalPlannerBinding.model_validate(drycleaning_natural)
+            drycleaning_planner = NATURAL_POLICY
+        if drycleaning_source:
+            adoption = self.drycleaning_source(drycleaning_source)
+            if (
+                request.documents
+                or not request.metrics
+                or any(
+                    (metric.dataset_id, metric.dataset_version)
+                    != (adoption["dataset_id"], adoption["dataset_version"])
+                    or metric.semantic_version != adoption["semantic_version"]
+                    or metric.metric_version != adoption["metric_versions"].get(metric.metric_id)
+                    for metric in request.metrics
+                )
+            ):
+                deny("WEB_SCOPE", "指标必须使用该报表已审阅的口径和版本。")
         if request.documents is None and re.search(
             r"文档|\.(?:md|txt)(?![A-Za-z0-9])", request.question, re.I
         ):
@@ -391,22 +477,47 @@ class ProductService:
         if request.documents and request.documents.purpose is None and not allow_unconfirmed:
             deny("DOCUMENT_CONFIRMATION_REQUIRED", "请先确认文档用途；不会自动推断为总结")
         bindings, sources, contexts = {}, {}, []
-        for metric in request.metrics:
-            p = await self.dataset(metric.dataset_id, metric.dataset_version)
-            b = DatasetBinding(dataset_id=metric.dataset_id, version=metric.dataset_version)
-            if metric.dataset_id in bindings and bindings[metric.dataset_id] != b:
-                deny("WEB_SCOPE", "One Dataset version per run is required")
-            bindings[metric.dataset_id] = b
-            sources[metric.dataset_id] = p["schema"]["source_sha256"]
-            if not any(
-                m["metric_id"] == metric.metric_id
-                and m["metric_version"] == metric.metric_version
-                and m["semantic_version"] == metric.semantic_version
-                for m in p["metrics"]
+        if drycleaning_source:
+            dataset_id, version = adoption["dataset_id"], adoption["dataset_version"]
+            granted = self.store.dataset(dataset_id, version, purpose=DRYCLEANING_PURPOSE)
+            b = DatasetBinding(dataset_id=dataset_id, version=version)
+            reviewed = {
+                (m["metric_id"], m["metric_version"], m["semantic_version"])
+                for m in granted["metrics"]
+            }
+            if any(
+                (m.metric_id, m.metric_version, m.semantic_version) not in reviewed
+                for m in request.metrics
             ):
                 deny("METRIC_CONFIRMATION_REQUIRED", "Host review of metric policy is required")
             async with metric_session(self.settings, DatasetScope(bindings=[b])) as tools:
-                contexts.append((await tools.context(metric)).context_sha256)
+                schema = await tools.schema(dataset_id)
+                if (
+                    schema.model_dump(mode="json") != granted["schema"]
+                    or schema.source_sha256 != adoption["source_sha256"]
+                ):
+                    deny("WEB_SOURCE_CHANGED", "报表快照已改变，请重新上传。")
+                for metric in request.metrics:
+                    contexts.append((await tools.context(metric)).context_sha256)
+            bindings[dataset_id] = b
+            sources[dataset_id] = schema.source_sha256
+        else:
+            for metric in request.metrics:
+                p = await self.dataset(metric.dataset_id, metric.dataset_version)
+                b = DatasetBinding(dataset_id=metric.dataset_id, version=metric.dataset_version)
+                if metric.dataset_id in bindings and bindings[metric.dataset_id] != b:
+                    deny("WEB_SCOPE", "One Dataset version per run is required")
+                bindings[metric.dataset_id] = b
+                sources[metric.dataset_id] = p["schema"]["source_sha256"]
+                if not any(
+                    m["metric_id"] == metric.metric_id
+                    and m["metric_version"] == metric.metric_version
+                    and m["semantic_version"] == metric.semantic_version
+                    for m in p["metrics"]
+                ):
+                    deny("METRIC_CONFIRMATION_REQUIRED", "Host review of metric policy is required")
+                async with metric_session(self.settings, DatasetScope(bindings=[b])) as tools:
+                    contexts.append((await tools.context(metric)).context_sha256)
         doc_goal, rag = None, None
         if request.documents:
             selected = []
@@ -458,16 +569,20 @@ class ProductService:
             document_goal=doc_goal,
             causal_requested=causal,
             unbound_metric_goals=unbound,
+            planner_policy=drycleaning_planner,
+            natural_planner=natural,
         )
+        report_payload = report.model_dump(mode="json")
         return {
             "question": request.question,
             "require_review": request.require_review,
-            "report_scope": report.model_dump(mode="json"),
+            "report_scope": report_payload,
             "rag_scope": rag.model_dump(mode="json") if rag else None,
             "sources": sources,
             "contexts": contexts,
             "host_policy_sha256": self.store.host_settings_hash(self.settings),
-            "settings": self.settings.execution_policy(),
+            "settings": planner_settings(self.settings, report_payload).execution_policy(),
+            **({"drycleaning_source": drycleaning_source} if drycleaning_source else {}),
             **({"service_policy": self.store.quota.binding} if self.store.quota else {}),
             **(
                 {"structural_cache_policy": STRUCTURE_CACHE_VERSION}
@@ -496,12 +611,18 @@ class ProductService:
             deny("RECOVERY_IDENTITY", "Run payload changed during execution")
         if chat:
             chat.confirmed_run_goal(payload, id_, conn=conn)
+        purpose = None
+        if source := payload.get("drycleaning_source"):
+            self.drycleaning_source(source, conn=conn)
+            purpose = DRYCLEANING_PURPOSE
         scope = payload["report_scope"]
+        if scope.get("planner_policy") and purpose != DRYCLEANING_PURPOSE:
+            deny("WEB_SCOPE", "私密 Planner 必须绑定干洗店报表授权。")
         bindings = {(b["dataset_id"], b["version"]) for b in scope["datasets"]["bindings"]}
         observed_generations = {}
         for dataset_id, version in sorted(bindings):
             grant = self.store.dataset_grant(conn, dataset_id, version)
-            current = dataset_payload(grant)
+            current = dataset_payload(grant, purpose=purpose)
             observed_generations[dataset_id, version] = grant["cache_generation"]
             if current["schema"]["source_sha256"] != payload["sources"][dataset_id]:
                 deny("WEB_SOURCE_CHANGED", "Authorized Dataset snapshot changed")
@@ -541,6 +662,9 @@ class ProductService:
             row = self.store.run(id_, conn)
             self.store.check_tenant_run(conn, row)
         p = row["payload"]
+        drycleaning_source = p.get("drycleaning_source")
+        if drycleaning_source:
+            self.require_drycleaning()
         if "structure_sha256" in (row.get("cache_approval") or {}) and not row["cancel_requested"]:
             from datapilot.web.metric_cache import ReviewedMetric
 
@@ -553,10 +677,11 @@ class ProductService:
             return row
         if p["report_scope"].get("document_goal"):
             deny("RECOVERY_IDENTITY", "旧RAG任务没有当前可信确认记录；不自动迁移或重新执行")
-        for b in p["report_scope"]["datasets"]["bindings"]:
-            actual = await self.dataset(b["dataset_id"], b["version"])
-            if actual["schema"]["source_sha256"] != p["sources"][b["dataset_id"]]:
-                deny()
+        if not drycleaning_source:
+            for b in p["report_scope"]["datasets"]["bindings"]:
+                actual = await self.dataset(b["dataset_id"], b["version"])
+                if actual["schema"]["source_sha256"] != p["sources"][b["dataset_id"]]:
+                    deny()
         # Rebuild the scope with exact current host grants, not client parameters.
         from datapilot.web.contracts import CreateTask, DocumentQuery
 
@@ -584,6 +709,9 @@ class ProductService:
                 causal_requested=rs.causal_requested,
             ),
             allow_unconfirmed=True,  # Historical scopes remain unconfirmed, never upgraded.
+            drycleaning_source=drycleaning_source,
+            drycleaning_planner=rs.planner_policy,
+            drycleaning_natural=rs.natural_planner,
         )
         # Legacy registered runs still undergo the original P5B manifest checks.
         # Old unregistered tasks cannot execute without the new infrastructure pin.
@@ -674,7 +802,7 @@ class ProductService:
             ), None
         _, generations = self.check_dispatch_authority(id_, p)
         observed = await inspect_run(
-            self.settings,
+            self.run_settings(p),
             id_,
             self.policy.owner,
             p["question"],

@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from time import monotonic
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, File, Form, Header, Query, Request, UploadFile
@@ -49,6 +49,7 @@ from datapilot.web.contracts import (
     UploadView,
 )
 from datapilot.web.delivery_routes import register_delivery_routes
+from datapilot.web.drycleaning_routes import register_drycleaning_routes, require_local
 from datapilot.web.request_limit import RequestLimiter
 from datapilot.web.service import ProductService, preview, public_schema, report_view
 from datapilot.web.service_observation import observe_admission, observe_pending
@@ -105,6 +106,7 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
     app.add_middleware(BodyLimit)
     register_chat_routes(app, service)
     register_delivery_routes(app, service)
+    register_drycleaning_routes(app, service)
 
     def openapi():
         if app.openapi_schema is None:
@@ -155,6 +157,20 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
     @app.exception_handler(AgentFailure)
     async def domain_error(request, exc):
         code = exc.error.code
+        if request.url.path.startswith("/api/v1/drycleaning/") and code in {
+            "P9_GOAL_LIMIT",
+            "P9_LOCAL_REQUIRED",
+            "P9_METRIC_UNAVAILABLE",
+            "P9_MONTH_REQUIRED",
+            "P9_QUESTION_UNSUPPORTED",
+            "P9_REVIEW_CONFLICT",
+            "P9_REVIEW_REQUIRED",
+            "P9_ROW_LIMIT",
+            "P9_SCHEMA",
+            "P9_UPLOAD_REQUIRED",
+        }:
+            status = {"P9_LOCAL_REQUIRED": 403, "P9_REVIEW_CONFLICT": 409}.get(code, 422)
+            return response_error(code, exc.error.message, status)
         if store.quota and code == "WEB_QUEUE_FULL":
             request.state.service_outcome = "queue_full"
             return response_error(code, "本地服务队列已满，请稍后重试", 429, retryable=True)
@@ -323,13 +339,23 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
         }
 
     @app.post("/api/v1/uploads", response_model=UploadView)
-    async def upload(file: Annotated[UploadFile, File()], options: str = Form("{}")):
+    async def upload(
+        file: Annotated[UploadFile, File()],
+        options: str = Form("{}"),
+        purpose: Literal["drycleaning"] | None = Form(None),
+    ):
+        if purpose is not None:
+            require_local(service)
         data = await file.read(10 * 1024**2 + 1)
         try:
             opts = ParseOptions.model_validate_json(options)
         except ValueError:
             deny("WEB_VALIDATION", "Invalid parser options")
-        return await asyncio.to_thread(service.upload, data, file.filename or "", opts)
+        if purpose is None:
+            return await asyncio.to_thread(service.upload, data, file.filename or "", opts)
+        return await asyncio.to_thread(
+            service.upload, data, file.filename or "", opts, purpose=purpose
+        )
 
     @app.post("/api/v1/samples", response_model=UploadView)
     def sample():
@@ -563,12 +589,14 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
     @app.get("/api/v1/tasks/{id_}/trace", response_model=TraceView)
     def trace(id_: UUID, incoming: Request):
         view, _ = run_async(service.inspect(str(id_), actor=incoming.state.actor_session_hash))
+        payload = store.run(str(id_))["payload"]
+        runtime = service.run_settings(payload)
         if view.execution_status is None:
             # A host-authorized outbox command may precede runtime registration.
             # No calls have been observed yet; do not fabricate a runtime record.
             return TraceView(
                 run_id=str(id_),
-                usage_source="provider" if settings.llm_mode == "live" else "mock",
+                usage_source="provider" if runtime.llm_mode == "live" else "mock",
                 calls=[],
                 routes=[],
                 journal_replay_is_provider_cache=False,
@@ -578,7 +606,10 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
             )
         from datapilot.web.telemetry import public_trace
 
-        result = public_trace(settings, str(id_), policy)
+        planner_only = bool(payload["report_scope"].get("planner_policy"))
+        result = public_trace(
+            runtime, str(id_), policy, **({"planner_only": True} if planner_only else {})
+        )
         store.confirm_tenant_read(str(id_), incoming.state.actor_session_hash)
         return result
 

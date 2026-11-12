@@ -20,9 +20,11 @@ from datapilot.reporting.contracts import (
     ReportScope,
     source_identity,
 )
+from datapilot.reporting.opaque_planner import model_messages, ordered_menu
 from datapilot.runtime.mcp_client import metric_session
 from datapilot.semantics.contracts import MissingRequirement
 from datapilot.semantics.contracts import ReportClaim as P3Claim
+from datapilot.semantics.recipes import TITLES
 from datapilot.semantics.registry import RegistryStore
 from datapilot.semantics.service import analyze, validate_claims
 
@@ -58,11 +60,19 @@ def escaped(value):
 
 
 def render(report):
+    drycleaning = bool(report.authorization_scope.metrics) and all(
+        request.metric_id.startswith("pos_") for request in report.authorization_scope.metrics
+    )
     lines = [
-        "# SaaS 跨来源报告",
+        "# 干洗店 POS 报表核验" if drycleaning else "# SaaS 跨来源报告",
         "",
         "业务完成状态：" + report.business_completion.status,
-        "文档仅作可追溯背景，不证明因果；未验证的数字不发布。",
+        (
+            "按已审阅的 POS 导出和流水日期核验。实收列可能含会员充值，退款列可能含退回会员余额。"
+            "实收列与退款列的差额用于报表对账。"
+            if drycleaning
+            else "文档仅作可追溯背景，不证明因果；未验证的数字不发布。"
+        ),
         "",
     ]
     for claim in report.claims:
@@ -72,8 +82,9 @@ def render(report):
             period = (
                 f"[{r.window.start},{r.window.end_exclusive})" if r.window else f"as_of={r.as_of}"
             )
+            title = TITLES[r.metric_id] if drycleaning else r.metric_id
             lines.append(
-                f"- {r.metric_id}：{v.value} {v.unit}；{period}。"
+                f"- {title}：{v.value} {v.unit}；{period}。"
                 f"[Evidence {b.evidence_id}; Verification {b.verification.verification_id}]"
             )
             lines.append(
@@ -258,6 +269,13 @@ class ReportService:
         from datapilot.orchestration.contracts import ReportPlan
 
         menu = self.plan_menu()
+        if self.scope.planner_policy:
+            natural = self.scope.natural_planner
+            cues = natural.cues if natural else None
+            reply = await gateway.invoke(model_messages(len(menu), cues), [], "root")
+            return self.reviewed_plan(
+                ordered_menu(menu, reply, intents=natural.intents if natural else None)
+            )
         investigation = self.scope.investigation
         if investigation and investigation.plan == "template":
             return self.reviewed_plan(menu)
@@ -624,7 +642,10 @@ class ReportService:
                     )
             metric_topics_match = goal.independent_facts or all(
                 any(
-                    any(term in d.excerpt.lower() for term in TOPICS[self.requests[g].metric_id])
+                    any(
+                        term in d.excerpt.lower()
+                        for term in TOPICS.get(self.requests[g].metric_id, ())
+                    )
                     for d in docs
                 )
                 for g in goal.metric_goals

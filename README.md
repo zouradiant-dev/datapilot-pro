@@ -7,12 +7,12 @@
 | 验收维度 | 当前状态 |
 |---|---|
 | Engineering Demo Candidate | **ACCEPTED**（本地单用户、合成数据、脚本 Worker） |
-| 候选发布 CI（Python 3.11 / 3.13） | **PASS**（提交 `23c44c7)，[GitHub Actions](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/42354878566)） |
+| P7 候选发布 CI（Python 3.11 / 3.13） | **PASS**（提交 `23c44c7`，[GitHub Actions](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/42354878566)） |
 | Independent Business Quality | **PASS**（正式 60 题，455 文件 v4 候选） |
 | DeepSeek Live Gate | **PASS**（48k，严格 60/60，业务 60/60） |
 | 独立人工合同语义审查 | **NOT_VERIFIED** |
 
-分支：`p7-engineering-candidate-v1`。公开交付索引见 [P7 工程候选](docs/releases/p7-engineering-candidate-v1/README.md)；架构速览见 [architecture-overview.md](docs/architecture-overview.md)；面试材料见 [showcase.md](docs/showcase.md)；英文概览见 [README.en.md](README.en.md)。
+P7 基线分支：`p7-engineering-candidate-v1`。P9–P16 发布候选见 [干洗店问答](docs/p9-drycleaning.md)、[P10 本地发布验证](docs/p10-release-validation.md)、[P11 交付审阅](docs/p11-delivery-review.md)和 [P16 主动 Agent 评测](docs/proactive-evaluation.md)。公开交付索引见 [P7 工程候选](docs/releases/p7-engineering-candidate-v1/README.md)；架构速览见 [architecture-overview.md](docs/architecture-overview.md)；面试材料见 [showcase.md](docs/showcase.md)；英文概览见 [README.en.md](README.en.md)。
 
 ## 30 秒了解
 

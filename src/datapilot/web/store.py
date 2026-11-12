@@ -25,8 +25,10 @@ def token_hash(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def dataset_payload(row):
+def dataset_payload(row, *, purpose=None):
     if not row or digest(row["payload"]) != row["payload_hash"]:
+        deny()
+    if row["payload"].get("purpose") != purpose:
         deny()
     schema = row["payload"]["schema"]
     if (schema["dataset_id"], schema["version"], schema["source_sha256"]) != (
@@ -269,8 +271,8 @@ class WebStore:
             )
         return (key, principal) if with_principal else key
 
-    def put_upload(self, upload_id, payload):
-        with self.transaction() as conn:
+    def put_upload(self, upload_id, payload, *, conn=None):
+        with self.transaction() if conn is None else nullcontext(conn) as conn:
             execute(
                 conn,
                 "INSERT INTO execution.web_uploads "
@@ -285,13 +287,14 @@ class WebStore:
                 e=datetime.now(UTC) + timedelta(seconds=self.policy.ttl_seconds),
             )
 
-    def upload(self, upload_id):
-        with self.transaction() as conn:
+    def upload(self, upload_id, *, conn=None, update=False):
+        lock = " FOR UPDATE" if update else (" FOR SHARE" if conn is not None else "")
+        with self.transaction() if conn is None else nullcontext(conn) as conn:
             row = (
                 execute(
                     conn,
                     "SELECT * FROM execution.web_uploads WHERE upload_id=:id "
-                    "AND owner=:o AND expires_at>now()",
+                    "AND owner=:o AND expires_at>now()" + lock,
                     id=upload_id,
                     o=self.policy.owner,
                 )
@@ -302,8 +305,10 @@ class WebStore:
             deny()
         return row["payload"]
 
-    def grant(self, schema):
+    def grant(self, schema, *, purpose=None):
         payload = {"schema": schema.model_dump(mode="json"), "semantics": [], "metrics": []}
+        if purpose is not None:
+            payload["purpose"] = purpose
         with self.transaction() as conn:
             execute(
                 conn,
@@ -318,9 +323,9 @@ class WebStore:
                 h=digest(payload),
             )
 
-    def dataset(self, id_, version):
+    def dataset(self, id_, version, *, purpose=None):
         with self.transaction() as conn:
-            return dataset_payload(self.dataset_grant(conn, id_, version))
+            return dataset_payload(self.dataset_grant(conn, id_, version), purpose=purpose)
 
     def dataset_grant(self, conn, id_, version):
         return (
@@ -345,7 +350,8 @@ class WebStore:
                 for r in execute(
                     conn,
                     "SELECT * FROM execution.web_datasets "
-                    "WHERE owner=:o AND enabled ORDER BY dataset_id,version LIMIT :n OFFSET :off",
+                    "WHERE owner=:o AND enabled AND payload->>'purpose' IS NULL "
+                    "ORDER BY dataset_id,version LIMIT :n OFFSET :off",
                     o=self.policy.owner,
                     n=limit + 1,
                     off=offset,
@@ -360,14 +366,14 @@ class WebStore:
                 execute(
                     conn,
                     "SELECT 1 FROM execution.web_datasets WHERE owner=:o AND dataset_id=:id "
-                    "AND enabled LIMIT 1",
+                    "AND enabled AND payload->>'purpose' IS NULL LIMIT 1",
                     o=self.policy.owner,
                     id=id_,
                 ).first()
                 is not None
             )
 
-    def definition(self, record, kind):
+    def definition(self, record, kind, *, purpose=None):
         with self.transaction() as conn:
             row = (
                 execute(
@@ -379,11 +385,9 @@ class WebStore:
                     v=record.dataset_version,
                 )
                 .mappings()
-                .one()
+                .one_or_none()
             )
-            p = row["payload"]
-            if digest(p) != row["payload_hash"]:
-                deny()
+            p = dataset_payload(row, purpose=purpose)
             value = record.model_dump(mode="json")
             if value not in p[kind]:
                 p[kind].append(value)

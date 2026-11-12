@@ -16,7 +16,7 @@ The Chinese [README](README.md) is the primary document; this page is a concise 
 | DeepSeek Live Gate | **PASS** (48k, strict 60/60, business 60/60) |
 | Independent human semantic review | **NOT_VERIFIED** |
 
-Branch: `p7-engineering-candidate-v1`.
+P7 baseline branch: `p7-engineering-candidate-v1`. The P9–P16 candidate includes [POS workbook analysis](docs/p9-drycleaning.md), [local tenant and recovery validation](docs/p10-release-validation.md), [model and capacity governance](docs/p11-delivery-review.md), and the [proactive agent evaluation](docs/proactive-evaluation.md).
 
 ## What it solves
 

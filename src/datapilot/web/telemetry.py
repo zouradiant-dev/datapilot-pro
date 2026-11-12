@@ -46,7 +46,7 @@ def export_local(records: list[Observation], path: Path):
         return False
 
 
-def public_trace(settings, run_id, policy):
+def public_trace(settings, run_id, policy, *, planner_only=False):
     backend = Backend(settings.runtime_database_url.get_secret_value(), run_id, policy.owner)
     try:
         with backend.transaction() as conn:
@@ -91,22 +91,32 @@ def public_trace(settings, run_id, policy):
             key = digest({"logical_call_id": call["call_key"]})
             usage = call["usage"] or {}
             version, _, task = call["account"].partition(":")
+            model = call["kind"] == "model"
+            provider = {}
+            if model or not planner_only:
+                provider = {
+                    "provider_id": settings.model_provider
+                    if settings.llm_mode == "live"
+                    else "mock",
+                    "model_id": settings.model if settings.llm_mode == "live" else "scripted-fake",
+                    "endpoint_alias": "deepseek_official"
+                    if planner_only
+                    else "configured_local_host",
+                }
             records.append(
                 Observation(
                     run_id=run_id,
                     plan_version=int(version) if version.isdigit() else None,
                     task_id=task or None,
-                    model_call=key if call["kind"] == "model" else None,
+                    model_call=key if model else None,
                     tool_call_id=key if call["kind"] == "tool" else None,
                     call_attempt_id=key,
                     latency_ms=float(call["elapsed_ms"] or 0),
                     status=call["status"],
-                    provider_id=settings.model_provider if settings.llm_mode == "live" else "mock",
-                    model_id=settings.model if settings.llm_mode == "live" else "scripted-fake",
-                    endpoint_alias="configured_local_host",
                     input_tokens=usage.get("input_tokens"),
                     output_tokens=usage.get("output_tokens"),
                     cache_read_tokens=(usage.get("input_token_details") or {}).get("cache_read"),
+                    **provider,
                 )
             )
         for ref in refs:

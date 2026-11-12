@@ -12,6 +12,16 @@ METRIC_LABELS = {
     "subscription_churn": "订阅流失率",
     "active_subscriptions": "活跃订阅",
     "usage": "产品使用量",
+    "pos_receipt_total": "实收列合计",
+    "pos_refund_total": "退款列合计",
+    "pos_receipt_less_refunds": "实收减退款（报表口径）",
+    "pos_order_amount": "订单金额",
+    "pos_order_count": "订单笔数",
+    "pos_ordinary_receipt": "普通订单实收",
+    "pos_member_recharge": "会员充值",
+    "pos_member_spend": "会员消费",
+    "pos_received_orders": "收衣订单数",
+    "pos_picked_up_orders": "取衣订单数",
 }
 
 
@@ -79,7 +89,42 @@ def show_error(exc):
         st.error("API 暂时不可用。请重新连接，再查看原任务；不要重复新建。")
 
 
-def render_report(report):
+def pos_period_comparison(requested_metrics, facts):
+    if not requested_metrics or not all(
+        request["metric_id"].startswith("pos_") and request.get("window")
+        for request in requested_metrics
+    ):
+        return []
+    periods = {}
+    for request in requested_metrics:
+        periods.setdefault(time_label(request), set()).add(request["metric_id"])
+    if len(periods) != 2:
+        return []
+    first, second = periods.values()
+    if first != second:
+        return []
+    fact_by_goal = {
+        (time_label(fact["request"]), fact["request"]["metric_id"]): fact["value"] for fact in facts
+    }
+    metrics = dict.fromkeys(request["metric_id"] for request in requested_metrics)
+    result = []
+    for metric in metrics:
+        values = {period: fact_by_goal.get((period, metric)) for period in periods}
+        unit = next((value["unit"] for value in values.values() if value), "—")
+        result.append(
+            {
+                "指标": metric_label(metric),
+                "单位": unit,
+                **{
+                    period: value["value"] if value else "未验证"
+                    for period, value in values.items()
+                },
+            }
+        )
+    return result
+
+
+def render_report(report, *, requested_metrics=()):
     completion = report["business_completion"]["status"]
     labels = {
         "completed": "必需目标已验证",
@@ -90,12 +135,15 @@ def render_report(report):
     st.subheader(labels.get(completion, completion))
     if completion != "completed":
         st.warning("当前结果并非完整业务分析；请查看缺失信息和局限。")
-    for fact in report["facts"]:
-        st.metric(
-            metric_label(fact["request"]["metric_id"]),
-            fact["value"]["value"] + " " + fact["value"]["unit"],
-        )
-        st.caption(time_label(fact["request"]))
+    if comparison := pos_period_comparison(requested_metrics, report["facts"]):
+        st.table(comparison)
+    else:
+        for fact in report["facts"]:
+            st.metric(
+                metric_label(fact["request"]["metric_id"]),
+                fact["value"]["value"] + " " + fact["value"]["unit"],
+            )
+            st.caption(time_label(fact["request"]))
     st.markdown(report["markdown"], unsafe_allow_html=False)
     for item in report.get("citations", []):
         if item.get("quotation"):
@@ -209,7 +257,11 @@ def render_run(api, run_id, *, prefix):
             api.post(f"/tasks/{run_id}/resume", {})
             st.rerun()
     if state["report_available"]:
-        render_report(api.get(f"/tasks/{run_id}/report"))
+        report = api.get(f"/tasks/{run_id}/report")
+        render_report(
+            report,
+            requested_metrics=state.get("requested_metrics", ()),
+        )
     with st.expander("技术诊断与脱敏用量"):
         st.caption("Run：" + run_id)
         if st.button("读取 Trace", key=prefix + "-trace"):

@@ -1,0 +1,3 @@
+order_id,accepted_at,amount_minor,currency,customer_id
+SYN-NEG-2,2026-02-08T11:00:00+08:00,3200,CNY,SYN-C1
+SYN-NEG-3,2026-02-10T13:00:00+08:00,500,USD,SYN-C2

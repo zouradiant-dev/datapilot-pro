@@ -16,7 +16,9 @@ from datapilot.rag.contracts import (
     check_source_goals,
     source_goal_key,
 )
+from datapilot.reporting.opaque_planner import NATURAL_POLICY, NaturalPlannerBinding
 from datapilot.semantics.contracts import (
+    POS_METRIC_IDS,
     MetricContext,
     MetricRequest,
     MetricValue,
@@ -171,6 +173,8 @@ class ReportScope(Contract):
     goal_scope_attestation: GoalScopeAttestation | None = None
     unbound_metric_goals: list[UnboundMetricGoal] = Field(default_factory=list, max_length=6)
     investigation: InvestigationBinding | None = None
+    planner_policy: Literal["p9-opaque-planner-v1", "p9-natural-planner-v1"] | None = None
+    natural_planner: NaturalPlannerBinding | None = None
 
     @model_serializer(mode="wrap")
     def preserve_legacy_policy(self, handler):
@@ -189,6 +193,10 @@ class ReportScope(Contract):
             value.pop("unbound_metric_goals", None)
         if self.investigation is None:
             value.pop("investigation", None)
+        if self.planner_policy is None:
+            value.pop("planner_policy", None)
+        if self.natural_planner is None:
+            value.pop("natural_planner", None)
         return value
 
     @model_validator(mode="after")
@@ -196,6 +204,24 @@ class ReportScope(Contract):
         import re
 
         goals = [m.goal_id for m in self.metrics]
+        if (self.planner_policy == NATURAL_POLICY) != (self.natural_planner is not None):
+            raise ValueError("Natural Planner requires its versioned local projection")
+        if self.planner_policy and (
+            self.document_goal
+            or self.investigation
+            or self.causal_requested
+            or self.unbound_metric_goals
+            or len(self.datasets.bindings) != 1
+            or not self.metrics
+            or any(m.metric_id not in POS_METRIC_IDS or m.intent != "measure" for m in self.metrics)
+        ):
+            raise ValueError("Private Planner requires one scoped POS source with measure goals")
+        if self.natural_planner:
+            bound = set(self.natural_planner.intents)
+            if "pos_receipt_less_refunds" in bound:
+                bound.update(("pos_receipt_total", "pos_refund_total"))
+            if bound != {metric.metric_id for metric in self.metrics}:
+                raise ValueError("Natural Planner intent must match the host-approved metric goals")
         if not goals and self.document_goal is None:
             raise ValueError("A report must have a real metric or document goal")
         allowed = {(b.dataset_id, b.version) for b in self.datasets.bindings}

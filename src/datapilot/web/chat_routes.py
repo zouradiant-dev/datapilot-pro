@@ -19,7 +19,7 @@ from datapilot.web.chat_contracts import (
     ReviewView,
 )
 from datapilot.web.contracts import Acknowledgement, CreateTask
-from datapilot.web.service import public_schema
+from datapilot.web.service import DRYCLEANING_PURPOSE, public_schema
 
 
 def register_chat_routes(app, product):
@@ -106,8 +106,9 @@ def register_chat_routes(app, product):
             )
         )
         definitions, dataset_names = [], []
+        purpose = DRYCLEANING_PURPOSE if p.get("drycleaning_source") else None
         for m in request.metrics:
-            ds = product.store.dataset(m.dataset_id, m.dataset_version)
+            ds = product.store.dataset(m.dataset_id, m.dataset_version, purpose=purpose)
             dataset_names.append(public_schema(ds)["schema"]["name"])
             definitions.append(
                 next(

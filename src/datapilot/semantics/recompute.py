@@ -4,11 +4,13 @@ from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 
 from datapilot.semantics.contracts import (
+    POS_METRIC_IDS,
     MetricContext,
     MetricRequest,
     MetricValue,
     MissingRequirement,
 )
+from datapilot.semantics.pos import POSDataUnavailable, compute_pos_rows
 from datapilot.semantics.recipes import missing, scalar, unit
 
 
@@ -21,6 +23,11 @@ class RecomputationUnavailable(ValueError):
 
 
 def compute_rows(context: MetricContext, request: MetricRequest, rows: list[dict]) -> MetricValue:
+    if request.metric_id in POS_METRIC_IDS:
+        try:
+            return compute_pos_rows(context, request, rows)
+        except POSDataUnavailable as exc:
+            raise RecomputationUnavailable(missing(exc.code, str(exc))) from exc
     ids = [r.get("record_id") for r in rows]
     if any(v is None or v == "" for v in ids):
         raise ValueError("Record IDs must be nonnull and unique; duplicate grain cannot be summed")

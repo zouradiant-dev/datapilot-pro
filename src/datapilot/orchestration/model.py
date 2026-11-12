@@ -204,6 +204,8 @@ class Gateway:
             if self.durability:
                 identity = identity or self.durability.model_identity(account, messages, tools)
             transport, timeout, route = self._route(task_kind, tools, context, identity, account)
+        if preflight := getattr(transport, "preflight", None):
+            preflight(messages, tools)
         if self.durability:
             call_key, ticket, cached = self.durability.begin_model(
                 account,

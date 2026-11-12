@@ -10,12 +10,21 @@ from datapilot.contracts import AgentFailure, QueryResult
 from datapilot.datasets.contracts import DatasetSchema
 from datapilot.ingestion.common import digest
 from datapilot.semantics.contracts import (
+    POS_METRIC_IDS,
     MetricContext,
     MetricRequest,
     MetricValue,
     MetricVersion,
     MissingRequirement,
     SemanticVersion,
+)
+from datapilot.semantics.pos import (
+    POS_COUNT_METRICS,
+    POS_GRAIN_ROLES,
+    POS_METRIC_TITLES,
+    compile_pos_sql,
+    pos_required_roles,
+    pos_source_matches,
 )
 from datapilot.tools.sql import SQLPolicy, validate_sql
 
@@ -37,6 +46,7 @@ TITLES = {
     "active_subscriptions": "时点活跃订阅数",
     "usage": "产品使用事件量",
     "mrr": "月度经常性收入",
+    **POS_METRIC_TITLES,
 }
 
 
@@ -62,7 +72,16 @@ def build_context(
             "Definitions must bind the same source and semantic versions",
         )
     definition = metric.definition
-    entity_name, required = BLUEPRINTS[definition.metric_id]
+    pos = definition.metric_id in POS_METRIC_IDS
+    if pos != (semantic.definition.domain_version == "drycleaning-1"):
+        raise AgentFailure(
+            "DEFINITION_VERSION_MISMATCH", "Metric policy must match the confirmed domain"
+        )
+    entity_name, required = (
+        ("pos_transactions", pos_required_roles(definition.metric_id))
+        if pos
+        else BLUEPRINTS[definition.metric_id]
+    )
     roles = set(required)
     mapping = next(
         (m.model_copy(deep=True) for m in semantic.definition.entities if m.entity == entity_name),
@@ -88,12 +107,13 @@ def build_context(
             problems.append(
                 missing("field_missing", "缺少指标所需的已确认字段", entity_name + "." + role)
             )
-        if mapping.grain != [mapping.fields.get("record_id")]:
+        required_grain = POS_GRAIN_ROLES if pos else ("record_id",)
+        if mapping.grain != [mapping.fields.get(role) for role in required_grain]:
             problems.append(
                 missing(
                     "grain_unconfirmed",
-                    "本阶段需要已确认的单一记录 ID 粒度",
-                    entity_name + ".record_id",
+                    "需要确认干洗店 POS 流水粒度" if pos else "本阶段需要已确认的单一记录 ID 粒度",
+                    *(entity_name + "." + role for role in required_grain),
                 )
             )
         if mapping.coverage_start is None:
@@ -115,7 +135,24 @@ def build_context(
                     "subscriptions.subscription_identity",
                 )
             )
-        if definition.metric_id == "paid_invoice_revenue":
+        if pos:
+            if not pos_source_matches(mapping, table):
+                problems.append(
+                    missing(
+                        "pos_layout_unconfirmed", "指标需要已确认的干洗店 POS 原格式明细及列映射"
+                    )
+                )
+            if (
+                mapping.amount_storage != "major"
+                or mapping.currency_constant != "CNY"
+                or definition.currency != "CNY"
+            ):
+                problems.append(
+                    missing(
+                        "pos_currency_unconfirmed", "需要确认实收、退款和订单金额按人民币元记载"
+                    )
+                )
+        elif definition.metric_id == "paid_invoice_revenue":
             if mapping.amount_storage is None:
                 problems.append(
                     missing(
@@ -146,7 +183,9 @@ def build_context(
         for role in sorted(roles & set(mapping.fields)):
             col = columns.get(mapping.fields[role])
             allowed = (
-                {"INTEGER", "NUMERIC"}
+                {"TEXT"}
+                if pos
+                else {"INTEGER", "NUMERIC"}
                 if role == "amount"
                 else {"INTEGER"}
                 if role == "event_count"
@@ -258,6 +297,11 @@ def compile_sql(context: MetricContext, request: MetricRequest) -> str:
         raise AgentFailure(
             "METRIC_UNAVAILABLE", "Required business semantics or observation data are missing"
         )
+    if request.metric_id in POS_METRIC_IDS:
+        return validate_sql(
+            compile_pos_sql(context, request),
+            SQLPolicy("uploads", frozenset({context.table.physical_name})),
+        )
     fields = context.entity.fields
     table = "uploads." + quote(context.table.physical_name)
 
@@ -343,6 +387,8 @@ def semantics_match(sql: str, context: MetricContext, request: MetricRequest) ->
 
 
 def unit(context: MetricContext) -> str:
+    if context.metric_id in POS_METRIC_IDS:
+        return "orders" if context.metric_id in POS_COUNT_METRICS else context.definition.currency
     return (
         context.definition.currency
         if context.metric_id == "paid_invoice_revenue"
@@ -395,6 +441,18 @@ def metric_value(
     if result.columns != ["value"]:
         raise ValueError("Expected value column")
     number = scalar(result.rows[0][0])
+    if context.metric_id in POS_METRIC_IDS:
+        precision = 0 if context.metric_id in POS_COUNT_METRICS else 2
+        with localcontext() as arithmetic:
+            arithmetic.prec = 84
+            scaled = number.scaleb(precision)
+        if scaled != scaled.to_integral_value() or (
+            number < 0 and context.metric_id != "pos_receipt_less_refunds"
+        ):
+            raise ValueError("POS metric has an invalid precision or sign")
+        return MetricValue(
+            value=format(number, f".{precision}f"), unit=unit(context), window_days=days
+        )
     if number < 0 or (
         context.metric_id != "paid_invoice_revenue" and number != number.to_integral_value()
     ):

@@ -115,7 +115,7 @@ P5A 后单独授权的 DeepSeek Flash 兼容增量仅调整共享模型构造 pr
 | P6C | 版本化 API、HTTP-only UI、默认 Durable、隐私边界、独立维护、本地 OTel | 本地产品基线。命令、浏览器、恢复、隔离清理与回归见 product-demo。远程 Langfuse 未接 |
 | P7 | 独立 E2E 验收通过，本地交付收尾，独立消融已暂停 | 保留集独立，Claude Code 产品对照已移出交付范围 |
 | P8 | 可选官方 Runtime 不足与 Fork A/B | 有最小复现和公开方案不足的证据 |
-| P9 | 可选干洗店领域包/真实试点 | Gate D、数据授权/导出能力明确；不依赖 Fork |
+| P9 | 干洗店固定格式 POS 报表问答 | 本机试点复用原 Agent 和 P3，独立合成回归覆盖映射、问法和核验。[P9 交付](p9-drycleaning.md) |
 | P10A | 合成租户认证、独立 PostgreSQL 单元、应用表 RLS、原 Web/MCP/Durable 隔离 | 本地 8 项门槛通过。现有数据归属及迁移独立审批。[租户隔离验收](tenant-isolation.md) |
 | P10B | 可信 TLS、加密逻辑备份、真实 PG/MCP 恢复、物理 PITR 与受审阅保留 | 本地原生 3 项及独立 PITR 通过。生产 KMS、异地归档和正式切换独立验收。[部署审计](production-security.md) · [恢复证据](backup-retention.md#本地验收结果) |
 | P11C | 可信本地单用户的单项 CNY `paid_invoice_revenue`，覆盖受限降级、按问法精确缓存及经宿主审阅的结构精确缓存 | 本地零付费收尾。封存矩阵跨源码快照累计通过 99 组。结构精确缓存默认关闭，向量语义候选未通过准入 |

@@ -9,11 +9,13 @@ import subprocess
 import sys
 from contextlib import ExitStack, suppress
 
+from langsmith import tracing_context
 from sqlalchemy.exc import SQLAlchemyError
 
 from datapilot.config import Settings
 from datapilot.contracts import AgentFailure
 from datapilot.db.management import management_url
+from datapilot.llm.drycleaning_planner import planner_transport
 from datapilot.persistence.backend import Backend, execute
 from datapilot.persistence.session import run_async, run_durable
 from datapilot.rag.contracts import RagScope
@@ -127,6 +129,7 @@ async def _execute_one(settings, store, run_id, *, transport, fault, interrupt_a
                 if row["action"] != "cancel" and service.admission.enabled:
                     service.admission.check_run(run_id)
                 p = row["payload"]
+                runtime = service.run_settings(p)
                 backend = Backend(
                     settings.runtime_database_url.get_secret_value(), run_id, store.policy.owner
                 )
@@ -155,7 +158,7 @@ async def _execute_one(settings, store, run_id, *, transport, fault, interrupt_a
                         current_row, _ = service.check_dispatch_authority(
                             run_id, p, generations=generations
                         )
-                        if store.policy.tenant and (
+                        if (store.policy.tenant or p["report_scope"].get("planner_policy")) and (
                             current_row["cancel_requested"]
                             or current_row["command_seq"] != seq
                             or current_row["processed_seq"] >= seq
@@ -198,19 +201,39 @@ async def _execute_one(settings, store, run_id, *, transport, fault, interrupt_a
                         store.mark(run_id, seq, result["status"], conn=conn)
                     return cache_entry
 
+                report_scope = ReportScope.model_validate_json(json.dumps(p["report_scope"]))
                 options = dict(
                     owner=store.policy.owner,
                     require_review=p["require_review"],
                     ttl_seconds=store.policy.ttl_seconds,
-                    report_scope=ReportScope.model_validate_json(json.dumps(p["report_scope"])),
+                    report_scope=report_scope,
                     rag_scope=RagScope.model_validate_json(json.dumps(p["rag_scope"]))
                     if p["rag_scope"]
                     else None,
-                    transport=transport,
                     fault=fault,
                     authorize_dispatch=authorize_dispatch,
                     reviewed_metric=reviewed_metric,
                 )
+
+                async def run(**execution):
+                    if report_scope.planner_policy is None:
+                        return await run_durable(
+                            runtime, run_id, transport=transport, **options, **execution
+                        )
+                    if transport is not None:
+                        raise AgentFailure(
+                            "P9_PLANNER_POLICY", "Use the approved Planner transport"
+                        )
+                    natural = report_scope.natural_planner
+                    cues = {"cues": natural.cues} if natural else {}
+                    with tracing_context(enabled=False):
+                        async with planner_transport(
+                            runtime, len(report_scope.metrics), **cues
+                        ) as planner:
+                            return await run_durable(
+                                runtime, run_id, transport=planner, **options, **execution
+                            )
+
                 if not exists:
                     # Original Saver/interrupt initializes with zero model/metric work.
                     # Re-read the durable outbox after initialization, before any execution.
@@ -234,12 +257,9 @@ async def _execute_one(settings, store, run_id, *, transport, fault, interrupt_a
                             "RECOVERY_POLICY_UNBOUND",
                             "Legacy pending task needs host reauthorization",
                         )
-                    result = await run_durable(
-                        settings,
-                        run_id,
-                        p["question"],
+                    result = await run(
+                        question=p["question"],
                         interrupt_before=["planner"],
-                        **options,
                     )
                     if result["status"] == "awaiting_review":
                         acknowledge(result)
@@ -274,20 +294,15 @@ async def _execute_one(settings, store, run_id, *, transport, fault, interrupt_a
                 if fresh["processed_seq"] >= seq or fresh["command_seq"] != seq:
                     return False
                 store.check_host_settings(settings)
-                result = await run_durable(
-                    settings,
-                    run_id,
+                result = await run(
                     resume=True,
                     approve=True if row["action"] == "approve" else None,
                     interrupt_after=interrupt_after,
                     collect_recovery_proof=bool(store.quota and row["action"] == "resume"),
-                    **options,
                 )
                 cache_entry = acknowledge(result)
                 if store.quota:
-                    observe_run(
-                        store, run_id, seq, settings, result=result, cache_entry=cache_entry
-                    )
+                    observe_run(store, run_id, seq, runtime, result=result, cache_entry=cache_entry)
             except Exception as exc:
                 error = safe_error(exc)
                 store.mark(run_id, seq, "blocked", error)

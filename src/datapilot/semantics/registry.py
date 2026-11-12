@@ -17,6 +17,7 @@ from datapilot.db.semantic_schema import (
 )
 from datapilot.ingestion.common import digest
 from datapilot.semantics.contracts import (
+    POS_METRIC_IDS,
     Evidence,
     MetricDraft,
     MetricVersion,
@@ -308,6 +309,13 @@ class RegistryStore:
                 semantic = semantic_record(
                     conn, draft.dataset_id, draft.dataset_version, draft.semantic_version
                 )
+                if (draft.metric_id in POS_METRIC_IDS) != (
+                    semantic.definition.domain_version == "drycleaning-1"
+                ):
+                    raise AgentFailure(
+                        "DEFINITION_VERSION_MISMATCH",
+                        "Metric policy must match the confirmed domain",
+                    )
                 base = (
                     metric_versions.c.dataset_id == draft.dataset_id,
                     metric_versions.c.dataset_version == draft.dataset_version,

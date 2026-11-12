@@ -9,7 +9,19 @@ from datapilot.contracts import QueryResult
 from datapilot.datasets.contracts import DatasetId, DatasetQueryResult, DatasetTable, Version
 from datapilot.ingestion.contracts import DTO, Digest, Name
 
-Entity = Literal["invoices", "subscriptions", "usage_events"]
+Entity = Literal["invoices", "subscriptions", "usage_events", "pos_transactions"]
+POS_METRIC_IDS = (
+    "pos_receipt_total",
+    "pos_refund_total",
+    "pos_receipt_less_refunds",
+    "pos_order_amount",
+    "pos_order_count",
+    "pos_ordinary_receipt",
+    "pos_member_recharge",
+    "pos_member_spend",
+    "pos_received_orders",
+    "pos_picked_up_orders",
+)
 MetricId = Literal[
     "paid_invoice_revenue",
     "customer_churn",
@@ -17,6 +29,16 @@ MetricId = Literal[
     "active_subscriptions",
     "usage",
     "mrr",
+    "pos_receipt_total",
+    "pos_refund_total",
+    "pos_receipt_less_refunds",
+    "pos_order_amount",
+    "pos_order_count",
+    "pos_ordinary_receipt",
+    "pos_member_recharge",
+    "pos_member_spend",
+    "pos_received_orders",
+    "pos_picked_up_orders",
 ]
 Role = Literal[
     "record_id",
@@ -31,11 +53,27 @@ Role = Literal[
     "event_date",
     "event_count",
     "feature",
+    "posting_date",
+    "transaction_kind",
+    "payment_method",
+    "receipt_amount",
+    "refund_amount",
+    "order_amount",
+    "recharge_amount",
+    "spend_amount",
+    "received_date",
+    "picked_date",
 ]
 DecimalText = Annotated[str, Field(max_length=80, pattern=r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$")]
 Layer = Literal["safety", "shape", "semantics", "recomputation", "references", "coverage"]
 LAYERS = ("safety", "shape", "semantics", "recomputation", "references", "coverage")
 COMPUTATION_VERSION = "saas-metrics-1"
+POS_COMPUTATION_VERSION = "drycleaning-pos-1"
+ComputationVersion = Literal["saas-metrics-1", "drycleaning-pos-1"]
+
+
+def computation_version(metric_id: MetricId) -> ComputationVersion:
+    return POS_COMPUTATION_VERSION if metric_id in POS_METRIC_IDS else COMPUTATION_VERSION
 
 
 class MissingRequirement(DTO):
@@ -48,14 +86,14 @@ class EntityMapping(DTO):
     entity: Entity
     table_id: Name
     fields: dict[Role, Name] = Field(max_length=16)
-    grain: list[Name] = Field(min_length=1, max_length=3)
+    grain: list[Name] = Field(min_length=1, max_length=4)
     coverage_start: date | None = None
     coverage_end_exclusive: date | None = None
     history_complete: bool = False
     subscription_identity: Literal["contract", "plan_period", "unknown"] = "unknown"
     amount_storage: Literal["minor", "major"] | None = None
     currency_constant: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
-    timezone: Literal["UTC"] = "UTC"
+    timezone: Literal["UTC", "POS_LOCAL_DATE"] = "UTC"
     null_policy: Literal["reject_required"] = "reject_required"
 
     @model_validator(mode="after")
@@ -70,19 +108,28 @@ class EntityMapping(DTO):
             raise ValueError("Invalid observation coverage")
         if self.currency_constant and "currency" in self.fields:
             raise ValueError("Choose a currency column or an explicitly confirmed constant")
+        if self.entity != "pos_transactions" and len(self.grain) > 3:
+            raise ValueError("SaaS entity grains have at most three columns")
+        if (self.timezone == "POS_LOCAL_DATE") != (self.entity == "pos_transactions"):
+            raise ValueError("POS dates must use the confirmed local calendar")
         return self
 
 
 class SemanticDraft(DTO):
     dataset_id: DatasetId
     dataset_version: Version
-    domain_version: Literal["saas-1"] = "saas-1"
+    domain_version: Literal["saas-1", "drycleaning-1"] = "saas-1"
     entities: list[EntityMapping] = Field(min_length=1, max_length=3)
 
     @model_validator(mode="after")
     def unique_entities(self):
         if len({e.entity for e in self.entities}) != len(self.entities):
             raise ValueError("Duplicate entity mappings")
+        if any(
+            (entity.entity == "pos_transactions") != (self.domain_version == "drycleaning-1")
+            for entity in self.entities
+        ):
+            raise ValueError("Entity mapping does not match the confirmed domain")
         return self
 
 
@@ -101,7 +148,7 @@ class MetricDraft(DTO):
     dataset_version: Version
     semantic_version: Version
     metric_id: MetricId
-    policy: Literal["saas_metrics_v1"] = "saas_metrics_v1"
+    policy: Literal["saas_metrics_v1", "drycleaning_pos_v1"] = "saas_metrics_v1"
     currency: str = Field(default="CNY", pattern=r"^[A-Z]{3}$")
     paid_values: list[Annotated[str, Field(min_length=1, max_length=32)]] = Field(
         default_factory=lambda: ["paid"], min_length=1, max_length=8
@@ -116,6 +163,8 @@ class MetricDraft(DTO):
 
     @model_validator(mode="after")
     def explicit_policies(self):
+        if (self.metric_id in POS_METRIC_IDS) != (self.policy == "drycleaning_pos_v1"):
+            raise ValueError("Metric ID does not match the confirmed computation policy")
         if set(self.churn_values) & set(self.non_churn_end_values):
             raise ValueError("Churn and non-churn events must be disjoint")
         if self.feature is not None and self.metric_id != "usage":
@@ -197,7 +246,7 @@ class MetricValue(DTO):
 class MetricProof(DTO):
     context_sha256: Digest
     request_sha256: Digest
-    computation_version: Literal["saas-metrics-1"] = COMPUTATION_VERSION
+    computation_version: ComputationVersion = COMPUTATION_VERSION
     method: Literal["python_raw_projection_v1"] = "python_raw_projection_v1"
     status: Literal["computed", "unavailable"]
     value: MetricValue | None = None
@@ -233,7 +282,7 @@ class Evidence(DTO):
     metric_id: MetricId
     metric_version: Version
     metric_sha256: Digest
-    computation_version: Literal["saas-metrics-1"] = COMPUTATION_VERSION
+    computation_version: ComputationVersion = COMPUTATION_VERSION
     request: MetricRequest
     context_sha256: Digest
     query_sql: str | None = Field(default=None, max_length=12000)
