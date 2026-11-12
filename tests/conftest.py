@@ -1,4 +1,5 @@
 import os
+from secrets import token_urlsafe
 
 import pytest
 from dotenv import load_dotenv
@@ -7,6 +8,7 @@ from reporting_fixtures import reporting_dev as reporting_dev
 from reporting_fixtures import reporting_output as reporting_output
 
 from datapilot.config import Settings
+from datapilot.operations.monitoring import OPERATOR, WORKER
 
 
 def _redact_test_output(value):
@@ -34,6 +36,12 @@ def pytest_runtest_makereport(item, call):
 @pytest.fixture
 def settings():
     return Settings(llm_mode="fake", reader_database_url=None, _env_file=None)
+
+
+@pytest.fixture(scope="session")
+def monitoring_role_passwords():
+    # PostgreSQL login roles are shared by the separate test databases.
+    return {role: token_urlsafe(32) for role in (OPERATOR, WORKER)}
 
 
 @pytest.fixture
