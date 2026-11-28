@@ -1,0 +1,51 @@
+\documentclass[10pt,journal,onecolumn,oneside,letterpaper,draftclsnofoot]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,booktabs,array,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[compatibility=false,font=normalsize,labelfont=normalfont,labelsep=period,
+            justification=justified,singlelinecheck=true]{caption}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Verifying Numbers and Citations in Business Reports with DataPilot Pro},
+            pdfauthor={Rui Zou},pdfsubject={A systems study of verifiable business analytics}}
+\captionsetup[figure]{name=Figure}
+\captionsetup[table]{name=Table,position=top}
+\definecolor{ink}{HTML}{17384A}
+\definecolor{wash}{HTML}{EAF2F4}
+\begin{document}
+\title{Verifying Numbers and Citations in Business Reports with DataPilot Pro}
+\author{\fontfamily{lmr}\renewcommand{\ttdefault}{lmtt}%
+\linespread{1}\fontsize{12}{14}\selectfont
+\begin{tabular}{@{}c@{}}
+Rui Zou\\
+Harbin Institute of Technology\\
+\href{mailto:25S012045@stu.hit.edu.cn}{\texttt{25S012045@stu.hit.edu.cn}}\\
+\href{https://github.com/zouradiant-dev/datapilot-pro}{\texttt{https://github.com/zouradiant-dev/datapilot-pro}}
+\end{tabular}}
+\maketitle
+
+\begin{abstract}
+A business analyst who asks why revenue changed needs evidence for two claims. Invoice records can establish the amount. A policy document may describe a price change without establishing its effect on revenue. DataPilot Pro handles these obligations separately. An operator confirms the metric definition, data version and evidence scope. The agent plans within that scope. The host runs approved metrics through restricted services, recomputes them from source columns, and checks document references before publication. A report can retain a verified amount while leaving an explanation unresolved. We examine this design using a frozen evaluation of 60 developer-authored software-as-a-service (SaaS) cases. The system met the strict and business criteria on all 60, including six requests the host was expected to refuse before invoking the model. Of the 54 cases that ran, 28 produced complete reports, 19 delivered partial results and seven recorded insufficient evidence. Document and combined-source cases consumed 95.1\% of the model tokens. Earlier failures show how a system can retrieve a required fact yet omit its citation from the report. These results characterize an agent operating within reviewed task scopes. They leave open how reliably users and models can establish those scopes from unfamiliar requests.
+\end{abstract}
+
+\begin{IEEEkeywords}
+business analytics, language-model agents, evidence verification, text-to-SQL, retrieval-augmented generation
+\end{IEEEkeywords}
+
+\section{Introduction}
+In a six-row invoice ledger, a query for October revenue returns 300 CNY. Omitting the payment-status filter yields 800 CNY. Extending the correctly filtered window through November~1 yields 1,299 CNY. All three amounts can come from queries that execute successfully. An analyst deciding which answer to publish needs the payment rule, the time window and the rows admitted by each. A follow-up question about the reason for the change introduces another requirement. Even complete agreement on the arithmetic cannot supply a missing business explanation.
+
+DataPilot Pro is a local analytics application that makes those requirements explicit~\cite{dpsource}. It accepts structured files and authorized documents, records which versions an operator approved, and returns a report with references for the claims it can support. The system gives the model discretion over planning and tool use within the approved scope. The host checks evidence before it publishes the report. This division matters when part of a request can be answered. An accurate number can remain useful even when attaching a plausible explanation would mislead its reader.
+
+This paper examines three practical questions. What has to be preserved for a reader to verify a number and a citation after the session ends? How should an evaluation score an incomplete answer when the source itself is incomplete? Which failures survive successful tool execution? We describe the design, reconstruct a published invoice example, and examine an evaluation that assigns each case an expected disposition as well as evidence requirements. A separate replay of a monitoring extension tests whether an alert carrying an accurately computed number is also useful to the operator.
+
+Figure~\ref{fig:workflow} follows a question through the browser application. The host can reject a request before model execution. It can also stop an admitted request later if a call cannot be reconciled. These two stops have different causes and different accounting consequences~\cite{dparch,dprecovery}.
+\input{workflow-figure}
+
+\input{related}
+\input{design}
+\input{evaluation}
+\input{discussion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{literature,project}
+\end{document}

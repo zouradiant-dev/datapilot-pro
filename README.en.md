@@ -4,7 +4,7 @@ DataPilot Pro answers questions about SaaS operations and shows where each figur
 
 **Example question (translated)**  “How much revenue came from paid invoices in October? How does that compare with September?” In the bundled synthetic sample, October totals **300 CNY** and September **400 CNY**. The report records the metric version, date range and verification for each figure. [Recorded browser walkthrough](docs/chat-first-ui.md)
 
-[Run locally](#run-the-demo-locally-synthetic-data) · [Evaluation](#evaluation) · [Architecture diagrams](docs/architecture-overview.md) · [中文](README.md)
+[Run locally](#run-the-demo-locally-synthetic-data) · [Evaluation](#evaluation) · [Architecture diagrams](docs/architecture-overview.md) · [Paper (PDF)](paper/DataPilot-Pro-English.pdf) · [LaTeX and reproduction instructions](paper/README.md) · [中文](README.md)
 
 ## Run the demo locally (synthetic data)
 

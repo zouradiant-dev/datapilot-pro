@@ -4,7 +4,7 @@ DataPilot Pro 是一个能说明数字从哪里来的 SaaS 经营分析 Agent。
 
 **示例问题** “十月份已支付账单的收入是多少？那和九月份比呢？”在仓库自带的合成样例上，十月是 **300 CNY**，九月是 **400 CNY**。打开报告可以看到采用的指标版本、时间窗口和验证记录。[查看这次浏览器演示](docs/chat-first-ui.md)
 
-[本地运行](#本地运行安全合成数据) · [评测结果](#评测结果) · [架构图](docs/architecture-overview.md) · [English](README.en.md)
+[本地运行](#本地运行安全合成数据) · [评测结果](#评测结果) · [架构图](docs/architecture-overview.md) · [英文论文（PDF）](paper/DataPilot-Pro-English.pdf) · [论文源码与复现](paper/README.md) · [English](README.en.md)
 
 ## 本地运行（安全合成数据）
 

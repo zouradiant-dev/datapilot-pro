@@ -1,0 +1,38 @@
+\section{From Verified Reports to Useful Alerts}
+\label{sec:monitor}
+Verification answers whether a fact is supported. A monitoring system must also decide whether that fact is worth bringing to an operator's attention. DataPilot's monitoring extension compares operating metrics over time, applies explicit delivery limits and can issue an internal notification. We used the public replay code and its frozen event specifications to repeat the development and holdout streams for this paper. Both use a virtual 52-week clock. The decision logic processes events locally and compares its decisions with the released labels~\cite{dpmonitor}. Table~\ref{tab:monitor} reports our replay.
+
+\begin{table}[!htbp]
+\centering
+\caption{Offline replay of the monitoring extension. Precision and recall count eligible incident decisions. Usefulness counts displayed notifications. Each stream covers a simulated year.}
+\label{tab:monitor}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Stream & Events & Eligible decisions & Signal precision & Signal recall & Useful notifications\\
+\midrule
+Development & 9 & 6 & 4/4 & 4/5 & 3/3\\
+Holdout & 22 & 15 & 11/12 & 11/12 & 8/9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fifteen of the 22 holdout events were eligible for incident scoring. The detector produced 11 true positives, two true negatives, one false positive and one false negative. The two errors reflect different operational assumptions. A recurring peak lacked a calendar exclusion and triggered a false alert. A slowly rising series met the labeled incident criterion over several windows but stayed below the detector's threshold for the final window. A reviewer could reproduce the underlying measurements in both cases. Neither arithmetic check would determine how much seasonal variation is normal or how quickly the operator wants to learn about drift. The holdout is a synthetic event stream with nine visible notices. Its label-based usefulness measure does not establish the value of the notifications to a human operator~\cite{dpmonitor}.
+
+\section{Discussion}
+\subsection{What a passing case means}
+The formal score would be easy to misread as 60 complete reports. The scorer expected a complete report in 28 cases, and all 28 received one. A system that insisted on completing every report would have to supply evidence the task designer deliberately omitted or execute work outside the approved scope. Conversely, a system that routinely refused would fail the cases that required a number or a citation. Counting required evidence items alongside terminal states makes both behaviors visible. One informative development failure occurred after retrieval had succeeded: a required fact disappeared during report assembly. Measuring retrieval alone would assign credit before the user received the evidence.
+
+\subsection{Where the checks can agree and still be wrong}
+A verified total is conditional on the definitions under which it was computed. Two implementations can faithfully apply the same mistaken interpretation of a paid invoice. Stable identifiers, versioned mappings and visible periods give the operator a place to contest that interpretation. They cannot establish that the interpretation matches the needs of a new business. Similarly, a source hash and passage location let a reader recover a quotation, but a correctly cited description of a pricing policy may still be inadequate evidence that the policy caused a revenue change. Such errors motivate a separate review of business definitions and the meaning of each reported claim.
+
+\subsection{Validity and reproducibility}
+The formal set uses developer-authored synthetic tasks, a fixed model configuration, and scopes reviewed by the host. Some cases share sources and metric families. Independent human assessment of semantic quality remains open. The study provides no matched trial of the same cases and model with verification, goal review or call journaling individually disabled. Earlier runs changed the software, task contracts or budgets. They support diagnosis, while attribution of a score gain to a particular component requires another design~\cite{dpformal,dpfresh}. The small monitoring replay and the five-run engineering exercise answer separate questions and have separate denominators.
+
+The public repository~\cite{dpsource} contains the implementation, fixtures, protocols and aggregate acceptance records. To reproduce the invoice example, readers can sum the paid CNY rows within each month in the released invoice CSV. To reproduce Table~\ref{tab:monitor}, they can run the versioned event replay independently for each split. We supply the exact commands with the manuscript. The project retains the sealed formal questions, expected answers and signed run records locally. Readers can inspect the published aggregates and independently execute both fixture-based checks~\cite{dpsource,dpformal,dpmonitor}.
+
+\section{Conclusion}
+In the archived evaluation, a correct outcome often meant publishing less than a complete report. The useful distinction was between a number that could be recomputed, a passage that could be located, and a conclusion that the available evidence could support. DataPilot Pro records each obligation separately. The remaining test is to put unfamiliar definitions and genuinely ambiguous questions in front of independent analysts and measure whether they agree with the system about what the evidence permits them to conclude.
+
+\section*{Manuscript notes}
+The worked examples and evaluations discussed here use synthetic business data. Rui Zou is the author of this systems report. OpenAI Codex assisted with drafting, source checks and typesetting. The project evidence cited here contains no author funding or competing-interest declaration.

@@ -1,0 +1,40 @@
+\section{Evaluation}
+\label{sec:evaluation}
+
+\subsection{Cases and endpoints}
+The formal evaluation measured whether the system applied its admission rules and, for admitted requests, produced the evidence and disposition required by the approved scope. The developers constructed 60 synthetic SaaS cases and froze the candidate, expected outcomes, and execution budget before the first formal observation on this set~\cite{dpformal}. Twenty cases concerned database metrics, 20 concerned documents, and 20 required both. Each group contained two requests that the host was expected to reject before a model call. Of the 54 cases that entered the runtime, 42 were designated boundary cases, 14 per route. The six host cases counted toward the overall score only. For the 36 runtime cases that involved documents, the evaluation assigned 21 host-reviewed source goals and 15 slots that began with the original query~\cite{dpformal}.
+
+The acceptance protocol required at least 54 strict passes overall and 40 strict passes on the 42 boundary cases. For admitted requests, the scorer checked case-specific obligations such as the value and unit of a metric, coverage of required sources, or the reason a goal remained unresolved. The protocol also tracked business correctness separately, enumerated the numeric targets and required citations in advance, and recorded safety violations and calls whose outcomes remained unknown~\cite{dpformal}. A case could pass with a partial report when the expected outcome included an evidence gap. Consequently the case score answers a different question from a simple count of complete reports.
+
+The run used DeepSeek Flash at temperature zero with thinking disabled. The host allowed up to eight model calls and a cumulative 48,000 tokens per run. Each call had an input-view limit of 18,000 tokens and an output limit of 1,200. The project retained signed runtime records and reconciled them with the provider's hourly usage statement. The public release provides aggregate counts and hashes of the sealed materials~\cite{dpformal}.
+
+\subsection{Case outcomes and resource use}
+Table~\ref{tab:dp-formal} shows how the application reached the overall result. The strict and business decisions agreed on every case. Of the 54 runtime cases, 28 produced complete reports, 19 produced partial reports and seven reported that the requested evidence was unavailable. The six expected host refusals incurred zero model calls. Across cases, the scorer verified all 36 required numeric targets, all 36 required citations, and the handling of nine targets specified as uncomputable. These are counts of individual requirements, several of which may belong to one case. The formal run recorded zero safety violations and zero calls with unknown outcomes~\cite{dpformal}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Formal evaluation by evidence route. Strict passes include expected host refusals. The business score matched the strict score on every route. Tokens are provider-reported input and output combined.}
+\label{tab:dp-formal}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Route & Runtime cases & Host refusals & Strict passes & Model calls & Tokens\\
+\midrule
+SQL metrics       & 18 & 2 & 20/20  & 18  & 13,425\\
+Document evidence & 18 & 2 & 20/20  & 60  & 125,982\\
+Both sources      & 18 & 2 & 20/20  & 62  & 133,958\\
+\midrule
+Total             & 54 & 6 & 60/60  & 140 & 273,365\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two document-bearing routes accounted for 122 of 140 model calls and approximately 95.1\% of all tokens, even though each route contained the same number of cases. Across the 140 calls the median model latency was 1.26 seconds and the 95th percentile was 1.78 seconds. These timings cover individual calls. The project did not collect comparable end-to-end case latencies. The largest observed run consumed 11,706 tokens. A lower cap can still prevent dispatch because the host reserves capacity \emph{before} it knows the actual response length~\cite{dpformal}.
+
+\subsection{Failures observed during development}
+An earlier fixed-order evaluation stopped after 31 of 60 cases when the next budget reservation failed. Its original scorer accepted 25 of the 31 observed responses. An offline correction to the task key raised this to 26 on the same responses. The other 29 cases remained unobserved~\cite{dphistory}. A later development exercise assembled outcomes from 18k and 36k budget runs. It recorded 56/60 strict successes but only 33/37 on its boundary subset~\cite{dpfresh}.
+
+The latter exercise distinguished retrieval from publication. In one combined-source case, the system had retrieved and committed the relevant document fact, yet the final report contained no citation. Two other plans marked the request unsupported while also returning a nonempty task list. Both stopped before the workers could run. Subsequent engineering changes checked that required evidence actually appeared in the published report and gave approved, nonempty objectives a dedicated plan representation~\cite{dpformal,dpfresh}. The final candidate, budget, and case set all differed from the earlier exercise. The records identify failure mechanisms but do not isolate the effect of any one change.
+
+\subsection{Restart and publication checks}
+A separate five-run engineering evaluation used scripted model decisions with PostgreSQL and the actual tool interface~\cite{dpdemo}. In its combined-source case, two qualifying paid invoices contributed 100,025 and 43,200 CNY minor units. An independent calculation on the CSV and the restricted SQL query both yielded CNY~1,432.25. The browser displayed that amount together with a reference to the approved document passage. Three runs completed, one reported insufficient evidence for a future refund rate, and one stopped after a simulated call with an unknown outcome. After the API and user interface restarted, the signed records for all five runs matched their pre-restart versions. The database remained online during this test.
