@@ -1,232 +1,69 @@
 # DataPilot Pro
 
-DataPilot Pro 是一个带可核验证据的 SaaS 经营分析 Agent。上传 CSV/XLSX、确认指标和授权范围后，可通过网页提问，获得独立复算的数字、授权文档引文和业务完成状态。模型负责规划和选择工具，宿主负责权限、审批、预算和结果核验。
+DataPilot Pro 是一个能说明数字从哪里来的 SaaS 经营分析 Agent。你可以上传 CSV 或 Excel，确认业务字段和指标口径，再用自然语言提问。它从 PostgreSQL 查询数据，用 Python 独立复算指标，并在报告里列出数字和文档引文各自的依据。
 
-[启动本地演示](#本地运行安全合成数据) · [英文概览](README.en.md) · [架构图](docs/architecture-overview.md) · [交付状态](docs/current-status.md)
+**示例问题** “十月份已支付账单的收入是多少？那和九月份比呢？”在仓库自带的合成样例上，十月是 **300 CNY**，九月是 **400 CNY**。打开报告可以看到采用的指标版本、时间窗口和验证记录。[查看这次浏览器演示](docs/chat-first-ui.md)
 
-| 验收维度 | 当前状态 |
-|---|---|
-| Engineering Demo Candidate | **ACCEPTED**（本地单用户、合成数据、脚本 Worker） |
-| P9–P16 已验证源码（Python 3.11 / 3.13） | **PASS**（提交 `57de608`，[GitHub Actions #43](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/43219225129)） |
-| Independent Business Quality | **PASS**（正式 60 题，455 文件 v4 候选） |
-| DeepSeek Live Gate | **PASS**（48k，严格 60/60，业务 60/60） |
-| 独立人工合同语义审查 | **NOT_VERIFIED** |
-
-公开版本覆盖 SaaS 分析与 P9–P16。本地演示使用合成数据，默认无需模型 API Key。生产身份、灾备基础设施和对外 SLA 的准入单独记录。[交付状态与证据索引](docs/current-status.md)
-
-## 30 秒了解
-
-- **输入**：CSV/XLSX 业务数据 + 用户确认的语义/指标口径 + 经授权的 TXT/Markdown 文档。
-- **过程**：对话把问题收敛为**可信有限合同** → 用户确认 → 独立执行审批 → LangGraph 双环执行 → 业务查询只走 MCP → P3 六层验证 → 报告独立重建引用。
-- **输出**：带 Evidence/Verification 引用的精确数字、文档引述与显式缺口（`completed` / `partial` / `unavailable` / `blocked`），而不是一段无法复核的"分析文字"。
-
-与传统 Text-to-SQL 的核心区别：
-
-1. **授权在宿主，不在模型**：Dataset/version、指标口径、RAG 范围、执行批准都由服务端可信入口绑定；模型参数不能扩权。
-2. **数字必须独立复算**：P3 用另一条原始列投影在 Python 中重算，六层验证全过才发布；模型不参与心算。
-3. **长流程可恢复且不重复花钱**：官方 PG Checkpoint + Journal + 原子预算账本；未知结果保守计账并阻断自动重发。
-
-## 它解决什么问题
-
-SaaS 经营分析的真实难点不是"写出 SQL"，而是：
-
-- 同一句话可能有多种口径（paid 账单收入 vs MRR、客户流失 vs 订阅流失、右开区间、CNY 分）；
-- 数字要能回答"从哪来、按什么版本、谁确认的、能否复算"；
-- 文档背景常被误当成数字证明，相关性被误写成因果；
-- 长链路里模型调用、工具调用与状态提交不在同一事务，失败后容易重复扣费或掩盖未知。
-
-DataPilot Pro 把这些约束写进类型、权限和验证层，而不是写进 Prompt。
-
-## 为什么需要 Agent
-
-单次 Text-to-SQL 无法处理"多源 + 多步 + 失败分支 + 人工审批 + 崩溃恢复"的组合：
-
-- 需要**规划**：把复合问题拆成有依赖的 SQL / RAG / Analysis / Report 任务；
-- 需要**工具循环**：模型观察结构化反馈后修正，而不是一次性生成；
-- 需要**边界**：每一步都要校验身份、能力、预算与证据，模型不能自己放宽；
-- 需要**恢复**：跨进程恢复时重放已完成调用、阻断未知调用，而不是"再跑一次"。
-
-Agent 的价值在这里是**编排与约束**，不是让模型自由发挥。
-
-## 工作原理
-
-```mermaid
-flowchart LR
-  U["用户"] --> UI["Streamlit<br/>Chat-first UI"]
-  UI -->|HTTP only| API["FastAPI Host<br/>Session · CSRF"]
-  API --> G["Goal v4 确认<br/>+ Journal 审批"]
-  G --> R["LangGraph<br/>Coordinator"]
-  R --> W["Worker Loop<br/>SQL / RAG / Analysis / Report"]
-  W --> M["MCP Gateway<br/>最小只读凭据"]
-  M --> P[("PostgreSQL 17<br/>+ pgvector")]
-  W --> V["P3 六层验证<br/>Report 重建"]
-  V --> R
-  R -.->|Checkpoint / Journal / Ledger| E[("execution 元数据")]
-```
-
-- 外层 `planner → scheduler → worker → verifier → replan → finish`，内层 `decide → tools → decide` 子图；模型只提供 Plan 数据。
-- 业务数据只经独立 MCP 子进程读取；SQL 走 AST 白名单 + 只读角色 + 超时/行数/输出配额。
-- 组合报告只用经 scoped MCP 重读并核对的 P3 verified 数值；文档引述另验原件/跨度/版本/hash。
-
-四张分层图（总览、双环、端到端时序、信任边界与恢复）见 [docs/architecture-overview.md](docs/architecture-overview.md)；完整设计见 [docs/architecture.md](docs/architecture.md)。
-
-## 当前已实现 / 仍待验证
-
-| 能力 | 状态 | 说明 |
-|---|---|---|
-| Chat-first 对话、有界候选、追问新 Run | ✅ 已实现 | 会话只是索引，不是权限或 Checkpoint |
-| CSV/XLSX 解析、预览、确认、受限入库 | ✅ 已实现 | 动态表只由受限 Ingestion 服务创建 |
-| 版本化 Dataset / Semantic / Metric Registry | ✅ 已实现 | 人工确认 + append-only 版本 |
-| SQL MCP、AST 白名单、只读角色与配额 | ✅ 已实现 | 模型无 DDL/文件/Shell 工具 |
-| P3 六层验证与 Evidence/Verification | ✅ 已实现 | 独立复算 + 引用读回 |
-| 授权 TXT/MD + 固定 BGE + pgvector 检索 | ✅ 已实现 | 同实例精确 cosine，无独立向量服务 |
-| 跨来源报告（claims / 图表 / 四态完成） | ✅ 已实现 | 文档只作背景，不证明因果 |
-| Goal v4 有限范围确认 + 独立执行审批 | ✅ 已实现 | 确认 ≠ 批准执行 |
-| Durable / Checkpoint / Journal / Ledger / 恢复 | ✅ 已实现 | unknown-outcome 阻断重发 |
-| 维护与保留 CLI | ✅ 已实现 | 默认 dry-run、整 Run 原子清理 |
-| Qwen3 Embedding | 🟡 可选 opt-in | 默认仍是 BGE 512/ONNX；CUDA/生产切换未验收 |
-| 真实 DeepSeek 业务质量 | ✅ 正式 Gate 通过 | Flash 48k，宿主审阅的有限范围 |
-| 正式 60 条独立合成业务题 | ✅ 已完成 | 54 个 Runtime、6 项宿主拒绝，未运行 0 |
-| 干洗店 POS 报表（P9） | 本机试点 | 固定格式 XLSX，复用原 Agent 和 P3，公开样例为合成数据。[领域包](docs/p9-drycleaning.md) |
-| 租户与恢复（P10A/B） | 本地验收 | 合成租户隔离、应用表 RLS、本地加密备份与恢复；生产身份、KMS、异地 WAL 和切换待现场准入。[发布验证](docs/p10-release-validation.md) |
-| 模型治理（P11A–D） | 本地验收 | 路由、受限切换、已审阅精确缓存与内部 SLO；备用模型和生产 SLA 单独列报。[交付审阅](docs/p11-delivery-review.md) |
-| 主动 Agent（P12–P16） | 本机 MVP 已验收 | 确定性检测、有界调查与站内通知。默认规则和固定模板。[演练与评测](docs/proactive-evaluation.md) |
-
-## 验收与工程证据
-
-### 发布 CI
-
-P9–P16 提交 `57de608` 的 Python 3.11／3.13 通用矩阵均通过。通用 PostgreSQL 集成与 P10A、P10B、P16 专项各用自己的测试范围，动作记录仅对应实际运行的提交。[GitHub Actions #43](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/43219225129) · [通用与专项验证](docs/p10-release-validation.md)
-
-历史 P7 提交 `23c44c7` 的双版本 CI 通过。工作流验证单元与协议、真实 PostgreSQL／MCP 与 HTTP Mock 集成、Ruff 和格式。正式 DeepSeek 结果归原评测批次。[P7 CI 范围](docs/research/p7-formal60-48k-acceptance.md#远端-ci)
-
-早期 `b06cc52` 的 Actions #28 每个版本通过 1,336 项非集成与 325 项集成，另有 63 项跳过。[历史 JUnit 摘要](docs/research/p7-actions-28-junit-summary.json)
-
-### 工程 Demo（五个真实 Run）
-
-| 场景 | 终态 | 证明的事实 |
-|---|---|---|
-| SQL-only | completed | **1432.25 CNY**（P7 Demo 独立合成数据集），P3 六层 verified |
-| RAG-only | completed（随后撤回） | 撤回后报告 `403 GOAL_REVOKED` |
-| SQL+RAG | completed | 精确数值 + 授权 Chunk 引述，不推导因果 |
-| 证据不足 | unavailable | 文档无该事实时明确缺失，不编造 |
-| 合成未知调用 | blocked / RECOVERY_UNCERTAIN | 禁止自动恢复/重发，预算保守保留 |
-
-真实执行：PostgreSQL 17/pgvector、MCP、BGE、P3、Durable；API/UI 真正重启后五个 Run 签名一致。模型决策为 Fake/脚本（10 次调用、150 Mock Token；另 1 次 unknown 保守计账 3375），Provider 实际调用为 0。详见 [Demo 验收](docs/releases/p7-engineering-candidate-v1/frozen/p7-demo-acceptance.md)。
-
-**样例数据**　P7 工程 Demo 的隔离数据集包含两条 CNY 已支付账单，结果为 **1432.25 CNY**。首次部署加载的合成 SaaS 样例使用另一套数据，结果为 **300 CNY**。
-
-### 历史真实模型与业务评测
-
-- 意图：59 条 Holdout 上 Rule-only 46/59、LLM-only 58/59、Hybrid 57/59（67 次真实调用 / 59,640 Token）。
-- 业务：60 条计划中观测 31 条、严格通过 25、未通过 6、`not_run` 29；因 `bh2-031` 预算预留失败安全停止，61 次真实调用全部结算、无 unknown。这是**固定顺序的前缀样本**，不能当无偏成功率。见 [Gate 2B Live](docs/p7-gate2b-live.md)。
-- 50 条开发目标在脚本决策 + 真实 PG/MCP 下为 48/50，不是真实模型成绩。
-
-当前正式 48k 批次覆盖 54 个 Runtime Run 与 6 项零调用宿主拒绝，严格分和业务分均为 60/60，边界均为 42/42。[48k 验收](docs/research/p7-formal60-48k-acceptance.md)
+[本地运行](#本地运行安全合成数据) · [评测结果](#评测结果) · [架构图](docs/architecture-overview.md) · [English](README.en.md)
 
 ## 本地运行（安全合成数据）
 
-要求：Python 3.11–3.13、[uv](https://docs.astral.sh/uv/)、Docker Desktop（Windows 使用 WSL 2 / Linux containers）。以下 PowerShell 命令在仓库根目录执行；`PYTHONUTF8=1` 用于保留中文输出。
+首次安装需要 Python 3.11–3.13、[uv](https://docs.astral.sh/uv/) 和 Docker Desktop（Windows 使用 WSL 2 / Linux 容器）。在仓库根目录的 PowerShell 中执行下面的命令。默认使用脚本模拟模型决策，无需 API Key；数据库、工具调用及数值核验均在本机实际运行。已有数据库请使用[增量部署步骤](docs/product-demo.md#windows-增量部署)。
 
 ```powershell
 $env:PYTHONUTF8 = '1'
 uv sync --locked --python 3.11
-uv run --locked python scripts/configure_local.py   # 生成被忽略的 .env，独立随机密码，拒绝覆盖
-docker compose up -d --wait                          # PostgreSQL 17 + pgvector，绑定 127.0.0.1:55432
-uv run --locked datapilot db-init                    # 管理员创建角色/扩展
-uv run --locked datapilot migrate                    # Owner 执行 Alembic 并精确授权
-uv run --locked datapilot runtime-init               # 官方 Saver/Checkpoint 元数据初始化（显式运维）
-uv run --locked datapilot seed                       # 仅 INSERT；非空库拒绝
-uv run --locked datapilot health                     # Reader 检查版本/扩展/权限/种子
-.\scripts\start_demo.ps1                             # Fake 模式启动 API 与 UI
+uv run --locked python scripts/configure_local.py
+docker compose up -d --wait
+uv run --locked datapilot db-init
+uv run --locked datapilot migrate
+uv run --locked datapilot runtime-init
+uv run --locked datapilot seed
+uv run --locked datapilot health
+.\scripts\start_demo.ps1
 ```
 
-打开 [Streamlit](http://127.0.0.1:8501/)，API 为 `127.0.0.1:8000`（`/api/v1/docs` 需要宿主会话）。
+1. 打开 [本地网页](http://127.0.0.1:8501/)，选择“加载合成 SaaS 样例”，审阅字段后确认入库。
+2. 在数据管理页确认字段映射和 `paid_invoice_revenue`（已支付账单收入），回到对话页询问十月份的收入。
+3. 核对时间窗口和指标口径，确认分析范围，再批准执行。刷新报告，查看 **300 CNY** 及对应的 Evidence 和 Verification 记录。[样例窗口与操作步骤](docs/product-demo.md#操作流程与验收边界)
 
-演示步骤（全部使用仓库合成 fixture，无需 API Key）：
+如需检索自己授权的 TXT 或 Markdown 文档，先运行 `uv run --locked datapilot rag model-fetch` 下载默认的 BGE 模型。[文档检索配置](docs/rag-pipeline.md)
 
-1. 加载合成 SaaS 样例 → 审阅 Schema → 确认 → 受限入库；
-2. 在数据管理页确认业务映射与 `paid_invoice_revenue` 指标；
-3. 在对话中提问，审阅候选卡片后确认合同，再单独点击执行审批；
-4. 按[演示说明](docs/product-demo.md#操作流程与验收边界)选择样例窗口。刷新后查看 **300 CNY** 的已验证报告和 P3 Evidence/Verification 引用。
+## 一个答案怎样得到验证
 
-可选项：
-
-```powershell
-uv run --locked datapilot rag model-fetch            # 仅使用 RAG 时需要：拉取并校验固定 BGE 权重
-.\scripts\start_demo.ps1 -Mode live                  # 真实模型：需在忽略的 .env 配置 Key，会消耗额度
-```
-
-默认 Fake 只替代模型决策，PG/MCP/业务计算/验证均真实执行；Fake 的 RAG 完成策略保守，可能返回 `partial`，不代表真实模型语义质量。已有数据库只做增量升级（例如 `--add-web-roles`、`runtime-init`），不要重新 Seed、不要 `docker compose down -v`、不要清库。详细命令与排障见 [product-demo.md](docs/product-demo.md)、[recovery.md](docs/recovery.md)、[rag-pipeline.md](docs/rag-pipeline.md)。
-
-## 文档地图
-
-| 文档 | 内容 |
+| 环节 | 系统怎样处理 |
 |---|---|
-| [architecture-overview.md](docs/architecture-overview.md) | 当前实现的 Mermaid 架构图、模块对照、明确不存在的组件 |
-| [architecture.md](docs/architecture.md) | 完整技术设计与各阶段边界（历史设计，保留原文） |
-| [orchestration.md](docs/orchestration.md) | 双环执行、任务契约、预算/取消/Trace |
-| [semantic-metrics.md](docs/semantic-metrics.md) | P3 指标口径、六层验证与复算 |
-| [rag-pipeline.md](docs/rag-pipeline.md) | 文档摄取、固定 BGE、pgvector 检索与引用 |
-| [cross-source-report.md](docs/cross-source-report.md) | 跨来源报告与四态业务完成 |
-| [recovery.md](docs/recovery.md) | Checkpoint / Journal / 预算与未知结果协议 |
-| [chat-first-ui.md](docs/chat-first-ui.md) | 对话优先 UI、候选/确认/审批的验收记录 |
-| [ADR-015](docs/adr/0015-chat-first-conversation.md) · [ADR-018](docs/adr/0018-trusted-goal-scope.md) · [ADR-019](docs/adr/0019-web-goal-confirmation.md) | 会话索引、Goal v4、Web 确认的关键决策 |
-| [releases/p7-engineering-candidate-v1](docs/releases/p7-engineering-candidate-v1/README.md) | 公开交付索引、冻结与不可复现边界 |
-| [evaluation.md](docs/evaluation.md) | P7 评测状态索引（含未通过项） |
-| [roadmap-v2.md](docs/roadmap-v2.md) · [planning-audit-v2.md](docs/planning-audit-v2.md) | v2 Gate 路线图与代码审计（历史规划） |
-| [day1-delivery.md](docs/day1-delivery.md) | Day 1 历史验收记录 |
-| [showcase.md](docs/showcase.md) | 求职展示：亮点、难点、演示脚本、限制 |
-| [engineering-history.md](docs/engineering-history.md) | 分阶段实现、复现命令与历史验收（原 README 详版） |
-| [api-v1.md](docs/api-v1.md) · [api-v1-openapi.json](docs/api-v1-openapi.json) | 版本化 HTTP 契约 |
-| [product-demo.md](docs/product-demo.md) | Windows/Docker 部署、实际操作与验收 |
-| [AGENTS.md](AGENTS.md) · [AGENTS.en.md](AGENTS.en.md) | 项目开发约束、阶段边界与智能体协作规范 |
+| 确认问题 | Streamlit 收集问题，FastAPI 将数据版本、指标定义和可读文档绑定到这次请求。用户分别确认范围和批准执行。 |
+| 取数与检索 | LangGraph 调度 SQL、检索和报告任务。工具通过 MCP 使用各自的只读凭据；SQLGlot 检查查询语法树。 |
+| 验证与报告 | 对数值，系统读取原始列，在 Python 中重算并与 SQL 结果对照。对引文，系统核对已授权原件和引用位置。部分证据缺失时，报告列出已经核实的结果和缺口。 |
+| 恢复中断 | PostgreSQL 保存检查点、调用日志和预算记录。恢复时复用已提交的结果，结果未知的调用留待核对。 |
 
-## 开发协作约定
+[架构与时序图](docs/architecture-overview.md) · [指标定义与六层验证](docs/semantic-metrics.md) · [跨源报告](docs/cross-source-report.md) · [中断恢复](docs/recovery.md)
 
-项目采用直接表达、持续完成已授权任务、最小正确改动和如实交付的协作方式：回答结论先行，减少套话；调查、实现和验证持续推进到任务完成；代码修改聚焦实际问题，避免无关重构；交付时说明实际改动与验证结果。
+## 评测结果
 
-错误处理应暴露真实问题，不用默认值、空结果或多层兜底掩盖必需配置缺失和内部契约错误。项目已有的输入校验、授权检查、超时、恢复协议和针对已证实故障的处理继续保留。
+| 验证范围 | 结果与证据 |
+|---|---|
+| 真实模型，60 道合成 SaaS 业务题 | 封存的 DeepSeek Flash 候选使用每次运行 48k token 的累计预算，严格评分和业务评分均为 **60/60**。其中 54 道进入执行流程，6 道由宿主按预期拒绝。应验证的数值和必需引文各 **36/36**。 [正式评测报告](docs/research/p7-formal60-48k-acceptance.md) |
+| 本地工程演示，5 个场景 | 使用脚本模型和真实 PostgreSQL/MCP，3 项完成、1 项因证据不足返回不可用、1 项因调用结果未知被阻断。重启 API 和 UI 后，五项运行签名均一致。[演示验收](docs/releases/p7-engineering-candidate-v1/frozen/p7-demo-acceptance.md) |
+| 工程回归 | 发布提交 `57de608` 的 Python 3.11 和 3.13 通用 CI 矩阵通过。隔离数据库、备份恢复与主动 Agent 的专项测试分别记录。[GitHub Actions](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/43219225129) · [发布验证](docs/p10-release-validation.md) |
 
-完整约定见 [AGENTS.md](AGENTS.md)（项目约束与中文通用规范）和 [AGENTS.en.md](AGENTS.en.md)（英文通用规范）。通用部分可按项目需要调整，调整时同步相关中英文说明，并保留项目专属约束与阶段记录。
+正式评测使用开发者构造的合成题和经宿主审阅的分析范围。独立人工语义审查仍待完成。仓库公开评测汇总和证据摘要，原始日志、签名包及业务数据保存在本地。[评测历史与早期未通过项](docs/evaluation.md) · [交付状态](docs/current-status.md)
 
-## 自动化验证
+## 代码与扩展
+
+| 从哪里开始 | 可以找到什么 |
+|---|---|
+| [网页与 API](src/datapilot/web/) · [HTTP 接口文档](docs/api-v1.md) | 对话、指标确认、执行审批、报告和运行记录 |
+| [任务编排](src/datapilot/orchestration/) · [执行流程](docs/orchestration.md) | 规划器、调度器和 Worker 的工具循环 |
+| [指标验证](src/datapilot/semantics/) · [文档检索](src/datapilot/rag/) | 数值复算、证据记录、BGE 与 pgvector |
+| [干洗店 POS 报表](docs/p9-drycleaning.md) · [主动调查与通知](docs/proactive-evaluation.md) | 复用分析流程的两个本地示例 |
+| [租户与部署](docs/production-security.md) · [模型路由与缓存](docs/p11-delivery-review.md) | 已验证的本机能力及面向生产的准入条件 |
+
+开发环境安装后，可运行无需业务数据库和模型 API 的测试：
 
 ```powershell
-# 纯生成器、AST、模型 HTTP Mock、Worker/Graph Mock、真实 MCP 无数据库协议
 uv run --locked pytest -m 'not integration and not live' -q
-
-# 需先启动、初始化、迁移并 seed 真实 PostgreSQL 17 + pgvector
-$env:DATAPILOT_RUN_DB_TESTS = '1'
-uv run --locked pytest -m 'integration and not live and not p10a and not p10b and not p16' -q
-
-# 真实模型 + MCP + PG：显式 opt-in，消耗 API Token
-$env:DATAPILOT_RUN_LIVE_TESTS = '1'
-uv run --locked pytest -m live -q
-
-uv run --locked ruff check .
-uv run --locked ruff format --check .
 ```
 
-启用 `DATAPILOT_RUN_DB_TESTS=1` 后，通用测试要求真实 PostgreSQL。P10A、P10B、P16 的专用库和启动方式见[发布验证](docs/p10-release-validation.md)和[主动 Agent 评测](docs/proactive-evaluation.md)。
-
-## 安全边界与设计取向
-
-- 业务数据库唯一入口是 MCP：SaaS 会话只有 `datapilot_reader`，上传会话只有 `datapilot_upload_reader`，RAG 只有 `rag_reader`；模型拿不到管理员、Owner、Seed、Ingest、Registry 或维护凭据。
-- AST 白名单与数据库授权**互相独立**：即使 AST 被绕过，Reader grants 仍拒绝写入；即使角色配置漂移，AST 仍限制语句、表、函数与 schema。
-- 运行期业务访问与执行元数据分开：Checkpoint/预算元数据是独立的非模型基础设施通道，不能借此直连业务表。
-- 默认演示使用可信本机单用户。P10A 另有合成身份、隔离数据库单元和应用表 RLS 的本地验收。面向生产的身份与撤权、密钥管理、部署切换及合同 SLA 各有独立准入。[部署边界](docs/production-security.md)
-- `.env` 只在本机、已被忽略；不提交数据库、缓存、模型权重或原始业务数据。`docker compose stop` 只暂停数据库，`docker compose start` 恢复；**不要**执行带 `-v` 的 down 或自动清库脚本。
-- 更完整的约束见 [AGENTS.md](AGENTS.md) 与 [ADR 目录](docs/adr/)；早期架构决策见 [双层 Runtime](docs/adr/0001-runtime-harness.md)、[导入权限](docs/adr/0002-ingestion-permissions.md)、[单用户边界](docs/adr/0003-local-single-user.md)、[指标/证据](docs/adr/0004-metrics-evidence-domain.md)。
-
-## English overview
-
-See [README.en.md](README.en.md) for a concise English project overview. The technical documentation is Chinese-first by design.
-
-## 历史与声明
-
-- 历史失败、STOP、`NOT_VERIFIED` 与 `not_run` 记录全部保留，不因展示需要而修改或美化。
-- 本仓库公开的是可复核摘要与脱敏副本；原始日志、签名包、模型权重与数据库留在本地，不随代码上传。
-- 旧研究报告中的 `artifacts/...` 引用属于 **local-only**，GitHub 上不可访问；公开索引提供聚合摘要与原件 SHA。
-- 项目使用合成数据与固定种子；不包含真实企业经营数据。
-- 原 README 的分阶段技术说明、复现命令与历史引用已完整归档到 [engineering-history.md](docs/engineering-history.md)，未删除失败或 STOP 记录。
+[集成测试运行条件](docs/p10-release-validation.md) · [工程历史与复现命令](docs/engineering-history.md) · [开发约定](AGENTS.md)
