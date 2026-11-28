@@ -1,4 +1,17 @@
-# P7 当前候选与验收进度
+# DataPilot Pro 公开交付状态
+
+默认本地演示使用合成数据。生产准入、真实模型评测和本地工程验证分别以对应证据为准。
+
+| 范围 | 交付与验证记录 |
+| --- | --- |
+| P7 SaaS 业务 | 正式 60 题严格分、业务分各 60/60，边界各 42/42，适用封存的 DeepSeek Flash 候选。[正式验收](research/p7-formal60-48k-acceptance.md) |
+| P9 POS | 干洗店 XLSX 走原 Agent 和 P3，合成数据可独立复验。[领域包与运行入口](p9-drycleaning.md) |
+| P10A/B | 合成租户隔离、数据库角色与 RLS、本地加密备份及恢复已验证。生产身份、KMS、异地 WAL 和正式切换待现场准入。[隔离](tenant-isolation.md) · [部署](production-security.md) |
+| P11A–D | 路由、受限切换、已审阅精确缓存、容量策略及内部 SLO 本地验收。供应商实测与合同 SLA 独立列报。[交付审阅](p11-delivery-review.md) |
+| P12–P16 | 可信本机单用户主动 Agent MVP 已验收。规则检测、固定模板调查和站内通知为默认演示。[评测与收尾](proactive-evaluation.md) |
+| 发布 CI | `57de608` 的 Python 3.11／3.13 通用矩阵通过。P10A、P10B、P16 专项按其各自的隔离环境验证。[Actions #43](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/43219225129) · [验证选择器](p10-release-validation.md) |
+
+## P7 封存记录
 
 **2026-11-07 P7 本地交付收尾完成。** 455 文件 v4 候选按封存的 DeepSeek Flash 48k 配置完成 54 个正式 Run 和 6 项宿主拒绝。离线复验确认严格分和业务分均为 **60/60**，边界均为 **42/42**，数值及必需引文各 **36/36**。140 次调用、273,365 Token 与 DeepSeek 小时账单一致，本批实际扣费 ¥0.19409660。独立消融已暂停，Claude Code 产品对照已移出交付范围。下列记录为各轮历史状态。[正式验收与交付记录](research/p7-formal60-48k-acceptance.md)
 

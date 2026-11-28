@@ -1,18 +1,18 @@
 # DataPilot Pro
 
-2026-11-07，P7 正式业务质量验收通过。455 文件 v4 候选在封存的 DeepSeek Flash 48k 正式 60 题上，严格分和业务分均为 **60/60**，边界均为 **42/42**。适用范围为本地可信 SaaS 合成业务与宿主审阅范围。详见 [正式验收与交付记录](docs/research/p7-formal60-48k-acceptance.md)和 [当前状态](docs/current-status.md)。
+DataPilot Pro 是一个带可核验证据的 SaaS 经营分析 Agent。上传 CSV/XLSX、确认指标和授权范围后，可通过网页提问，获得独立复算的数字、授权文档引文和业务完成状态。模型负责规划和选择工具，宿主负责权限、审批、预算和结果核验。
 
-> 面向 SaaS 经营分析场景的 **Evidence-driven AI Agent**：模型可以参与规划与工具决策，但不能自行授予数据访问权限、批准业务合同或证明业务结论。
+[启动本地演示](#本地运行安全合成数据) · [英文概览](README.en.md) · [架构图](docs/architecture-overview.md) · [交付状态](docs/current-status.md)
 
 | 验收维度 | 当前状态 |
 |---|---|
 | Engineering Demo Candidate | **ACCEPTED**（本地单用户、合成数据、脚本 Worker） |
-| P7 候选发布 CI（Python 3.11 / 3.13） | **PASS**（提交 `23c44c7`，[GitHub Actions](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/42354878566)） |
+| P9–P16 已验证源码（Python 3.11 / 3.13） | **PASS**（提交 `57de608`，[GitHub Actions #43](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/43219225129)） |
 | Independent Business Quality | **PASS**（正式 60 题，455 文件 v4 候选） |
 | DeepSeek Live Gate | **PASS**（48k，严格 60/60，业务 60/60） |
 | 独立人工合同语义审查 | **NOT_VERIFIED** |
 
-P7 基线分支：`p7-engineering-candidate-v1`。P9–P16 发布候选见 [干洗店问答](docs/p9-drycleaning.md)、[P10 本地发布验证](docs/p10-release-validation.md)、[P11 交付审阅](docs/p11-delivery-review.md)和 [P16 主动 Agent 评测](docs/proactive-evaluation.md)。公开交付索引见 [P7 工程候选](docs/releases/p7-engineering-candidate-v1/README.md)；架构速览见 [architecture-overview.md](docs/architecture-overview.md)；面试材料见 [showcase.md](docs/showcase.md)；英文概览见 [README.en.md](README.en.md)。
+公开版本覆盖 SaaS 分析与 P9–P16。本地演示使用合成数据，默认无需模型 API Key。生产身份、灾备基础设施和对外 SLA 的准入单独记录。[交付状态与证据索引](docs/current-status.md)
 
 ## 30 秒了解
 
@@ -87,13 +87,18 @@ flowchart LR
 | Qwen3 Embedding | 🟡 可选 opt-in | 默认仍是 BGE 512/ONNX；CUDA/生产切换未验收 |
 | 真实 DeepSeek 业务质量 | ✅ 正式 Gate 通过 | Flash 48k，宿主审阅的有限范围 |
 | 正式 60 条独立合成业务题 | ✅ 已完成 | 54 个 Runtime、6 项宿主拒绝，未运行 0 |
-| 多租户 / RLS / 生产认证 / 远程 Langfuse / HNSW | ❌ 未实现 | 明确不在这版范围 |
+| 干洗店 POS 报表（P9） | 本机试点 | 固定格式 XLSX，复用原 Agent 和 P3，公开样例为合成数据。[领域包](docs/p9-drycleaning.md) |
+| 租户与恢复（P10A/B） | 本地验收 | 合成租户隔离、应用表 RLS、本地加密备份与恢复；生产身份、KMS、异地 WAL 和切换待现场准入。[发布验证](docs/p10-release-validation.md) |
+| 模型治理（P11A–D） | 本地验收 | 路由、受限切换、已审阅精确缓存与内部 SLO；备用模型和生产 SLA 单独列报。[交付审阅](docs/p11-delivery-review.md) |
+| 主动 Agent（P12–P16） | 本机 MVP 已验收 | 确定性检测、有界调查与站内通知。默认规则和固定模板。[演练与评测](docs/proactive-evaluation.md) |
 
 ## 验收与工程证据
 
-### 候选发布 CI（`23c44c7`）
+### 发布 CI
 
-Python 3.11 和 3.13 的单元与协议回归、真实 PostgreSQL／MCP 与 HTTP Mock 集成、Ruff 和格式检查均通过。此工作流使用 Fake／Mock 模型决策，正式 DeepSeek 结果单列。[发布 CI 范围](docs/research/p7-formal60-48k-acceptance.md#远端-ci)
+P9–P16 提交 `57de608` 的 Python 3.11／3.13 通用矩阵均通过。通用 PostgreSQL 集成与 P10A、P10B、P16 专项各用自己的测试范围，动作记录仅对应实际运行的提交。[GitHub Actions #43](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/43219225129) · [通用与专项验证](docs/p10-release-validation.md)
+
+历史 P7 提交 `23c44c7` 的双版本 CI 通过。工作流验证单元与协议、真实 PostgreSQL／MCP 与 HTTP Mock 集成、Ruff 和格式。正式 DeepSeek 结果归原评测批次。[P7 CI 范围](docs/research/p7-formal60-48k-acceptance.md#远端-ci)
 
 早期 `b06cc52` 的 Actions #28 每个版本通过 1,336 项非集成与 325 项集成，另有 63 项跳过。[历史 JUnit 摘要](docs/research/p7-actions-28-junit-summary.json)
 
@@ -193,7 +198,7 @@ uv run --locked pytest -m 'not integration and not live' -q
 
 # 需先启动、初始化、迁移并 seed 真实 PostgreSQL 17 + pgvector
 $env:DATAPILOT_RUN_DB_TESTS = '1'
-uv run --locked pytest -m 'integration and not live' -q
+uv run --locked pytest -m 'integration and not live and not p10a and not p10b and not p16' -q
 
 # 真实模型 + MCP + PG：显式 opt-in，消耗 API Token
 $env:DATAPILOT_RUN_LIVE_TESTS = '1'
@@ -203,14 +208,14 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-没有 `DATAPILOT_RUN_DB_TESTS=1` 时数据库测试明确 skip；一旦开启，连接或权限失败必须 fail。本地通过不等于远端 CI 通过，配置存在也不等于 CI 已执行。
+启用 `DATAPILOT_RUN_DB_TESTS=1` 后，通用测试要求真实 PostgreSQL。P10A、P10B、P16 的专用库和启动方式见[发布验证](docs/p10-release-validation.md)和[主动 Agent 评测](docs/proactive-evaluation.md)。
 
 ## 安全边界与设计取向
 
 - 业务数据库唯一入口是 MCP：SaaS 会话只有 `datapilot_reader`，上传会话只有 `datapilot_upload_reader`，RAG 只有 `rag_reader`；模型拿不到管理员、Owner、Seed、Ingest、Registry 或维护凭据。
 - AST 白名单与数据库授权**互相独立**：即使 AST 被绕过，Reader grants 仍拒绝写入；即使角色配置漂移，AST 仍限制语句、表、函数与 schema。
 - 运行期业务访问与执行元数据分开：Checkpoint/预算元数据是独立的非模型基础设施通道，不能借此直连业务表。
-- 首版是本地单用户/可信演示：`dataset_id` 不是生产租户隔离；认证、租户传播、RLS、远程 Langfuse、HNSW 与生产 SLA 均未实现。
+- 默认演示使用可信本机单用户。P10A 另有合成身份、隔离数据库单元和应用表 RLS 的本地验收。面向生产的身份与撤权、密钥管理、部署切换及合同 SLA 各有独立准入。[部署边界](docs/production-security.md)
 - `.env` 只在本机、已被忽略；不提交数据库、缓存、模型权重或原始业务数据。`docker compose stop` 只暂停数据库，`docker compose start` 恢复；**不要**执行带 `-v` 的 down 或自动清库脚本。
 - 更完整的约束见 [AGENTS.md](AGENTS.md) 与 [ADR 目录](docs/adr/)；早期架构决策见 [双层 Runtime](docs/adr/0001-runtime-harness.md)、[导入权限](docs/adr/0002-ingestion-permissions.md)、[单用户边界](docs/adr/0003-local-single-user.md)、[指标/证据](docs/adr/0004-metrics-evidence-domain.md)。
 

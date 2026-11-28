@@ -1,22 +1,20 @@
 # DataPilot Pro — English Overview
 
-On November 7, 2026, P7 passed formal business quality acceptance. The sealed 455-file v4 candidate and DeepSeek Flash 48k configuration scored **60/60** on both the strict and business measures, with **42/42** boundary cases under both measures. Acceptance covers synthetic SaaS tasks within host-reviewed scopes. See the [acceptance report](docs/research/p7-formal60-48k-acceptance.md) and [current status](docs/current-status.md).
+DataPilot Pro is an evidence-driven agent for SaaS analytics. Upload CSV/XLSX files, confirm the metric and authorized scope, then ask a question in the browser. The agent returns independently recomputed figures, authorized document citations, and a business completion status. The host enforces access, approval, budgets, and verification.
 
-> An evidence-driven AI agent for SaaS business analytics. The model may plan and choose tools, but it cannot grant data access, approve a business contract, or prove a conclusion by itself.
-
-The Chinese [README](README.md) is the primary document; this page is a concise English overview for GitHub reviewers.
+[Run the local demo](#run-the-demo-locally-synthetic-data) · [Chinese README](README.md) · [Architecture](docs/architecture-overview.md) · [Delivery status](docs/current-status.md)
 
 ## Status
 
 | Dimension | State |
 |---|---|
 | Engineering Demo Candidate | **ACCEPTED** (local single-user, synthetic data, scripted worker) |
-| Candidate release CI (Python 3.11 / 3.13) | **PASS** (commit `23c44c7`, [GitHub Actions](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/42354878566)) |
+| P9–P16 verified source (Python 3.11 / 3.13) | **PASS** (commit `57de608`, [GitHub Actions #43](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/43219225129)) |
 | Independent Business Quality | **PASS** (formal 60-case set, 455-file v4 candidate) |
 | DeepSeek Live Gate | **PASS** (48k, strict 60/60, business 60/60) |
 | Independent human semantic review | **NOT_VERIFIED** |
 
-P7 baseline branch: `p7-engineering-candidate-v1`. The P9–P16 candidate includes [POS workbook analysis](docs/p9-drycleaning.md), [local tenant and recovery validation](docs/p10-release-validation.md), [model and capacity governance](docs/p11-delivery-review.md), and the [proactive agent evaluation](docs/proactive-evaluation.md).
+The public version covers SaaS analysis and P9–P16. The local demo uses synthetic data and runs without a model API key. [Delivery scope and evidence](docs/current-status.md)
 
 ## What it solves
 
@@ -53,11 +51,20 @@ Full diagrams (layers, dual loop, end-to-end sequence, trust boundaries, recover
 
 Implemented: chat-first UI and versioned `/api/v1` host; CSV/XLSX preview, confirmation and restricted ingestion; versioned dataset/semantic/metric registry; SQL MCP with SQLGlot AST whitelist, read-only roles and quotas; P3 six-layer metric verification with independent recomputation; scoped TXT/Markdown ingestion with fixed BGE embeddings and pgvector search; cross-source reports with claims, chart specs and four business-completion states; Goal v4 finite-scope confirmation and separate execution approval; durable LangGraph execution with official PostgreSQL checkpoints, journal, atomic budget ledger, artifacts and conservative unknown-outcome handling; maintenance/retention CLI.
 
-The formal DeepSeek business gate passed across 54 Runtime runs and six host refusals. The optional Qwen3 profile still has separate validation requirements, and BGE 512/ONNX remains the default. Multi-tenancy, RLS, production authentication, remote Langfuse, HNSW/ANN, and the P11 cache and degradation engine remain outside this delivery.
+| Area | Delivered scope |
+|---|---|
+| P9 POS reporting | Local dry-cleaning workbook workflow through the shared agent and P3. [Domain pack](docs/p9-drycleaning.md) |
+| P10A/B isolation and recovery | Synthetic identities, isolated PostgreSQL cells, application-table RLS, local encrypted backup and recovery drills. [Release validation](docs/p10-release-validation.md) |
+| P11A–D model governance | Local routing, constrained failover, reviewed exact caching and internal SLOs. [Delivery review](docs/p11-delivery-review.md) |
+| P12–P16 proactive agent | Accepted local single-user MVP with deterministic detection, bounded investigation and in-app notifications. [Evaluation](docs/proactive-evaluation.md) |
+
+BGE 512/ONNX is the default embedding profile. The optional Qwen3 profile has separate validation requirements.
 
 ## Verification evidence
 
-Release CI passed on both Python 3.11 and 3.13 for commit `23c44c7`, including unit and protocol regressions, real PostgreSQL/MCP integration with HTTP mocks, Ruff and formatting. The earlier Actions #28 run on `b06cc52` reported 1,336 non-integration passes, 325 integration passes and 63 skips per Python version. [Release CI scope](docs/research/p7-formal60-48k-acceptance.md#远端-ci) · [Historical JUnit summary](docs/research/p7-actions-28-junit-summary.json)
+The standard P9–P16 CI matrix passed on Python 3.11 and 3.13 for commit `57de608`. P10A, P10B and P16 specialist rehearsals have separate test scopes. [GitHub Actions #43](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/43219225129) · [Release validation](docs/p10-release-validation.md)
+
+Historical P7 CI passed on both versions for `23c44c7`. It covered unit and protocol regressions, real PostgreSQL/MCP integration with HTTP mocks, Ruff and formatting. [P7 CI scope](docs/research/p7-formal60-48k-acceptance.md#远端-ci) · [Earlier JUnit summary](docs/research/p7-actions-28-junit-summary.json)
 
 Engineering demo (five real runs, real PostgreSQL 17/pgvector, MCP, BGE, P3 and durable execution; scripted/Fake model decisions): three `completed`, one `unavailable` (missing document fact, no fabrication), one `blocked` with `RECOVERY_UNCERTAIN` (no automatic re-send). The SQL and SQL+RAG runs publish **1432.25 CNY** bound to P3 Evidence/Verification; the combined report cites an authorized document chunk without claiming causation. API/UI restarts reproduce identical run signatures; revoking the RAG contract makes the report return `403 GOAL_REVOKED`. The **1432.25 CNY** figure belongs to the P7 demo's own synthetic dataset (2026-06 window); the **300 CNY** figure in the local quickstart is a different first-deployment sample (2025-10). They must not be compared or reused across datasets.
 
@@ -103,4 +110,4 @@ The full guidelines are in [AGENTS.md](AGENTS.md) (project-specific constraints 
 
 ## Boundaries
 
-The first release targets a trusted local single user. `dataset_id` is not tenant isolation; there is no production authentication, RLS, SLA, remote Langfuse or HNSW. Model credentials live only in an ignored `.env` or the host environment; MCP subprocesses never inherit admin, owner, seed, registry or model secrets. Historical failures, STOP records, `NOT_VERIFIED` and `not_run` entries are preserved as-is.
+The default demo targets a trusted local single user. P10A also verifies local isolation backed by synthetic identities, PostgreSQL cells, and application-table RLS. Production identity, key management, offsite WAL, cutover and contractual SLAs require deployment evidence. Store model credentials in an ignored `.env` or the host environment. MCP subprocesses use separate least-privilege credentials. [Production admission](docs/production-security.md)

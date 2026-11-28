@@ -6,7 +6,7 @@
 
 阅读顺序建议：本页图 1 → 图 3 → [README 快速开始](../README.md#本地运行安全合成数据) → [一次可信证据链](showcase.md)。
 
-> 图例：`实线` = 数据/调用流；`虚线` = 控制/审批/状态流；`子图分界` = 信任边界（身份与授权在边界处校验）。图中所有组件均在 `src/datapilot/` 中存在对应实现；未实现能力集中列在本页末节，不画进已实现链路。
+图中实线表示数据流与调用，虚线表示控制与状态，子图分界表示信任边界。图中的组件均有对应的 `src/datapilot/` 实现。
 
 ## 图 1：系统总览（分层、数据流与控制流）
 
@@ -211,12 +211,11 @@ flowchart TB
 | 模型 | `llm/provider.py`、`llm/client.py`、`orchestration/model.py`、`llm/fake.py` | 异步 NativeTransport、profile 工厂、Fake 决策 | Fake 不返回业务结果 |
 | 数据 | `db/schema.py`、`db/catalog.py`、`db/management.py`、`ingestion/service.py` | 固定结构与受限上传入库 | 上传 DDL 只由 ingest 服务执行 |
 
-## 明确不存在的组件
+## 本地扩展与生产边界
 
-以下能力未实现，不得在文档、演示或面试中描述为已有：
+上面的图聚焦主分析链路。P10A 在本地合成环境验收了租户单元和应用表 RLS。P11 复用同一 Gateway 和 Durable Runtime，提供本地模型路由、限界切换、精确缓存和容量治理。P12–P16 提供确定性监测、有限调查与站内交付的可信本机 MVP。[发布证据与边界](current-status.md)
 
-- 远程 Langfuse 集成（仅有默认关闭的本地 OTel 投影，且不含 Prompt/SQL/业务行）。
-- HNSW/ANN 近似检索、独立向量服务（FAISS/Qdrant）；当前是同实例 pgvector 精确 cosine。
-- 生产多租户、RLS、KMS、跨主机认证或生产级 SLA。
-- 主动 Agent、通用 Scheduler 或第二套恢复引擎、P11 缓存/降级引擎。
+- 本地 OTel 投影默认关闭，字段范围限于运行元数据。
+- 文档检索使用同实例 pgvector 的精确余弦检索。
+- 生产多租户身份、KMS、异地 WAL、部署切换和合同型 SLA 待独立准入。
 - Qwen3 Embedding 的 CUDA/生产切换验收；默认仍是 BGE 512/ONNX。
