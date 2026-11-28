@@ -1,11 +1,20 @@
 """Chat interactions; HTTP only, candidates and history are never authority."""
 
 import json
+import re
 from datetime import date
 
 import streamlit as st
 
 from datapilot.web.client import ClientError, creation_intent
+from datapilot.web.ui_billing import (
+    BILLING_LABELS,
+    is_trace_question,
+    pair_picker,
+    render_monthly_templates,
+    render_trace,
+    trace_lookup_form,
+)
 from datapilot.web.ui_components import document_requirements, metric_label, render_run, time_label
 
 
@@ -43,12 +52,39 @@ def append(api, cid, body):
             "GOAL_SOURCE_QUOTA",
             "GOAL_SIZE",
             "WEB_SCOPE",
+            "CHAT_MEMORY_CONFLICT",
         }:
             del st.session_state["message_intent"]
         raise
     del st.session_state["message_intent"]
     st.session_state.poll_count = 0
     return result
+
+
+def render_profile(api):
+    view = api.get("/conversations/profile")
+    profile = view["profile"] or {"timezone": "Asia/Shanghai", "report_format": "markdown"}
+    with st.form("conversation-profile"):
+        timezone = st.text_input("相对日期时区（IANA 名称）", profile["timezone"], max_chars=64)
+        report_format = st.selectbox(
+            "报告指标展示",
+            ["markdown", "table"],
+            index=int(profile["report_format"] == "table"),
+            format_func=lambda value: {"markdown": "指标卡片", "table": "指标表格"}[value],
+        )
+        saved = st.form_submit_button("保存偏好")
+        cleared = st.form_submit_button("恢复默认")
+    if saved or cleared:
+        changes = {"timezone": timezone, "report_format": report_format}
+        api.post(
+            "/conversations/profile",
+            {
+                "expected_revision": view["revision"],
+                "profile": None if cleared else changes,
+            },
+        )
+        st.session_state.notice = "会话偏好已更新。"
+        st.rerun()
 
 
 def schema_card(api, id_, prefix):
@@ -105,6 +141,13 @@ def clarification(api, cid, message, datasets):
     draft, prefix = message["draft"], message["message_id"]
     for missing in draft["missing"]:
         st.info(missing)
+    if (draft.get("request") or {}).get("billing_pair") or any(
+        term in reason
+        for reason in draft["missing"]
+        for term in ("对账", "账套", "有效开票", "发票张数")
+    ):
+        st.caption("可在下方选择账套快照，明确年月与指标后提问。")
+        return
     if not datasets:
         st.info("请先上传文件；入库后从左侧数据管理确认业务映射和指标。")
         return
@@ -115,7 +158,7 @@ def clarification(api, cid, message, datasets):
         key=prefix + "-dataset",
         format_func=lambda d: d["schema"]["name"] + " · v" + str(d["schema"]["version"]),
     )
-    definitions = ds["metrics"]
+    definitions = [m for m in ds["metrics"] if m["metric_id"] not in BILLING_LABELS]
     corpora = [
         c
         for c in api.get("/corpora")["corpora"]
@@ -304,7 +347,121 @@ def goal_card(api, cid, message, datasets):
             clarification(api, cid, message, datasets)
 
 
-def render_chat(api, datasets):
+def billing_consent_key(cid, pair):
+    pins = "-".join(
+        str(pair[role][k])
+        for role in ("invoices", "payments", "refunds")
+        if pair.get(role)
+        for k in ("dataset_id", "dataset_version", "semantic_version")
+    )
+    currency = f"-{pair['currency']}" if pair.get("currency") else ""
+    return f"billing-consent-{cid}-{pins}{currency}"
+
+
+def billing_consent(cid, pair, *, default=False):
+    stored = billing_consent_key(cid, pair)
+    widget = f"choose-{stored}-{int(default)}"
+
+    def remember():
+        st.session_state[stored] = st.session_state[widget]
+
+    return st.checkbox(
+        "在当前会话对这组账单使用 DeepSeek",
+        key=widget,
+        value=st.session_state.get(stored, default),
+        on_change=remember,
+        help="取消勾选即可切回本机处理。",
+    )
+
+
+def billing_message(text, pair, assist):
+    selection = {"billing_pair": pair}
+    if assist:
+        selection["billing_intent_assist"] = True
+    return {"text": text, "selection": selection}
+
+
+def billing_clarification(api, cid, message, enabled, *, default=False):
+    draft = message["draft"]
+    for reason in draft["missing"]:
+        st.info(reason)
+    spec = draft["billing_clarification"]
+    kind, pair = spec["kind"], spec["billing_pair"]
+    key = "billing-answer-" + message["message_id"]
+    measures = {m["id"]: m["label"] for m in spec["measures"]}
+    if kind == "invoice_basis":
+        basis = st.radio(
+            "“开了多少票”是想核对什么？",
+            ["有效开票金额", "发票张数"],
+            index=None,
+            key=key + "-basis",
+        )
+        if not basis:
+            return
+        if basis == "发票张数":
+            st.info("发票张数尚未登记，当前无法计算包含该项的完整问题。")
+            return
+        measures["billing_valid_invoiced"] = basis
+    elif kind == "repeat_payment":
+        basis = st.radio(
+            "怎样核对这笔收款？",
+            ["首次出现多次成功付款的发票数", "按单号逐笔核对付款"],
+            index=None,
+            key=key + "-repeat",
+        )
+        if not basis:
+            return
+        if basis == "按单号逐笔核对付款":
+            st.caption("单票明细在本机单独查询；可逐笔核实是否确实重复扣款。")
+            invoice = st.text_input("完整发票编号", max_chars=64, key=key + "-invoice")
+            if st.button("查询这张发票", key=key + "-lookup", disabled=not invoice.strip()):
+                render_trace(api, pair, invoice_id=invoice.strip())
+            return
+        st.caption("每张发票在第二次成功付款时计一次；以后的付款可查单票明细。")
+        measures["billing_multiple_success_invoices"] = basis
+    elif kind == "choose_measures":
+        selected = st.multiselect(
+            "选择本月要核对的指标",
+            list(measures),
+            format_func=measures.__getitem__,
+            key=key + "-measures",
+        )
+        measures = {metric: measures[metric] for metric in selected}
+    elif kind != "missing_month":
+        return
+    month = spec.get("window_month")
+    if not month:
+        hint = spec.get("month_hint")
+        if hint:
+            year = st.text_input(f"要核对哪一年的 {hint} 月？", max_chars=4, key=key + "-year")
+            month = f"{year}-{hint:02d}" if year else ""
+        else:
+            month = st.text_input("对账年月（YYYY-MM）", max_chars=7, key=key + "-month")
+    if not month:
+        return
+    if not re.fullmatch(r"(?!0000)[0-9]{4}-(?:0[1-9]|1[0-2])", month):
+        st.warning("请输入完整有效的年月，例如 2025-05。")
+        return
+    if not measures:
+        return
+    year, number = month.split("-")
+    text = f"{year}年{int(number)}月{'、'.join(measures.values())}是多少？"
+    assist = (
+        kind != "choose_measures"
+        and enabled
+        and st.session_state.get(billing_consent_key(cid, pair), default)
+    )
+    st.caption("以下是补充条件后的新问题，沿用原问题的账套及快照版本。")
+    st.text(text)
+    st.caption("问法处理：" + ("DeepSeek（仅脱敏线索）" if assist else "本机"))
+    if st.button(
+        "作为新问题提交", key=key + "-send", disabled=bool(st.session_state.get("message_intent"))
+    ):
+        append(api, cid, billing_message(text, pair, assist))
+        st.rerun()
+
+
+def render_chat(api, datasets, *, billing_assist_enabled=False, billing_assist_default=False):
     st.title("DataPilot Pro")
     st.caption("SaaS 经营分析助手 · 数据有来源，执行需审批")
     cid = st.session_state.get("conversation_id") or st.query_params.get("conversation")
@@ -357,7 +514,14 @@ def render_chat(api, datasets):
             elif m["draft"]:
                 draft = m["draft"]
                 if draft["request"]:
-                    st.write("已形成候选请求，等待你提交审批。")
+                    assisted = draft.get("billing_intent_assisted") is True
+                    normalized = draft.get("billing_intent_normalized") is True
+                    if assisted or normalized:
+                        st.write("模型辅助草案" if assisted else "本机整理的对账草案")
+                        st.caption("请对照上方原问题，核对本机生成的对账问题、指标与月份。")
+                        st.text(draft["request"]["question"])
+                    else:
+                        st.write("已形成候选请求，等待你提交审批。")
                     for req in draft["request"]["metrics"]:
                         st.write(metric_label(req["metric_id"]), " · 时间：", time_label(req))
                     if not draft["request"]["metrics"]:
@@ -366,7 +530,12 @@ def render_chat(api, datasets):
                         st.caption(note)
                     with st.expander("候选数据与指标版本"):
                         st.json(draft["request"])
-                    if st.button("提交并等待人工审批", key="launch-" + m["message_id"]):
+                    reviewed = not (assisted or normalized) or st.checkbox(
+                        "我已核对对账问题、指标和月份", key="check-billing-" + m["message_id"]
+                    )
+                    if st.button(
+                        "提交并等待人工审批", key="launch-" + m["message_id"], disabled=not reviewed
+                    ):
                         api.post(
                             f"/conversations/{cid}/messages/{m['message_id']}/launch",
                             {"confirmed": True},
@@ -376,15 +545,49 @@ def render_chat(api, datasets):
                         st.rerun()
                     with st.expander("调整候选条件 / 选择文档"):
                         clarification(api, cid, m, datasets)
+                elif draft.get("billing_clarification"):
+                    billing_clarification(
+                        api, cid, m, billing_assist_enabled, default=billing_assist_default
+                    )
                 else:
                     clarification(api, cid, m, datasets)
     attachments(api, cid, datasets)
+    billing_mode, pair = pair_picker(datasets)
+    assist = False
+    if billing_mode:
+        if run_id := render_monthly_templates(api, pair):
+            render_run(api, run_id, prefix="billing-template-" + run_id)
+        st.caption(
+            "例如“2025年5月有效开票金额、实际收款和多次成功付款发票数是多少？”"
+            "或“INV0014684 的 973 算在哪个月？”"
+        )
+        if pair and pair.get("refunds"):
+            st.caption(
+                "已加入退款快照。可问“2025年5月美元净收款是多少？把涉及四月收款的退款单列出来”。"
+            )
+        if billing_assist_enabled and pair:
+            assist = billing_consent(cid, pair, default=billing_assist_default)
+            st.caption(
+                "DeepSeek 可为这组快照的月度对账问法推荐指标。"
+                "本机只发送脱敏问法线索，原问题、单号、报表、金额和证据留在本机。"
+                "每份草案仍需核对月份和指标后提交。"
+            )
+            if assist:
+                st.caption("符合条件的提问会调用 DeepSeek，可能产生 API 费用。")
+        elif not billing_assist_enabled:
+            st.caption("当前宿主未启用模型问法辅助。月度对账使用本地规则，单号可直接在本机核对。")
+        trace_lookup_form(api, pair)
     if text := st.chat_input(
         "例如：分析2025年10月收入；追问：那和九月份比呢？",
         disabled=bool(st.session_state.get("message_intent")),
     ):
-        append(api, cid, {"text": text})
-        st.rerun()
+        if billing_mode and not pair:
+            st.warning("请先确认所选快照属于同一账套。")
+        elif pair and is_trace_question(text):
+            render_trace(api, pair, question=text)
+        else:
+            append(api, cid, billing_message(text, pair, assist) if pair else {"text": text})
+            st.rerun()
     if st.button("刷新真实任务进度"):
         st.session_state.poll_count = 0
         st.rerun()

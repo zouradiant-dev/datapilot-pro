@@ -508,3 +508,75 @@ def test_provider_failure_is_visible_and_unknown_budget_is_not_retried(api):
     assert "private provider error" not in result.text
     assert result.json()["usage"]["total_tokens"] > 0
     assert c.get(f"/api/v1/tasks/{id_}/report").status_code == 403
+
+
+@pytest.mark.parametrize("result_unknown", [False, True], ids=["settled", "unknown"])
+def test_task_poll_rechecks_a_command_acknowledged_during_inspection(
+    api, monkeypatch, result_unknown
+):
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import asynccontextmanager
+    from threading import Event
+
+    from datapilot.contracts import AgentFailure
+    from datapilot.persistence import inspection
+
+    c, app, settings = api
+    store = app.state.store
+    request = import_sample(c)
+    c.headers["Idempotency-Key"] = uuid4().hex
+    run_id = post(c, "/api/v1/tasks", request)["run_id"]
+    assert run_async(execute_one(settings, store, run_id))
+    c.headers["Idempotency-Key"] = uuid4().hex
+    path = f"/api/v1/tasks/{run_id}"
+    post(c, path + "/approve", {"confirmed": True})
+
+    issued, sampled, finish_call, finish_poll = (Event() for _ in range(4))
+
+    def fault(point):
+        if point == "tool_issued" and not issued.is_set():
+            issued.set()
+            assert finish_call.wait(90)
+            if result_unknown:
+                raise AgentFailure("RECOVERY_UNCERTAIN", "The issued operation lost its result")
+
+    report_session = inspection.report_session
+
+    @asynccontextmanager
+    async def suspend_after_journal_read(*args, **kwargs):
+        # inspect_run has captured the issued call but has not loaded the checkpoint yet.
+        if not sampled.is_set():
+            sampled.set()
+            assert await asyncio.to_thread(finish_poll.wait, 120)
+        async with report_session(*args, **kwargs) as reporting:
+            yield reporting
+
+    monkeypatch.setattr(inspection, "report_session", suspend_after_journal_read)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        try:
+            worker = pool.submit(
+                lambda: run_async(execute_one(settings, store, run_id, fault=fault))
+            )
+            assert issued.wait(45), "The worker did not issue a call"
+            poll = pool.submit(c.get, path)
+            assert sampled.wait(60), "The poll did not capture the in-flight journal"
+            finish_call.set()
+            assert worker.result(timeout=90)
+            row = store.run(run_id)
+            assert row["processed_seq"] == row["command_seq"] == 2
+            finish_poll.set()
+            response = poll.result(timeout=90)
+        finally:
+            finish_call.set()
+            finish_poll.set()
+
+    assert response.status_code == 200, response.text
+    task = response.json()
+    if result_unknown:
+        assert task["status"] == "blocked" and not task["report_available"]
+        assert task["error"]["code"] == "RECOVERY_UNCERTAIN"
+        assert task["error"]["manual_action_required"]
+    else:
+        assert task["status"] == "completed" and task["report_available"]
+        assert task["error"] is None

@@ -3,7 +3,7 @@
 import asyncio
 import json
 import sys
-from contextlib import suppress
+from contextlib import AsyncExitStack, suppress
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -19,6 +19,7 @@ from datapilot.datasets.contracts import DatasetBinding, DatasetScope
 from datapilot.harness.budget import RunBudget
 from datapilot.ingestion.common import digest
 from datapilot.llm.fake import FakeModelClient
+from datapilot.llm.provider import provider_adapters, provider_http_client
 from datapilot.orchestration import context_contracts, contracts
 from datapilot.orchestration.context_contracts import ContextScope, MetricBinding, P3Reference
 from datapilot.orchestration.coordinator import Coordinator
@@ -153,18 +154,12 @@ class DurableTrace(Trace):
 
 
 def fingerprint(settings, question, owner, schema, metadata, review):
-    endpoint = urlsplit(settings.base_url)
-    if endpoint.username or endpoint.password or endpoint.query or endpoint.fragment:
-        raise ValueError("Model endpoint must not contain embedded credentials or query parameters")
-    policy = settings.model_dump(
-        exclude={
-            "api_key",
-            "reader_database_url",
-            "upload_reader_database_url",
-            "runtime_database_url",
-            "rag_reader_database_url",
-        }
-    )
+    if settings.model_routing is None:
+        endpoint = urlsplit(settings.base_url)
+        if endpoint.username or endpoint.password or endpoint.query or endpoint.fragment:
+            raise ValueError(
+                "Model endpoint must not contain embedded credentials or query parameters"
+            )
     reader = make_url(settings.reader_database_url.get_secret_value())
     return {
         "owner": owner,
@@ -176,12 +171,25 @@ def fingerprint(settings, question, owner, schema, metadata, review):
             "database": reader.database,
             "role": reader.username,
         },
-        "policy": policy,
+        "policy": settings.execution_policy(),
         "capabilities": {k: sorted(v) for k, v in CAPABILITIES.items()},
         "context_metadata": encode(metadata),
         "review_required": review,
         "protocol": "P5B-1",
     }
+
+
+def _check_runtime_cell(conn, expected):
+    marker = conn.exec_driver_sql(
+        "SELECT pg_catalog.to_regprocedure('execution.p10a_current_tenant()')"
+    ).scalar_one()
+    actual = (
+        conn.exec_driver_sql("SELECT execution.p10a_current_tenant()").scalar_one()
+        if marker is not None
+        else None
+    )
+    if actual != expected:
+        raise AgentFailure("RECOVERY_FORBIDDEN", "Runtime tenant cell does not match host binding")
 
 
 async def run_durable(
@@ -202,6 +210,8 @@ async def run_durable(
     rag_scope=None,
     report_scope=None,
     authorize_dispatch=None,
+    reviewed_metric=None,
+    collect_recovery_proof=False,
 ):
     if approve is not None and type(approve) is not bool:
         raise ValueError("Approval must be a trusted host boolean")
@@ -209,11 +219,16 @@ async def run_durable(
         raise ValueError("Use a canonical UUID and a trusted local owner identity")
     if not settings.runtime_database_url or not settings.reader_database_url:
         raise ValueError("Configure runtime and read-only business connections")
+    if settings.model_routing is not None and transport is not None:
+        raise ValueError("A routed run uses only its host-registered provider adapters")
     metadata = context_metadata or {}
     backend = Backend(settings.runtime_database_url.get_secret_value(), run_id, owner, fault=fault)
     monitor = None
     try:
         with backend.lease():
+            _check_runtime_cell(backend.lease_connection, settings.tenant_cell_id)
+            if settings.tenant_cell_id is not None and authorize_dispatch is None:
+                raise AgentFailure("RECOVERY_FORBIDDEN", "Tenant runs require host authorization")
             cancel = PersistentCancellation(backend, authorize_dispatch=authorize_dispatch)
             cancel.check_authority()
             if resume:
@@ -232,6 +247,7 @@ async def run_durable(
             if rag_scope is not None and rag_scope.owner != owner:
                 raise AgentFailure("RECOVERY_FORBIDDEN", "RAG scope belongs to another owner")
             async with (
+                AsyncExitStack() as clients,
                 report_session(settings, report_scope, question, owner) as reporting,
                 database_session(settings) as tools,
                 rag_session(
@@ -276,23 +292,33 @@ async def run_durable(
                     backend.register(manifest, limits, ttl_seconds)
                 ledger = DurableLedger(backend, limits)
                 store = DurableArtifacts(backend)
-                store.export()  # Fail on missing/corrupt content before resuming any model work.
-                journal = Journal(backend, ledger, store)
+                restored_artifacts = sorted(store.export())  # Validate before model work.
+                journal = Journal(backend, ledger, store, routing=settings.model_routing)
                 journal.require_review = require_review
+                journal_proof = None
                 if resume:
-                    journal.recover()
+                    journal_proof = journal.recover(collect_proof=collect_recovery_proof)
                 if backend.cancelled():
                     raise AgentFailure("CANCELLED", "Cancelled runs cannot resume execution")
                 monitor = asyncio.create_task(cancel.watch())
-                transport = transport or (
-                    FakeTransport(
-                        FakeModelClient(
-                            settings, RunBudget(settings.max_model_calls, settings.max_total_tokens)
+                if settings.model_routing is None:
+                    direct_client = None
+                    if transport is None and settings.llm_mode == "live" and settings.model_egress:
+                        direct_client = await clients.enter_async_context(
+                            provider_http_client(settings)
                         )
+                    transport = transport or (
+                        FakeTransport(
+                            FakeModelClient(
+                                settings,
+                                RunBudget(settings.max_model_calls, settings.max_total_tokens),
+                            )
+                        )
+                        if settings.llm_mode == "fake"
+                        else live_transport(settings, http_async_client=direct_client)
                     )
-                    if settings.llm_mode == "fake"
-                    else live_transport(settings)
-                )
+                else:
+                    transport = await clients.enter_async_context(provider_adapters(settings))
                 url = make_url(settings.runtime_database_url.get_secret_value()).set(
                     drivername="postgresql"
                 )
@@ -300,6 +326,8 @@ async def run_durable(
                     url.render_as_string(hide_password=False), serde=serializer()
                 ) as saver:
                     # No setup here: missing deployment is a hard error, never hidden DDL.
+                    if reporting:
+                        reporting.reviewed_metric = reviewed_metric
                     engine = Coordinator(
                         settings,
                         transport,
@@ -413,19 +441,40 @@ async def run_durable(
                     result["interrupts"] = [
                         {"id": item.id, "value": item.value} for item in current.interrupts
                     ]
+                    usage = ledger.snapshot().model_dump()
+                    recovery_proof = {}
+                    if (
+                        journal_proof
+                        and result["status"] == "succeeded"
+                        and usage["usage_complete"]
+                    ):
+                        recovery_proof["recovery_proof_sha256"] = digest(
+                            {
+                                "run_id": run_id,
+                                "journal": journal_proof,
+                                "restored_artifacts": restored_artifacts,
+                                "result_artifacts": sorted(
+                                    ref.sha256
+                                    for task in result["results"].values()
+                                    for ref in task.evidence_refs
+                                ),
+                                "usage": usage,
+                            }
+                        )
                     backend.event(
                         {
                             "node": "recovery",
                             "status": result["status"],
                             "run_id": run_id,
-                            "usage": ledger.snapshot().model_dump(),
+                            "usage": usage,
                         }
                     )
                     return {
                         **result,
                         "mode": settings.llm_mode,
                         "run_id": run_id,
-                        "usage": ledger.snapshot().model_dump(),
+                        "usage": usage,
+                        **recovery_proof,
                         "trace": engine.events,
                         "cost": {
                             "amount": None,

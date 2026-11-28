@@ -36,6 +36,33 @@ JSON 操作输入最多 256 KiB；Registry 证据记录最多 2 MiB；沿用 SQL
 
 比率用 SQL 返回整数分子/分母，再由 Decimal 以 HALF_EVEN 保留 12 位小数；分母零是不可计算。时间长度由 Python date 相减。不同分母/客户流失定义不是自由文本覆盖项；若需要其他业务政策，必须新增受审查的 policy/computation 版本及 Gold，不覆盖本版本历史定义。
 
+## 美元收款与退款
+
+订阅账单新增两个独立的经营指标，均保留原币 USD。收款以来源的成功扣款时间 `paid_at` 归期，包含后来发生退款的原收款。退款以 `refunded_at` 归期，金额以正数展示。期间使用来源日历的左闭右开窗口。银行入账或结算需另有流水凭据。
+
+| 指标 | 宿主确认的政策 | 金额依据 |
+|---|---|---|
+| `usd_collections` | `subscription_cash_v1` | 在付款窗口内加总成功扣款的 `amount`。最终状态可以是 `paid` 或 `refunded`。 |
+| `usd_refunds` | `subscription_cash_v1` | 在退款窗口内加总独立映射的 `refund_amount`，支持逐单一次部分退款。缺少金额映射时，退款目标显示不可计算。 |
+| `usd_refunds` | `subscription_cash_full_refund_v1` | 仅供可信操作者确认该来源的每笔退款均为整笔退回时选用。按已退款账单的原扣款额计，报告标明此约定。已有独立退款金额映射时，使用上一项政策。 |
+
+上述两个美元指标要求单一币种，每张账单一行，最多一次成功扣款和一次退款。映射须确认账单唯一键、金额主单位、币种、来源日历和完整覆盖的区间。带偏移的时间戳、重复账单号和矛盾的事件状态均无法得到已验证金额。多次付款或多次退款的流水应使用另行定义的事件级粒度。
+
+**网页复现。** 上传[公开合成账单 CSV](../tests/fixtures/subscription_cash/invoices.csv)，复核列类型后导入。在管理页读取合成样例映射建议，确认 `invoices` 记录 ID、`major`、`USD`、`SOURCE_LOCAL_DATE` 和覆盖窗口。选用 2024 年 10 月时，覆盖须包含 10 月 1 日至 11 月 1 日（结束不含）。分别登记收款和退款指标，再在聊天页选择该 Dataset 版本，问“2024年10月收款和退款分别是多少美元？”。
+
+原始 CSV 没有独立退款金额。用默认退款政策，已核对的收款是 1,121.54 USD，退款金额证据不足。仅在这份合成样例的整笔退款演练中，退款额为 97.07 USD。两项均复用已有的 scoped MCP、只读 SQL、独立 Python 复算和 P3 Evidence／Verification。[来源与独立对照](../tests/fixtures/subscription_cash/README.md)
+
+## 同表美元与人民币收退款
+
+一份账单包含 USD 和 CNY 时，使用 `subscription_cash_by_currency_v1`。每一行必须有明确的原币 `currency`，金额按美元或人民币元记录。核对 `record_id` 后按付款日统计成功收款，按退款日统计实际 `refund_amount`。一笔账单可有一次部分或全额退款，两个事件可以跨月。四个指标各有独立的币种、单位和验证引用。缺少退款金额映射时可查询收款，退款标记为无法核验。币种缺失或出现 USD、CNY 之外的值时，当前版本要求先核对来源。
+
+| 事件 | USD 指标 | CNY 指标 |
+|---|---|---|
+| 收款 | `native_usd_collections` | `native_cny_collections` |
+| 退款 | `native_usd_refunds` | `native_cny_refunds` |
+
+上传[五行双币种合成账单](../tests/fixtures/subscription_cash/mixed_invoices.csv)后，在管理页读取样例映射建议，确认币种列、实际退款金额列和期间覆盖，再登记以上四项指标。自有账单须按实际表头审阅字段映射。在聊天页选择该账单版本，问“2024年10月收款和退款分别是多少？”，美元收款为 100.00、退款为 20.00，人民币收款为 500.00、退款为 50.00。追问“只看人民币”会沿用十月和原来的收退款项目。切换显示币种只筛选相应原币交易，当前没有跨币种折算口径。
+
 ## 六层验证与报告
 
 1. **安全**：SQLGlot PostgreSQL AST、每请求物理表范围、真实 SELECT grants、只读事务、超时/锁超时与 LIMIT。原函数/语句白名单未放宽。
@@ -88,4 +115,8 @@ uv run --locked datapilot semantics run artifacts/my-requests.json
 
 ## 边界
 
-这是本地单用户的 SaaS 首版：固定受审查配方、单个 Dataset 内指标、CNY/DATE、可信本地确认。没有生产认证、跨租户隔离、FX、复杂收入确认、可执行 MRR、因果识别、任意自然语言目标判定或自动修复业务口径。Hash 不能证明原件真实；ingest/owner 是可信基础设施，应用不可变不等于数据库 WORM。MCP 原始投影快照与主查询是独立快照，不同则拒绝，不宣称跨工具全局事务。后续代码语义变化须新 computation/rule 版本；完整历史引擎回放和长期代码制品保管仍属后续治理。
+发票和支付尝试分属两份导出时，可以按开票日、成功付款日分别核验，另查支付重试及同票多次成功。字段映射、网页操作和逐单示例见[发票与支付重试对账](billing-reconciliation.md)。
+
+原 SaaS 配方在单个 Dataset 内运行，账单收入使用 CNY 和开票日期。收退款配方使用来源的付款、退款时间与原币金额，支持同表 USD 和 CNY 分别统计。外汇换算、复杂收入确认、可执行 MRR、因果识别及多退款事件的分摊均超出这些配方的范围。
+
+Hash 不能证明原件真实；ingest/owner 是可信基础设施，应用不可变不等于数据库 WORM。MCP 原始投影快照与主查询是独立快照，不同则拒绝，不宣称跨工具全局事务。后续代码语义变化须新 computation/rule 版本；完整历史引擎回放和长期代码制品保管仍属后续治理。访问控制与生产部署另见[租户隔离](tenant-isolation.md)和[部署审阅](production-security.md)。

@@ -94,7 +94,9 @@ def build_worker_loop():
                     "final": ctx.tools.accepted.submission,
                     "rag_completion": ctx.tools.accepted.model_dump(mode="json"),
                 }
-            message = await ctx.gateway.invoke(messages, ctx.tools.schemas(), ctx.account)
+            message = await ctx.gateway.invoke(
+                messages, ctx.tools.schemas(), ctx.account, task_kind=ctx.envelope.task.worker
+            )
             old_ids = {c["id"] for m in messages for c in assistant_calls(m)}
             if any(c["id"] in old_ids for c in assistant_calls(message)):
                 raise AgentFailure(

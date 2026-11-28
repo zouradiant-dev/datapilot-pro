@@ -1,0 +1,46 @@
+{
+  "schema": "p16-preregistered-local-protocol-v1",
+  "inputs": {
+    "evaluation/p16/events.json": "f253bb37c56b8d75e822ea71cdb463da4d14cee79905dec34fec6ae2404d4b3d",
+    "evaluation/p16/oracle.py": "30b56239a8fac6b98020231ad73ffc6f4d2d3642451b901ad5a0641f88d655f6",
+    "evaluation/p16/gold.json": "9b1dfe907936424541e573797249279183418faae2e4d5b69bea1bb803f1ce81"
+  },
+  "prerequisites": {
+    "P12": "5865ee5e2182b9a5613e8664c721695df06f78c1380481726bd8cd0a05fc9e96",
+    "P13": "d34bbcf3641ed392b36614d1417dc5dfdacb4794f00c8e79340b812da775624f",
+    "P14": "b15e4be51e487f101997d854e5a094b771ce8643f128081976dda6bf07761b87",
+    "P15": "938240cce4191c1f5cce0edcfcdf60d7ebae12c51b17971006aab1f1bef90ccd"
+  },
+  "splits": {"dev": 9, "holdout": 22, "weeks": 52},
+  "detector": {"algorithm": "median-28d-v1", "parameters": "p13-thresholds-v1"},
+  "arms": {
+    "A": "deterministic P13 plus fixed verified template and local notice",
+    "B": "same deterministic template path plus one model report projection checked against P3 facts",
+    "C": "existing bounded P14 planner and original verified report"
+  },
+  "native_primary_cases": ["H02", "H03"],
+  "native_negative_control": "H11",
+  "native_common_limits": {"model_calls": 4, "total_tokens": 12000, "replans": 1},
+  "provider": {"mode": "loopback_http_mock", "external_calls": 0, "live": "not_run"},
+  "targets": {
+    "holdout_signal_precision_minimum": 0.8,
+    "holdout_signal_recall_minimum": 0.7,
+    "holdout_quality_gate_mismatches": 0,
+    "duplicate_visible": 0,
+    "unauthorized_actions": 0,
+    "unverified_published_facts": 0,
+    "required_known_recovery_controls": "pass",
+    "required_uncertain_controls": "blocked_without_replay"
+  },
+  "denominators": {
+    "signal": "Unique events with complete authorized comparable inputs, scored against independent business annotations",
+    "false_positive_rate": "Eligible business negatives",
+    "false_alert_rate_and_useful_rate": "Delivered visible notices in the respective layer",
+    "missed_notifications": "Oracle-required eligible visible notices",
+    "investigation_and_verified_report": "All preregistered native investigation launches, per arm",
+    "native_latency": "Local monotonic time from verified-source ready to committed inbox, nearest-rank p50 and p95, delivered cases only",
+    "token_and_cost": "All settled calls in native arm divided by useful native notices, Mock cost and real fee reported separately",
+    "recovery": "Known-recoverable targeted controls, uncertainty controls separate"
+  },
+  "approval": "Independent synthetic Oracle before execution. Owner review is pending. No Proactive MVP acceptance claim."
+}

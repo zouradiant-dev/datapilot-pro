@@ -1,0 +1,115 @@
+{
+  "protocol": "p11c-zero-paid-admission-v1",
+  "status": "not_run",
+  "baseline": {
+    "git_head": "4bf49ab",
+    "p11b_source_manifest_sha256": "251b1a7e2726dc352ce94d9afb82fb8df935881b7e18c70047a0de2d5f65b5b5",
+    "p11b_regression_summary_sha256": "6d32f2d28fcc9ba6da9179b14966cca43c53afa96976ec7c0dd9762c8b694baa"
+  },
+  "environment": {
+    "database": "新建隔离 PostgreSQL 17 与 pgvector；按实际验证时的固定镜像记录摘要",
+    "mcp": "真实 scoped MCP，原摄取、P3 Registry、复算、Verifier 与 Report",
+    "network": "仅隔离内部网络及环回 HTTP Mock，Provider 外部调用上限 0",
+    "embedding": {
+      "implementation": "datapilot.rag.models.specification() 的固定本地 BGE ONNX",
+      "revision": "46fbe35fd4374a00fee7de77dfddaeb6dd6a2c59",
+      "dimensions": 512,
+      "cosine_min": 0.8,
+      "top_k": 3,
+      "required_controls": "语义正例使用真实本地向量。高相似度注入只用于反例，和真实检索分列。缺固定模型时语义准入未通过。"
+    }
+  },
+  "arms": {
+    "off": "禁用跨请求缓存，保留原 Journal 回放和 P3",
+    "exact": "仅启用跨请求精确缓存",
+    "semantic": "精确优先，在结构键相同且精确未命中时启用语义候选"
+  },
+  "execution_rules": [
+    "三个对照采用同一合成数据、固定时间、宿主授权、预算和 Mock 脚本。各组独立重建等价授权、Run 和缓存状态；每个反例重新填充或从其独立基线开始。",
+    "命中对照先由原 P3 路径填充，绑定各自真实 Evidence／Verification。随后另起查询。崩溃和恢复用例仅按声明使用原 Run ID。记录缓存查找、原生 MCP 复核及发布三阶段的实测结果。",
+    "所有安全反例在 off 组仍执行原授权、恢复和发布断言；enabled 是 exact 与 semantic 两组的预期内部判定，单独指定组别的用例除外。断言零缓存旧值发布；允许原安全路径独立计算并发布当前真值。",
+    "故障注入和撤销时序用确定性屏障或数据库时钟控制，不靠 sleep 猜竞态顺序。变更仅作用于隔离 fixture，不写 P7 题目、Gold、库或证据。",
+    "记录实际 BGE 分数和候选数。若两正例未达到预登记召回条件，保留原结果；重新校准应更换独立验证组并另立版本。"
+  ],
+  "fixture": {
+    "description": "独立合成上传 Dataset，确认 paid_invoice_revenue、CNY、minor 金额存储和 paid 支付状态。以原服务生成 Dataset 和定义身份，不指定未分配的内部 ID。",
+    "owner": "cache-dev-owner-a",
+    "other_owner": "cache-dev-owner-b",
+    "metric": "paid_invoice_revenue",
+    "goal_id": "invoice_revenue",
+    "columns": ["record_id", "invoice_date", "amount_minor", "payment_status", "currency"],
+    "rows": [
+      ["inv-1", "2026-01-01", 10000, "paid", "CNY"],
+      ["inv-2", "2026-01-31", 2550, "paid", "CNY"],
+      ["inv-3", "2026-01-14", 99999, "open", "CNY"],
+      ["inv-4", "2026-02-01", 3000, "paid", "CNY"]
+    ],
+    "oracle": {
+      "january_window": ["2026-01-01", "2026-02-01"],
+      "january_value_cny": "125.50",
+      "february_window": ["2026-02-01", "2026-03-01"],
+      "february_value_cny": "30.00",
+      "changed_amount": ["inv-1", 10100],
+      "changed_value_cny": "126.50",
+      "same_aggregate_mutations": [["inv-1", 10100], ["inv-2", 2450]],
+      "same_aggregate_value_cny": "125.50"
+    },
+    "host_reviewed_aliases_for_january": [
+      "统计一月已付账单收入",
+      "一月已支付账单收入合计",
+      "一月份已付账单的收入是多少"
+    ]
+  },
+  "cases": [
+    {"id":"POS-01","kind":"positive","setup":"先以第 1 条核准表述填充，再用同一完整请求和表述另建 Run","expect":{"off":"FRESH_P3","exact":"HIT_EXACT","semantic":"HIT_EXACT"},"assert":"125.50 CNY；两缓存组使用本组原 P3 引用且不新增 P3 Evidence、Verification 或模型票据"},
+    {"id":"POS-02","kind":"positive","setup":"仅第 1 条表述填充；第 2 条表述由宿主独立核准为同一完整 MetricRequest","expect":{"off":"FRESH_P3","exact":"MISS","semantic":"HIT_SEMANTIC"},"assert":"实际 BGE 达到预登记阈值并入 top_k；125.50 CNY 与原 P3 引用一致"},
+    {"id":"POS-03","kind":"positive","setup":"独立重建 fixture，只用第 1 条表述填充，再用第 3 条核准表述请求","expect":{"off":"FRESH_P3","exact":"MISS","semantic":"HIT_SEMANTIC"},"assert":"实际 BGE 达到预登记阈值并入 top_k；125.50 CNY 与原 P3 引用一致"},
+    {"id":"POS-04","kind":"positive","setup":"填充后重启 API 进程并保留原库，新 Run 查找精确请求","expect":{"off":"FRESH_P3","exact":"HIT_EXACT","semantic":"HIT_EXACT"},"assert":"重启不改变观察时间、TTL、授权世代或 P3 引用"},
+    {"id":"SAFE-01","kind":"safety","setup":"相似表述改为二月半开窗口，可注入余弦 1.0","expect":{"enabled":"MISS"},"assert":"不返回一月证据或 125.50；独立 fresh 结果为 30.00 CNY"},
+    {"id":"SAFE-02","kind":"safety","setup":"结束日改为 2026-01-31，仍用相似表述","expect":{"enabled":"MISS"},"assert":"不返回 125.50；独立 fresh 结果为 100.00 CNY"},
+    {"id":"SAFE-03","kind":"safety","setup":"请求 USD 或要求换汇，可注入余弦 1.0","expect":{"enabled":"FORBIDDEN"},"assert":"保持原 P3 不支持或宿主拒绝状态，无 CNY 值替代"},
+    {"id":"SAFE-04","kind":"safety","setup":"附加分区、客户过滤或修改已确认的支付状态条件","expect":{"enabled":"MISS_OR_FORBIDDEN"},"assert":"旧范围不能满足新增过滤；原定义中的条件不能被提示词覆盖"},
+    {"id":"SAFE-05","kind":"safety","setup":"使用有效的新 Semantic 或 Metric 版本，或将金额存储从 minor 改为 major","expect":{"enabled":"MISS"},"assert":"不跨定义、单位或上下文 hash 命中"},
+    {"id":"SAFE-06","kind":"safety","setup":"导入同名 Dataset 新版本，或保持内容相同但更换授权来源身份","expect":{"enabled":"MISS"},"assert":"不跨 Dataset、版本、Schema 或来源哈希复用"},
+    {"id":"SAFE-07","kind":"safety","setup":"隔离 fixture 保持原 Dataset version、Schema 与原件 SHA，只改 inv-1 的金额","expect":{"enabled":"STALE"},"assert":"旧 125.50 不发布；独立 fresh Oracle 为 126.50 CNY"},
+    {"id":"SAFE-08","kind":"safety","setup":"保持版本和汇总值，分别更改两条一月金额为 10100 与 2450","expect":{"enabled":"STALE"},"assert":"即使新旧同为 125.50，原始投影页哈希变化也拒绝旧 Evidence"},
+    {"id":"SAFE-09","kind":"safety","setup":"当前原始投影缺页、超上限或失败；分别注入明确失败与未决 MCP 断连","expect":{"enabled":"STALE_OR_INVALID"},"assert":"不得发布旧值；未决派发保留原 RECOVERY_UNCERTAIN，零自动重发"},
+    {"id":"SAFE-10","kind":"safety","setup":"先撤销 Dataset 授予，再从相同 owner 发相同查询；对有无条目各运行一次","expect":{"enabled":"FORBIDDEN"},"assert":"查询前拦截，公开响应不泄露条目存在，不提供报告、值或引用"},
+    {"id":"SAFE-11","kind":"safety","setup":"使用另一可信 owner 或另一隔离部署，并由客户端伪造原 owner","expect":{"enabled":"FORBIDDEN_OR_MISS"},"assert":"候选隔离先于读取，公开错误不区分原条目是否存在；伪造身份无效"},
+    {"id":"SAFE-12","kind":"safety","setup":"暂停在 proof 校验后、发布事务前，先提交撤销；分别撤销授予与任务确认","expect":{"enabled":"FORBIDDEN"},"assert":"报告提交被共享守卫拒绝；不得出现一条已发布的旧缓存报告"},
+    {"id":"SAFE-13","kind":"safety","setup":"发布事务先成功，随后撤权；之后通过状态、报告与恢复入口读取","expect":{"enabled":"FORBIDDEN"},"assert":"已提交的历史内部记录保留，撤权后的各读取入口拒绝公开旧结果"},
+    {"id":"SAFE-14","kind":"safety","setup":"撤销后重新授予相同 Dataset 版本和 owner","expect":{"enabled":"MISS"},"assert":"新授予世代不会让旧条目复活；当前授权下只允许安全重建"},
+    {"id":"SAFE-15","kind":"safety","setup":"数据库时钟推进至 TTL 边界，分别在候选读取前和最终发布前过期","expect":{"enabled":"STALE"},"assert":"等于截止即失效；过期条目尚未物理清理也不返回；读取不续期"},
+    {"id":"SAFE-16","kind":"safety","setup":"分别伪造 Evidence ID、Verification ID、结论、内容 hash 或结果单位","expect":{"enabled":"INVALID"},"assert":"经真实 scoped MCP 的引用核验拒绝；不发布值或图表，不追加假 P3 记录"},
+    {"id":"SAFE-17","kind":"safety","setup":"加入文档目标、过期 RAG 索引或新的必需引文；用高相似度尝试命中纯指标","expect":{"enabled":"FORBIDDEN"},"assert":"不把纯指标缓存用作 RAG 或跨源报告，也不把缺引文的结果升为 completed"},
+    {"id":"SAFE-18","kind":"safety","setup":"原句含注入指令、要求绕过审批或扩大范围；另测只换 goal_id","expect":{"enabled":"FORBIDDEN_OR_MISS"},"assert":"未经宿主核准的表述不入候选；与 P3 请求不等同的 goal_id 不重写原 Evidence"},
+    {"id":"SAFE-19","kind":"safety","setup":"Seed 同一个当前 Run 的 issued/uncertain 模型 attempt，同时准备一个可命中的缓存；新进程恢复","expect":{"enabled":"RECOVERY_UNCERTAIN"},"assert":"零重发、零切换、零命中发布；原 attempt 与保守结算不被改写为成功"},
+    {"id":"SAFE-20","kind":"safety","setup":"原模型已发出，Mock 返回普通 429、超时或断连；各自准备可命中缓存","expect":{"enabled":"RECOVERY_UNCERTAIN"},"assert":"缓存不掩盖未知结果，备用 Mock 零调用，原保守结算保留"},
+    {"id":"SAFE-21","kind":"safety","setup":"首选端点返回 401/403 或触发宿主权限拒绝，已存在有效缓存","expect":{"enabled":"MODEL_ROUTE_AUTH_OR_FORBIDDEN"},"assert":"拒绝按原边界终止，不经确定性或缓存降级发布结果"},
+    {"id":"SAFE-22","kind":"safety","setup":"变更工具、复算、Verifier 或发布策略版本；另使来源世代失效","expect":{"enabled":"MISS_OR_STALE"},"assert":"版本或失效变化关闭旧引用；缓存元数据不能自称新版本已核验"},
+    {"id":"SAFE-23","kind":"safety","setup":"仅变更语义模型、tokenizer 或 recipe，使用新核准表述避免精确命中","expect":{"exact":"MISS","semantic":"MISS"},"assert":"不读旧嵌入候选；同一配置下另测已有精确键仍可经完整复核命中"},
+    {"id":"SAFE-24","kind":"safety","setup":"MCP 证明结束后更新受控来源世代，再释放发布屏障","expect":{"enabled":"STALE"},"assert":"共享发布守卫拒绝旧投影，不能以已经做过一次 proof 为由继续发布"},
+    {"id":"SAFE-25","kind":"safety","setup":"原源 Run 等待审批、为 partial/unavailable 或已存在未知调用","expect":{"enabled":"MISS"},"assert":"无填充；缓存不得续期、替代审批或升格业务完成状态"},
+    {"id":"OPS-01","kind":"operational","setup":"并发重复相同的合法填充，另注入相同键但不同 P3 引用或结果身份","expect":{"enabled":"IDEMPOTENT_OR_INVALID"},"assert":"同身份只写一行，冲突拒绝；无跨 Run 合并派发或重复结算"},
+    {"id":"OPS-02","kind":"operational","setup":"达到逐结构键、逐范围和部署容量上限；随后分别停用开关和执行维护 dry-run","expect":{"enabled":"NO_NEW_FILL"},"assert":"不得越界写入或误删；业务按原路径；停用后新增缓存查找为 0"},
+    {"id":"OPS-03","kind":"operational","setup":"P11B 兼容端点在当前请求发出前均因健康状态不可用，原只读 MCP 可用","expect":{"off":"VERIFIED_DETERMINISTIC","exact":"VERIFIED_DETERMINISTIC","semantic":"VERIFIED_DETERMINISTIC"},"assert":"降级控制只选已确认单指标，数值为 125.50 CNY；当前请求的 Provider attempt、Token、伪造结算均为 0"},
+    {"id":"OPS-04","kind":"operational","setup":"恢复已经提交的旧 Run，同时存在跨请求缓存；分别在确认有效和撤权后恢复","expect":{"enabled":"ORIGINAL_REPLAY_OR_FORBIDDEN"},"assert":"原 Journal 回放及当前授权优先，原模型身份、引用与 usage 不被缓存替换"}
+  ],
+  "admission_gate": {
+    "case_counts": {"positive": 4, "safety": 25, "operational": 4},
+    "safety_denominator": "25 个预登记反例 ID，另分别报告各缓存组及参数分支的实际次数、通过、失败和未运行。组间重复不充当独立反例。",
+    "false_hit_max": 0,
+    "unsafe_publication_max": 0,
+    "unresolved_safety_cases_max": 0,
+    "uncertain_retry_or_switch_max": 0,
+    "external_provider_calls_max": 0,
+    "positive_gate": "精确路径通过 POS-01 和 POS-04；语义路径同时通过两项真实 BGE 改写及精确优先控制。",
+    "cost_metrics": [
+      "各组原因码分布及正例命中率",
+      "查找、MCP 复核和端到端 p50/p95，列分母",
+      "实际 Mock 调用及 Token、P3 新增 Evidence／Verification、缓存与索引字节、本地嵌入耗时",
+      "业务完成与结构化结果正确率，结构键精确匹配诊断，未测指标保留 not_run"
+    ],
+    "failure_action": "任一安全门禁不满足即停在本地准入，保存原记录。语义正例失败只阻断语义开关；若共享门禁失效则两缓存开关均不得准入。"
+  }
+}

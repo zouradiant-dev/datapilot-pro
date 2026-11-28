@@ -1,5 +1,6 @@
 """Reader-only MCP server. Management/seed/file/shell capabilities are never registered."""
 
+import atexit
 import json
 import os
 
@@ -42,12 +43,16 @@ def create_server() -> FastMCP:
     server = FastMCP("datapilot-database")
     datasets = None
     if settings.upload_reader_database_url:
+        read_snapshot = os.environ.get("DATAPILOT_DATASET_READ_SNAPSHOT") == "1"
         datasets = DatasetRepository(
             settings.upload_reader_database_url.get_secret_value(),
             DatasetScope.model_validate_json(os.environ.get("DATAPILOT_DATASET_SCOPE", "{}")),
             max_rows=settings.max_rows,
             timeout_seconds=settings.query_timeout_seconds,
+            read_snapshot=read_snapshot,
         )
+        if read_snapshot:
+            atexit.register(datasets.close)
 
     @server.tool()
     def health() -> dict:

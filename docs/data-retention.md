@@ -27,6 +27,15 @@ flowchart TD
 
 宿主 Run 默认 TTL 24 小时，可配置 60 秒至 7 天；执行元数据与 Web 绑定均须过期才可清理。会话有效期 8 小时，上传预览采用宿主 TTL。过期首先拒绝读取；这不等于已经物理删除。原件、孤立上传、过期会话、Dataset/P3/RAG 和本地 OTel 导出目前独立保留，没有自动级联清理；这是 P10B 的运维边界。
 
+### 过期上传预览
+
+本地可信宿主可预览每批最多 32 条已过期、未确认的上传对象。审阅计划摘要后，按相同计划应用。执行锁定原上传记录，复核属主、过期时间、原件路径和 SHA256，然后移除原件并以最小清理回执替换预览元数据。相同计划支持安全重放。已确认、已采用、仍可访问或未登记的对象，以及归档副本，继续走各自的保留策略。
+
+```powershell
+uv run --locked datapilot-web upload-preview-retention --write-plan $planFile
+uv run --locked datapilot-web upload-preview-retention --apply-plan $planFile --reviewed --confirm-hash $planHash
+```
+
 | 身份 | 相关权限 | 禁止 |
 |---|---|---|
 | datapilot_web | Web session/upload/grant/outbox 的 SELECT/INSERT/UPDATE | 业务表、Checkpoint、执行记录 DELETE、DDL |

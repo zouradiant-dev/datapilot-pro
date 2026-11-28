@@ -328,12 +328,14 @@ async def dataset_session(settings: Settings, scope: DatasetScope):
 
 
 @asynccontextmanager
-async def metric_session(settings: Settings, scope: DatasetScope):
+async def metric_session(settings: Settings, scope: DatasetScope, *, read_snapshot=False):
     scope = DatasetScope.model_validate_json(scope.model_dump_json())
     if any(b.version is None for b in scope.bindings):
         raise ValueError("Metric sessions require explicit dataset versions")
     env = server_environment(settings)
     env["DATAPILOT_DATASET_SCOPE"] = scope.model_dump_json()
+    if read_snapshot:
+        env["DATAPILOT_DATASET_READ_SNAPSHOT"] = "1"
     if settings.upload_reader_database_url:
         env["DATAPILOT_UPLOAD_READER_DATABASE_URL"] = (
             settings.upload_reader_database_url.get_secret_value()

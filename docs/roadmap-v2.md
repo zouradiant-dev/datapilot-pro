@@ -8,11 +8,15 @@
 
 ## 1. 当前起点与优先级
 
-**本地产品基线 P6C**。在 P6B 的 P3 持久 Evidence、六层 Verification 与 P4 DAG/Artifact 桥接之上，增加可信单用户 FastAPI、HTTP-only Streamlit、原 P5B Durable、宿主会话与受控保留。P7 在这条产品链基础上完成独立合成业务评测及交付，后续 P10/P11 仍属于规划。下方停止点按各阶段理解。[P6B](cross-source-report.md) · [P6C 交付](product-demo.md) · [API](api-v1.md) · [保留策略](data-retention.md)
+月度收入修订核对试点使用迁移 `0021`，通过快照发布记录和 v1 程序性记忆模板复用原审批、P3 与恢复链。真实数据库验收用例单列。[试点说明](revenue-revision.md)
+
+会话记忆增量已接入 Web 候选入口，部署使用迁移 `0020`。窗口裁剪和追问补全通过非集成回归。档案持久化、修订冲突和真实 MCP 追问有独立集成用例。[会话记忆](conversation-memory.md)
+
+**本地产品基线 P6C**。在 P6B 的 P3 持久 Evidence、六层 Verification 与 P4 DAG/Artifact 桥接之上，增加可信单用户 FastAPI、HTTP-only Streamlit、原 P5B Durable、宿主会话与受控保留。P7 在这条产品链上完成独立合成业务评测和本地交付。P11A 路由、P11B 安全切换、P11C 结构精确缓存和 P11D 容量治理与内部 SLO 均已完成本地验收。[P6B](cross-source-report.md) · [P6C 交付](product-demo.md) · [API](api-v1.md) · [保留策略](data-retention.md) · [P11A](llm-gateway-routing.md) · [P11B](llm-gateway-failover.md) · [P11 交付审阅](p11-delivery-review.md)
 
 验收分层：P6A 最初两次真实 DeepSeek smoke 失败历史不变；定向补强后获授权的一次检索 smoke 成功，见 [历史与 Post-push 核验](rag-completion-repair.md)。P6B 的真实 PG/本地神经 Embedding/MCP/恢复测试使用明确的脚本模型决策，未新增付费模型实验。检索 smoke 与五个合成业务案例均不等于真实模型稳定成功率或完整经营分析基准。
 
-起点为 Day 1：固定合成 SaaS 数据、PG17/pgvector、权限/Alembic、真实 MCP、Supervisor+SQL、有限编译修复、CLI。P0 审计基线为 `3a47d27a5920721b3d776d62de6b240c0a313213`，详见 [审计证据](planning-audit-v2.md)。P1–P5B 与 P6A 保留；P6B 接通可信报告桥接，P6C 接通本地产品入口。模型质量与 ≥50 任务基准仍留待 P7，不能用 pytest 用例数替代；Gate D 的独立评测部分尚未完成。
+Day 1 的起点包括固定合成 SaaS 数据、PG17/pgvector、权限/Alembic、真实 MCP、Supervisor+SQL、有限编译修复和 CLI。P0 审计基线为 `3a47d27a5920721b3d776d62de6b240c0a313213`。P1–P5B 与 P6A 保留，P6B 接通可信报告桥接，P6C 接通本地产品入口。Gate D 的独立业务评测按 P7 正式任务单列，工程用例另计。[审计证据](planning-audit-v2.md) · [P7 正式验收](research/p7-formal60-48k-acceptance.md)
 
 v2.2 的 **P4.1** 补工具生命周期、宿主完成判定、L0 工件/模型视图分离及故障反例，见 [交付与实际验证](p4-hardening.md)、[ADR-007](adr/0007-p4-hardening.md)。P5A（Context/Memory）与 P5B（PG 持久恢复）均已落实；v2.3 的 P6A 是当时的停止边界。P6B、P6C 分别获得用户单独授权，仍不能从路线图自动授权 P7/P11。
 
@@ -112,10 +116,21 @@ P5A 后单独授权的 DeepSeek Flash 兼容增量仅调整共享模型构造 pr
 | P5B | 官方 PG Checkpoint、持久预算/Artifact、恢复与故障验证已交付 | 历史停止点；P6B 复用原 Journal/Saver，不重写恢复 |
 | P6A | 授权 TXT/Markdown、固定 BGE CPU、真实 pgvector/MCP 与引用验证已实现；定向补强完成控制和恢复 | 历史停止点；检索成功与最终业务验证分开 |
 | P6B | 可信 ReportScope、P3/P4 桥接、验证引用/claim/Markdown/图表、受限结果与恢复 | 已交付；真 PG 与脚本模型决策见 cross-source-report；无新增真实模型授权 |
-| P6C | 版本化 API、HTTP-only UI、默认 Durable、隐私边界、独立维护、本地 OTel | 当前停止边界；命令、浏览器/恢复/隔离清理与回归见 product-demo；远程 Langfuse 未接 |
+| P6C | 版本化 API、HTTP-only UI、默认 Durable、隐私边界、独立维护、本地 OTel | 本地产品基线。命令、浏览器、恢复、隔离清理与回归见 product-demo。远程 Langfuse 未接 |
 | P7 | 独立 E2E 验收通过，本地交付收尾，独立消融已暂停 | 保留集独立，Claude Code 产品对照已移出交付范围 |
 | P8 | 可选官方 Runtime 不足与 Fork A/B | 有最小复现和公开方案不足的证据 |
 | P9 | 可选干洗店领域包/真实试点 | Gate D、数据授权/导出能力明确；不依赖 Fork |
+| P10A | 合成租户认证、独立 PostgreSQL 单元、应用表 RLS、原 Web/MCP/Durable 隔离 | 本地 8 项门槛通过。现有数据归属及迁移独立审批。[租户隔离验收](tenant-isolation.md) |
+| P10B | 可信 TLS、加密逻辑备份、真实 PG/MCP 恢复、物理 PITR 与受审阅保留 | 本地原生 3 项及独立 PITR 通过。生产 KMS、异地归档和正式切换独立验收。[部署审计](production-security.md) · [恢复证据](backup-retention.md#本地验收结果) |
+| P11C | 可信本地单用户的单项 CNY `paid_invoice_revenue`，覆盖受限降级、按问法精确缓存及经宿主审阅的结构精确缓存 | 本地零付费收尾。封存矩阵跨源码快照累计通过 99 组。结构精确缓存默认关闭，向量语义候选未通过准入 |
+| P11D | 可信本地单用户及测试账号的等级策略、同一 PG 容量域的准入与公平排队、分等级 SLI 和内部 SLO | 本地验收完成。持续争抢、并发恢复和原生非零错误预算补验已封存。真实 DeepSeek、备用供应商验证和生产容量实测均为 `not_run`。生产合同型 SLA、计费、生产多租户容量保障、公网安全和分布式配额为 `not_implemented`。[收尾封存](p11-delivery-review.md#p11d-本地收尾封存) |
+| P12 | 本地单用户监测策略、定时与合成事件、PG 去重、租约和 fencing | 本地 Gate 通过并封存。PG17 双 Python 各 9 项通过，监测元数据与业务执行分离。[P12 交付](proactive-control-plane.md#本地-gate-结果) |
+| P13 | 固定可信源与水位，复用 P3 验证的已付账单收入和期初订阅流失率，确定性探测候选 | 本地 Gate 通过并封存。真实 PG17／MCP 双版本通过，四个合成比较无误报或漏报。生产准确率未测。[P13 交付](proactive-signal-detection.md#本地-gate-结果) |
+| P14 | 由已核验信号启动原 Durable 调查，固定宿主任务菜单、证据范围、预算和 Run 身份 | 本地 Gate 通过并封存。真实 PG17／MCP 双版本各通过 11 项，模型选单和固定模板各完成 1/1，真实供应商为 `not_run`。[P14 交付](proactive-investigation.md#本地-gate-结果) |
+| P15 | 可信本机站内 Outbox、Inbox、通知偏好、显式审批回执 | 本地 Gate 通过并封存。双版本验证进程退出后对账、并发去重、撤权及容量门控。租户投递保持关闭。[P15 交付](proactive-delivery.md#本地-gate-结果) |
+| P16 | 52 周独立合成回放、三组调查对照、PG 与故障复验 | 负责人已采用冻结 Gold，并验收可信本机单用户 MVP。默认演示使用 A 规则与固定模板，由宿主串接检测、调查和站内通知。保留流精确率与召回率各 11/12，双版本 A/B/C 同为 2/2，真实供应商未运行。[负责人验收回执](research/p16-local-mvp-owner-acceptance.json) · [封存评测](proactive-evaluation.md#收尾状态) |
+
+P11C 的 99 组由原快照的 69 个通过组合、修复后单独复验的 `SAFE-18/off` 和续跑通过的 29 个原未运行组合构成。原 69 组和历史失败证据均保留，未在同一源码快照上重跑整套矩阵。使用隔离 PostgreSQL 17、真实 MCP 和本地 HTTP Mock，外部供应商调用为 0。v1 固定 BGE 在预登记阈值 `0.80` 下通过 1/2 个改写正例，向量语义分支保持未接入。[结构缓存 ADR](adr/0023-reviewed-structural-cache.md) · [P11C 验收](semantic-cache.md)
 
 ## 5. 评测设计与完成判定
 
@@ -127,7 +142,7 @@ SaaS ≥50 个独立业务任务，开发集/保留集分离，固定 seed/数�
 
 ## 6. 当前阻塞与下一步准备
 
-P1–P6B 保留，P3 指标入口独立；ask 保留快速 SQL/内存执行，durable 沿用官方 Saver。P6C Web 分析默认调用同一 Durable，恢复重查 P3/RAG 引用与原 verdict；普通 ask 未配置 ReportScope 仍不把任意查询升级为业务 verified。停止在 P6C。远程 Langfuse、永久 Memory、P11 引擎未实现；生产认证/RLS/KMS/自动清理属于 P10；真实模型复杂分析质量、独立保留集与产品对照尚待后续授权。
+P1–P6B 保留，P3 指标入口独立。ask 保留快速 SQL/内存执行，durable 沿用官方 Saver。P6C Web 分析默认调用同一 Durable，恢复重查 P3/RAG 引用与原 verdict。普通 ask 缺少 ReportScope 时仍保留原业务验证边界。远程 Langfuse 和永久 Memory 未实现。P10A 已验证本地合成租户身份和 RLS，P10B 已完成本地数据保护与恢复演练。生产身份、KMS、异地归档与正式切换仍待部署准入，合同型 SLA 还需生产运行证据和合同审阅。后续阶段和新 Live 均需独立授权。[P10A](tenant-isolation.md) · [P10B](production-security.md) · [P11D ADR](adr/0024-local-service-policy.md#验收状态)
 
 ### 已完成的 D9–D13 / 后续边界
 

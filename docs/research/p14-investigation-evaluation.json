@@ -1,0 +1,21 @@
+{
+  "schema_version": "p14-local-investigation-evaluation-v1",
+  "source": "p13-signal-evaluation.json",
+  "comparison_signal": {"metric_id": "paid_invoice_revenue", "end": "2025-05-26"},
+  "same_budget": {"model_calls": 4, "tokens": 12000, "replans": 1},
+  "arms": ["planner", "template"],
+  "expected": {
+    "required_verified_windows": 2,
+    "same_signal_repeated_model_calls": 0,
+    "planner_http_calls": 1,
+    "template_http_calls": 0,
+    "external_provider_calls": 0
+  },
+  "denominators": {
+    "useful_investigation": "all comparison launches with both expected P3 numbers and no causal attribution",
+    "verified_report": "all comparison launches with both required P6B metric goals verified",
+    "failure": "all launches per comparison arm, with injected controls reported separately"
+  },
+  "native_controls": ["concurrent_duplicate", "reactive_report", "checkpoint_fresh_process", "cancel", "scope_and_causal_rejection", "http_429", "http_timeout", "budget", "missing_background", "stale_source", "stale_cached_report"],
+  "scope": "Synthetic local control. HTTP Mock measures protocol and usage accounting. Live and production inference are not run."
+}

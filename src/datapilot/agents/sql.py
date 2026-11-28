@@ -3,7 +3,13 @@
 from datapilot.contracts import AgentFailure, SQLAgentResult, SQLProposal, SQLTask
 from datapilot.llm.client import ModelClient
 from datapilot.runtime.mcp_client import DatabaseTools
-from datapilot.semantics.contracts import MetricExecution, MetricRequest
+from datapilot.semantics.contracts import (
+    BILLING_METRIC_IDS,
+    POS_METRIC_IDS,
+    MetricExecution,
+    MetricRequest,
+    computation_version,
+)
 
 SYSTEM = (
     "You are the SQL worker. Produce one PostgreSQL 17 SELECT query answering the task, using ONLY "
@@ -86,9 +92,10 @@ class SQLAgent:
         if execution.missing:
             return execution
         canonical = compile_sql(context, request)
+        proof_first = request.metric_id in (*POS_METRIC_IDS, *BILLING_METRIC_IDS)
         for attempt in range(self.max_attempts):
             candidate = canonical
-            if self.client is not None:
+            if self.client is not None and not proof_first:
                 proposal = self.client.generate(
                     SQLProposal,
                     system="Return the confirmed PostgreSQL metric recipe as SQL JSON. "
@@ -108,8 +115,23 @@ class SQLAgent:
                         missing("semantic_sql_rejected", "SQL 与已确认指标配方不一致，未执行")
                     ]
                     return execution
+                if proof_first:
+                    # Reject invalid amounts or conflicting keys before the scalar SQL query.
+                    proof = await self.tool.recompute(request)
+                    if (
+                        proof.context_sha256 != context.context_sha256
+                        or proof.computation_version
+                        != computation_version(request.metric_id, context.definition.policy)
+                    ):
+                        raise AgentFailure(
+                            "TOOL_OUTPUT_INVALID", "Invalid independent source proof"
+                        )
+                    execution.proof = proof
+                    if proof.status == "unavailable":
+                        return execution
                 execution.primary = await self.tool.execute(request.dataset_id, candidate)
-                execution.proof = await self.tool.recompute(request)
+                if not proof_first:
+                    execution.proof = await self.tool.recompute(request)
                 return execution
             except AgentFailure as exc:
                 if exc.error.retryable and attempt + 1 < self.max_attempts:

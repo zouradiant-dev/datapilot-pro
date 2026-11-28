@@ -1,0 +1,223 @@
+{
+  "dev": [
+    {
+      "eligible": true,
+      "id": "D01",
+      "incident": false,
+      "notification": false,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "D02",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "D03",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "D04",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": false,
+      "id": "D05",
+      "incident": null,
+      "notification": false,
+      "required_quality": "insufficient"
+    },
+    {
+      "eligible": false,
+      "id": "D06",
+      "incident": null,
+      "notification": false,
+      "required_quality": "insufficient"
+    },
+    {
+      "eligible": true,
+      "id": "D07",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": false,
+      "id": "D08",
+      "incident": null,
+      "notification": false,
+      "required_quality": "duplicate"
+    },
+    {
+      "eligible": true,
+      "id": "D09",
+      "incident": true,
+      "notification": false,
+      "required_quality": null
+    }
+  ],
+  "holdout": [
+    {
+      "eligible": true,
+      "id": "H01",
+      "incident": false,
+      "notification": false,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H02",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H03",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H04",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H05",
+      "incident": false,
+      "notification": false,
+      "required_quality": null
+    },
+    {
+      "eligible": false,
+      "id": "H06",
+      "incident": null,
+      "notification": false,
+      "required_quality": "insufficient"
+    },
+    {
+      "eligible": false,
+      "id": "H07",
+      "incident": null,
+      "notification": false,
+      "required_quality": "insufficient"
+    },
+    {
+      "eligible": true,
+      "id": "H08",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": false,
+      "id": "H09",
+      "incident": null,
+      "notification": false,
+      "required_quality": "unavailable"
+    },
+    {
+      "eligible": false,
+      "id": "H10",
+      "incident": null,
+      "notification": false,
+      "required_quality": "unavailable"
+    },
+    {
+      "eligible": true,
+      "id": "H11",
+      "incident": true,
+      "notification": false,
+      "required_quality": null
+    },
+    {
+      "eligible": false,
+      "id": "H12",
+      "incident": null,
+      "notification": false,
+      "required_quality": "duplicate"
+    },
+    {
+      "eligible": true,
+      "id": "H13",
+      "incident": true,
+      "notification": false,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H14",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H15",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H16",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H17",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H18",
+      "incident": true,
+      "notification": true,
+      "required_quality": null
+    },
+    {
+      "eligible": true,
+      "id": "H19",
+      "incident": true,
+      "notification": false,
+      "required_quality": null
+    },
+    {
+      "eligible": false,
+      "id": "H20",
+      "incident": null,
+      "notification": false,
+      "required_quality": "insufficient"
+    },
+    {
+      "eligible": false,
+      "id": "H21",
+      "incident": null,
+      "notification": false,
+      "required_quality": "unavailable"
+    },
+    {
+      "eligible": true,
+      "id": "H22",
+      "incident": false,
+      "notification": false,
+      "required_quality": null
+    }
+  ]
+}

@@ -20,8 +20,10 @@ from datapilot.ingestion.contracts import (
 )
 from datapilot.orchestration.contracts import Usage
 from datapilot.rag.contracts import ChunkCitation
+from datapilot.reporting.billing import BillingNetFact, BillingPair, BillingRefundDetail
 from datapilot.reporting.contracts import BusinessCompletion
 from datapilot.semantics.contracts import (
+    BILLING_METRIC_IDS,
     MetricDraft,
     MetricRequest,
     MetricValue,
@@ -167,10 +169,50 @@ class CreateTask(DTO):
     documents: DocumentQuery | None = None
     require_review: bool = True
     causal_requested: bool = False
+    billing_pair: BillingPair | None = None
+    billing_refund_detail: BillingRefundDetail | None = None
+
+    @model_serializer(mode="wrap")
+    def legacy_projection(self, handler):
+        value = handler(self)
+        if self.billing_pair is None:
+            value.pop("billing_pair", None)
+        if self.billing_refund_detail is None:
+            value.pop("billing_refund_detail", None)
+        return value
 
     @model_validator(mode="after")
     def actual_goals(self):
         goals = [m.goal_id for m in self.metrics]
+        ids = {m.metric_id for m in self.metrics}
+        if self.billing_refund_detail:
+            self.billing_refund_detail.require_net_sources(self.billing_pair, self.metrics)
+            if "净收款" not in self.question:
+                raise ValueError("Refund detail requires a reviewed net collections question")
+        if self.billing_pair or ids.intersection(BILLING_METRIC_IDS):
+            if (
+                not self.billing_pair
+                or not ids
+                or not ids.issubset(BILLING_METRIC_IDS)
+                or len(ids) != len(goals)
+                or self.documents
+                or not self.require_review
+                or self.causal_requested
+            ):
+                raise ValueError(
+                    "Billing tasks require approved, distinct measures on a reviewed pair"
+                )
+            for metric in self.metrics:
+                pin, _ = self.billing_pair.metric_source(metric.metric_id)
+                if (
+                    pin is None
+                    or metric.intent != "measure"
+                    or any(
+                        getattr(metric, field) != getattr(pin, field)
+                        for field in ("dataset_id", "dataset_version", "semantic_version")
+                    )
+                ):
+                    raise ValueError("Billing metric differs from the reviewed source and role")
         if not goals and self.documents is None:
             raise ValueError("A task requires confirmed metrics or an authorized document goal")
         if not goals and not self.require_review:
@@ -345,7 +387,12 @@ class DatasetViews(DTO):
 class SessionView(DTO):
     schema_version: Literal["api-v1"] = "api-v1"
     csrf_token: str = Field(max_length=128)
-    deployment: Literal["trusted-local-single-user"]
+    deployment: Literal["trusted-local-single-user", "isolated-tenant-pilot"]
+
+
+class SessionIdentityView(DTO):
+    subject: str = Field(max_length=128)
+    role: Literal["analyst", "reviewer"]
 
 
 class HealthView(DTO):
@@ -354,6 +401,17 @@ class HealthView(DTO):
     durable: Literal[True]
     telemetry: str
     production_multi_tenant: Literal[False]
+    billing_intent_assist: bool = False
+    billing_intent_default: bool = False
+
+    @model_serializer(mode="wrap")
+    def omit_default_assistance(self, handler):
+        value = handler(self)
+        if not self.billing_intent_assist:
+            value.pop("billing_intent_assist", None)
+        if not self.billing_intent_default:
+            value.pop("billing_intent_default", None)
+        return value
 
 
 class DocumentIngested(DTO):
@@ -427,6 +485,17 @@ class ReportView(DTO):
     charts: list[dict] = Field(max_length=6)
     missing_requirements: list[dict] = Field(max_length=64)
     markdown: str = Field(max_length=50000)
+    billing_net: BillingNetFact | None = None
+    billing_refund_detail: BillingRefundDetail | None = None
+
+    @model_serializer(mode="wrap")
+    def preserve_billing_projection(self, handler):
+        value = handler(self)
+        if self.billing_net is None:
+            value.pop("billing_net", None)
+        if self.billing_refund_detail is None:
+            value.pop("billing_refund_detail", None)
+        return value
 
 
 class Acknowledgement(DTO):

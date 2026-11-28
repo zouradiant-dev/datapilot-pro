@@ -1,0 +1,284 @@
+{
+  "pack_version": "drycleaning-synthetic-1",
+  "cases": [
+    {
+      "id": "january_store",
+      "files": [
+        "synthetic_store.xlsx"
+      ],
+      "start": "2026-01-01",
+      "end_exclusive": "2026-02-01",
+      "expected": {
+        "order_amount": {
+          "status": "computed",
+          "value": 14000,
+          "unit": "CNY_minor"
+        },
+        "cash_received": {
+          "status": "computed",
+          "value": 14000,
+          "unit": "CNY_minor"
+        },
+        "refund_amount": {
+          "status": "computed",
+          "value": 0,
+          "unit": "CNY_minor"
+        },
+        "net_cash_received": {
+          "status": "computed",
+          "value": 14000,
+          "unit": "CNY_minor"
+        },
+        "member_top_up": {
+          "status": "computed",
+          "value": 10000,
+          "unit": "CNY_minor"
+        },
+        "member_consumption": {
+          "status": "computed",
+          "value": 0,
+          "unit": "CNY_minor"
+        },
+        "received_orders": {
+          "status": "computed",
+          "value": 2,
+          "unit": "count"
+        },
+        "picked_up_orders": {
+          "status": "computed",
+          "value": 1,
+          "unit": "count"
+        },
+        "unique_customers": {
+          "status": "computed",
+          "value": 1,
+          "unit": "count"
+        },
+        "accurate_profit": {
+          "status": "unavailable",
+          "reason": "missing_cost_data"
+        },
+        "late_pickup_rate": {
+          "status": "unavailable",
+          "reason": "missing_delivery_deadline"
+        }
+      }
+    },
+    {
+      "id": "february_store",
+      "files": [
+        "synthetic_store.xlsx"
+      ],
+      "start": "2026-02-01",
+      "end_exclusive": "2026-03-01",
+      "expected": {
+        "order_amount": {
+          "status": "computed",
+          "value": 14000,
+          "unit": "CNY_minor"
+        },
+        "cash_received": {
+          "status": "computed",
+          "value": 11000,
+          "unit": "CNY_minor"
+        },
+        "refund_amount": {
+          "status": "computed",
+          "value": 1500,
+          "unit": "CNY_minor"
+        },
+        "net_cash_received": {
+          "status": "computed",
+          "value": 9500,
+          "unit": "CNY_minor"
+        },
+        "member_top_up": {
+          "status": "computed",
+          "value": 0,
+          "unit": "CNY_minor"
+        },
+        "member_consumption": {
+          "status": "computed",
+          "value": 3000,
+          "unit": "CNY_minor"
+        },
+        "received_orders": {
+          "status": "computed",
+          "value": 2,
+          "unit": "count"
+        },
+        "picked_up_orders": {
+          "status": "computed",
+          "value": 2,
+          "unit": "count"
+        },
+        "unique_customers": {
+          "status": "unavailable",
+          "reason": "missing_customer_id"
+        },
+        "accurate_profit": {
+          "status": "unavailable",
+          "reason": "missing_cost_data"
+        },
+        "late_pickup_rate": {
+          "status": "unavailable",
+          "reason": "missing_delivery_deadline"
+        }
+      }
+    },
+    {
+      "id": "february_repeated_files_and_cross_format_orders",
+      "files": [
+        "synthetic_store.xlsx",
+        "synthetic_store.xlsx",
+        "synthetic_orders.csv",
+        "synthetic_orders.csv"
+      ],
+      "start": "2026-02-01",
+      "end_exclusive": "2026-03-01",
+      "expected": {
+        "order_amount": {
+          "status": "computed",
+          "value": 14000,
+          "unit": "CNY_minor"
+        },
+        "cash_received": {
+          "status": "computed",
+          "value": 11000,
+          "unit": "CNY_minor"
+        },
+        "refund_amount": {
+          "status": "computed",
+          "value": 1500,
+          "unit": "CNY_minor"
+        },
+        "net_cash_received": {
+          "status": "computed",
+          "value": 9500,
+          "unit": "CNY_minor"
+        },
+        "member_top_up": {
+          "status": "computed",
+          "value": 0,
+          "unit": "CNY_minor"
+        },
+        "member_consumption": {
+          "status": "computed",
+          "value": 3000,
+          "unit": "CNY_minor"
+        },
+        "received_orders": {
+          "status": "computed",
+          "value": 2,
+          "unit": "count"
+        },
+        "picked_up_orders": {
+          "status": "computed",
+          "value": 2,
+          "unit": "count"
+        },
+        "unique_customers": {
+          "status": "unavailable",
+          "reason": "missing_customer_id"
+        },
+        "accurate_profit": {
+          "status": "unavailable",
+          "reason": "missing_cost_data"
+        },
+        "late_pickup_rate": {
+          "status": "unavailable",
+          "reason": "missing_delivery_deadline"
+        }
+      }
+    },
+    {
+      "id": "orders_only_without_related_exports",
+      "files": [
+        "synthetic_orders.csv"
+      ],
+      "start": "2026-01-01",
+      "end_exclusive": "2026-02-01",
+      "expected": {
+        "order_amount": {
+          "status": "computed",
+          "value": 14000,
+          "unit": "CNY_minor"
+        },
+        "cash_received": {
+          "status": "unavailable",
+          "reason": "missing_entity"
+        },
+        "picked_up_orders": {
+          "status": "unavailable",
+          "reason": "missing_entity"
+        }
+      }
+    },
+    {
+      "id": "orders_only_duplicate_import",
+      "files": [
+        "synthetic_orders.csv",
+        "synthetic_orders.csv"
+      ],
+      "start": "2026-01-01",
+      "end_exclusive": "2026-02-01",
+      "expected": {
+        "order_amount": {
+          "status": "computed",
+          "value": 14000,
+          "unit": "CNY_minor"
+        },
+        "cash_received": {
+          "status": "unavailable",
+          "reason": "missing_entity"
+        },
+        "picked_up_orders": {
+          "status": "unavailable",
+          "reason": "missing_entity"
+        }
+      }
+    },
+    {
+      "id": "conflicting_order_id",
+      "files": [
+        "synthetic_conflict.csv"
+      ],
+      "start": "2026-02-01",
+      "end_exclusive": "2026-03-01",
+      "expected": {
+        "order_amount": {
+          "status": "unavailable",
+          "reason": "conflicting_key"
+        }
+      }
+    },
+    {
+      "id": "unsupported_mixed_currency",
+      "files": [
+        "synthetic_mixed_currency.csv"
+      ],
+      "start": "2026-02-01",
+      "end_exclusive": "2026-03-01",
+      "expected": {
+        "order_amount": {
+          "status": "unavailable",
+          "reason": "mixed_currency"
+        }
+      }
+    },
+    {
+      "id": "unconfirmed_missing_offset",
+      "files": [
+        "synthetic_missing_offset.csv"
+      ],
+      "start": "2026-02-01",
+      "end_exclusive": "2026-03-01",
+      "expected": {
+        "order_amount": {
+          "status": "unavailable",
+          "reason": "missing_timezone"
+        }
+      }
+    }
+  ]
+}

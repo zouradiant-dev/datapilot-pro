@@ -4,10 +4,11 @@ import hashlib
 from datetime import datetime
 from typing import Literal
 
-from pydantic import Field, model_serializer, model_validator
+from pydantic import AwareDatetime, Field, model_serializer, model_validator
 
 from datapilot.contracts import Contract
 from datapilot.datasets.contracts import DatasetId, DatasetScope
+from datapilot.ingestion.common import digest
 from datapilot.ingestion.contracts import Digest
 from datapilot.rag.contracts import (
     ChunkCitation,
@@ -16,7 +17,16 @@ from datapilot.rag.contracts import (
     check_source_goals,
     source_goal_key,
 )
+from datapilot.reporting.billing import (
+    BILLING_NET_GOAL,
+    BillingNetFact,
+    BillingPair,
+    BillingRefundDetail,
+)
+from datapilot.reporting.opaque_planner import NATURAL_POLICY, NaturalPlannerBinding
 from datapilot.semantics.contracts import (
+    BILLING_METRIC_IDS,
+    POS_METRIC_IDS,
     MetricContext,
     MetricRequest,
     MetricValue,
@@ -149,6 +159,41 @@ class UnboundMetricGoal(Contract):
     reason: Literal["definition_missing", "p3_evidence_required"]
 
 
+class InvestigationBinding(Contract):
+    signal_id: Digest
+    admission_sha256: Digest
+    plan: Literal["planner", "template"]
+
+
+MONTHLY_REVENUE_REVISION_V1 = (
+    "resolve_publication_at_each_cutoff",
+    "compare_confirmed_paid_revenue_definitions",
+    "verify_each_snapshot_via_p3",
+    "subtract_before_from_after",
+)
+
+
+class RevenueProcedureRef(Contract):
+    id: Literal["monthly-revenue-revision"] = "monthly-revenue-revision"
+    version: Literal[1] = 1
+    sha256: Digest = Field(default_factory=lambda: digest(list(MONTHLY_REVENUE_REVISION_V1)))
+
+    @model_validator(mode="after")
+    def known_template(self):
+        if self.sha256 != digest(list(MONTHLY_REVENUE_REVISION_V1)):
+            raise ValueError("Revenue revision procedure hash differs from the reviewed template")
+        return self
+
+
+class RevenueRevisionBinding(Contract):
+    procedure: RevenueProcedureRef
+    side: Literal["before", "after"]
+    known_at: AwareDatetime
+    publication_event_id: int = Field(gt=0)
+    basis_sha256: Digest
+    grant_generation: DatasetId
+
+
 class ReportScope(Contract):
     schema_version: Literal["p6b-scope-1"] = "p6b-scope-1"
     owner: str = Field(default="local-user", min_length=1, max_length=64)
@@ -164,6 +209,13 @@ class ReportScope(Contract):
     document_explanation_policy: Literal["legacy", "evidence-reasons-v1"] = "legacy"
     goal_scope_attestation: GoalScopeAttestation | None = None
     unbound_metric_goals: list[UnboundMetricGoal] = Field(default_factory=list, max_length=6)
+    investigation: InvestigationBinding | None = None
+    revenue_revision: RevenueRevisionBinding | None = None
+    billing_pair: BillingPair | None = None
+    billing_net_policy: Literal["billing_collected_minus_refunded_v1"] | None = None
+    billing_refund_detail: BillingRefundDetail | None = None
+    planner_policy: Literal["p9-opaque-planner-v1", "p9-natural-planner-v1"] | None = None
+    natural_planner: NaturalPlannerBinding | None = None
 
     @model_serializer(mode="wrap")
     def preserve_legacy_policy(self, handler):
@@ -180,6 +232,20 @@ class ReportScope(Contract):
             value.pop("goal_scope_attestation", None)
         if not self.unbound_metric_goals:
             value.pop("unbound_metric_goals", None)
+        if self.investigation is None:
+            value.pop("investigation", None)
+        if self.revenue_revision is None:
+            value.pop("revenue_revision", None)
+        if self.billing_pair is None:
+            value.pop("billing_pair", None)
+        if self.billing_net_policy is None:
+            value.pop("billing_net_policy", None)
+        if self.billing_refund_detail is None:
+            value.pop("billing_refund_detail", None)
+        if self.planner_policy is None:
+            value.pop("planner_policy", None)
+        if self.natural_planner is None:
+            value.pop("natural_planner", None)
         return value
 
     @model_validator(mode="after")
@@ -187,9 +253,83 @@ class ReportScope(Contract):
         import re
 
         goals = [m.goal_id for m in self.metrics]
+        if (self.planner_policy == NATURAL_POLICY) != (self.natural_planner is not None):
+            raise ValueError("Natural Planner requires its versioned local projection")
+        if self.planner_policy and (
+            self.document_goal
+            or self.investigation
+            or self.revenue_revision
+            or self.causal_requested
+            or self.unbound_metric_goals
+            or len(self.datasets.bindings) != 1
+            or not self.metrics
+            or any(m.metric_id not in POS_METRIC_IDS or m.intent != "measure" for m in self.metrics)
+        ):
+            raise ValueError("Private Planner requires one scoped POS source with measure goals")
+        if self.natural_planner:
+            bound = set(self.natural_planner.intents)
+            if "pos_receipt_less_refunds" in bound:
+                bound.update(("pos_receipt_total", "pos_refund_total"))
+            if bound != {metric.metric_id for metric in self.metrics}:
+                raise ValueError("Natural Planner intent must match the host-approved metric goals")
+        if self.revenue_revision and (
+            self.investigation
+            or self.document_goal
+            or self.causal_requested
+            or self.unbound_metric_goals
+            or len(self.metrics) != 1
+            or self.metrics[0].metric_id != "paid_invoice_revenue"
+            or self.metrics[0].intent != "measure"
+            or self.metrics[0].goal_id != "revision_" + self.revenue_revision.side
+        ):
+            raise ValueError("Revenue revision requires one confirmed paid-invoice metric")
         if not goals and self.document_goal is None:
             raise ValueError("A report must have a real metric or document goal")
         allowed = {(b.dataset_id, b.version) for b in self.datasets.bindings}
+        billing = [m for m in self.metrics if m.metric_id in BILLING_METRIC_IDS]
+        if bool(billing) != bool(self.billing_pair):
+            raise ValueError("Billing metrics require the reviewed invoice and payment pair")
+        if self.billing_net_policy and (
+            not self.billing_pair
+            or not self.billing_pair.refunds
+            or len(billing) != 2
+            or {metric.metric_id for metric in billing} != {"billing_collected", "billing_refunded"}
+            or BILLING_NET_GOAL in goals
+        ):
+            raise ValueError(
+                "Net collections require distinct reviewed collection and refund facts"
+            )
+        if self.billing_refund_detail:
+            if not self.billing_net_policy:
+                raise ValueError("Refund detail requires a reviewed net collections scope")
+            self.billing_refund_detail.require_net_sources(self.billing_pair, self.metrics)
+        if self.billing_pair:
+            pair = self.billing_pair
+            if (
+                {(p.dataset_id, p.dataset_version) for p, _ in pair.roles()} != allowed
+                or len(billing) != len(self.metrics)
+                or self.document_goal
+                or self.investigation
+                or self.revenue_revision
+                or self.unbound_metric_goals
+                or self.causal_requested
+                or self.planner_policy
+            ):
+                raise ValueError(
+                    "Billing reconciliation requires only its reviewed ledger and goals"
+                )
+            for metric in billing:
+                pin, _ = pair.metric_source(metric.metric_id)
+                if (
+                    pin is None
+                    or (metric.dataset_id, metric.dataset_version, metric.semantic_version)
+                    != (pin.dataset_id, pin.dataset_version, pin.semantic_version)
+                    or metric.intent != "measure"
+                    or metric.window != billing[0].window
+                ):
+                    raise ValueError(
+                        "Billing goals must match their reviewed source and comparison window"
+                    )
         if any((m.dataset_id, m.dataset_version) not in allowed for m in self.metrics):
             raise ValueError("Metric goals require explicit Dataset/version authorization")
         if any(not re.fullmatch(r"[a-z][a-z0-9_]{0,47}", g) or g == "report" for g in goals):
@@ -485,6 +625,14 @@ class CrossSourceReport(Contract):
     charts: list[ChartSpec] = Field(default_factory=list, max_length=6)
     verified_at: datetime
     markdown: str = Field(max_length=200000)
+    billing_net: BillingNetFact | None = None
+
+    @model_serializer(mode="wrap")
+    def preserve_billing_projection(self, handler):
+        value = handler(self)
+        if self.billing_net is None:
+            value.pop("billing_net", None)
+        return value
 
     @model_validator(mode="after")
     def observation_is_dated(self):
@@ -499,6 +647,15 @@ class CrossSourceReport(Contract):
         ):
             raise ValueError("Combined context must name its related metric goals")
         scope, completion = self.authorization_scope, self.business_completion
+        if self.billing_net and not scope.billing_net_policy:
+            raise ValueError("Net collections require an authorized net goal")
+        if scope.billing_net_policy and (
+            set(completion.required_goals)
+            != {BILLING_NET_GOAL, *(r.goal_id for r in scope.metrics)}
+            or bool(self.billing_net) != (BILLING_NET_GOAL in completion.verified_goals)
+            or (self.billing_net is None and BILLING_NET_GOAL not in completion.missing_evidence)
+        ):
+            raise ValueError("Report completion must cover the net goal explicitly")
         doc = scope.document_goal
         for claim in self.claims:
             if claim.evidence_explanations and (

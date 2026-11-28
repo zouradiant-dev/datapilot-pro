@@ -12,6 +12,7 @@ from datapilot.semantics.contracts import (
     MetricExecution,
     MetricValue,
     VerificationRecord,
+    computation_version,
 )
 from datapilot.semantics.recipes import metric_value, request_missing, semantics_match
 from datapilot.tools.sql import SQLPolicy, validate_sql
@@ -46,6 +47,7 @@ def make_evidence(execution: MetricExecution, *, evidence_id: str | None = None)
         metric_id=context.metric_id,
         metric_version=context.metric_version,
         metric_sha256=context.metric_sha256,
+        computation_version=computation_version(context.metric_id, context.definition.policy),
         request=execution.request,
         context_sha256=context.context_sha256,
         query_sql=execution.candidate_sql,
@@ -115,7 +117,12 @@ def verify_execution(
         check("semantics", "failed", "semantic_identity_invalid")
     if proof is None:
         check("recomputation", "not_applicable" if evidence.missing else "failed", "no_proof")
-    elif proof.context_sha256 != context.context_sha256 or proof.request_sha256 != digest(request):
+    elif (
+        proof.context_sha256 != context.context_sha256
+        or proof.request_sha256 != digest(request)
+        or proof.computation_version
+        != computation_version(context.metric_id, context.definition.policy)
+    ):
         check("recomputation", "failed", "proof_identity_invalid")
     elif proof.status == "unavailable":
         check("recomputation", "not_applicable", "data_not_verifiable")

@@ -8,8 +8,10 @@ from pydantic import Field, field_validator, model_serializer, model_validator
 
 from datapilot.datasets.contracts import DatasetBinding, DatasetId, Version
 from datapilot.ingestion.contracts import DTO, Digest
+from datapilot.reporting.billing import BillingPair
 from datapilot.reporting.contracts import CitationSource
 from datapilot.semantics.contracts import MetricId, MetricVersion, MetricWindow
+from datapilot.web.billing_cues import GoalMenuTopic
 from datapilot.web.contracts import CreateTask, DatabaseText, FactRequirement
 
 
@@ -30,6 +32,8 @@ class ConversationsView(DTO):
 
 
 class ChatSelection(DTO):
+    billing_pair: BillingPair | None = None
+    billing_intent_assist: bool = False
     dataset_id: DatasetId | None = None
     dataset_version: Version | None = None
     metric_id: MetricId | None = None
@@ -44,6 +48,10 @@ class ChatSelection(DTO):
     @model_serializer(mode="wrap")
     def legacy_projection(self, handler):
         value = handler(self)
+        if self.billing_pair is None:
+            value.pop("billing_pair", None)
+        if not self.billing_intent_assist:
+            value.pop("billing_intent_assist", None)
         if self.document_purpose is None:
             value.pop("document_purpose", None)
         if not self.required_facts:
@@ -65,6 +73,12 @@ class ChatSelection(DTO):
 
     @model_validator(mode="after")
     def paired(self):
+        if self.billing_intent_assist and self.billing_pair is None:
+            raise ValueError("Select a reviewed billing pair for question assistance")
+        if self.billing_pair and (
+            self.dataset_id or self.metric_id or self.corpus_ids or self.document_purpose
+        ):
+            raise ValueError("Select the reviewed billing pair separately from other scopes")
         if (self.dataset_id is None) != (self.dataset_version is None):
             raise ValueError("Select an exact Dataset version")
         if self.metric_version is not None and self.metric_id is None:
@@ -104,7 +118,29 @@ class MessageCreate(DTO):
     def content(self):
         if bool(self.text.strip()) == bool(self.upload_id):
             raise ValueError("Use one question or one upload reference")
+        if self.upload_id and self.selection.billing_intent_assist:
+            raise ValueError("Question assistance expects a text question")
         return self
+
+
+class BillingClarificationMeasure(DTO):
+    id: MetricId
+    label: str = Field(min_length=1, max_length=40)
+
+
+class BillingClarification(DTO):
+    kind: Literal["invoice_basis", "repeat_payment", "missing_month", "choose_measures"]
+    billing_pair: BillingPair
+    window_month: str | None = Field(default=None, pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")
+    month_hint: int | None = Field(default=None, ge=1, le=12)
+    measures: list[BillingClarificationMeasure] = Field(default_factory=list, max_length=6)
+
+
+class BillingMenuReceipt(DTO):
+    version: Literal["billing-goal-menu-v1"] = "billing-goal-menu-v1"
+    topic: GoalMenuTopic
+    offered: tuple[MetricId, ...] = Field(min_length=2, max_length=3)
+    context_message_id: DatasetId | None = None
 
 
 class ChatDraft(DTO):
@@ -113,6 +149,20 @@ class ChatDraft(DTO):
     authorization_sha256: Digest | None = None
     missing: list[str] = Field(default_factory=list, max_length=12)
     notes: list[str] = Field(default_factory=list, max_length=8)
+    billing_intent_assisted: bool = False
+    billing_intent_normalized: bool = False
+    billing_clarification: BillingClarification | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_default_assistance(self, handler):
+        value = handler(self)
+        if not self.billing_intent_assisted:
+            value.pop("billing_intent_assisted", None)
+        if not self.billing_intent_normalized:
+            value.pop("billing_intent_normalized", None)
+        if self.billing_clarification is None:
+            value.pop("billing_clarification", None)
+        return value
 
 
 class MessageView(DTO):

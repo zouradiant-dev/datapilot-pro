@@ -23,10 +23,20 @@ from datapilot.tools.sql import SQLPolicy, SQLRepository, validate_sql, verify_r
 
 class DatasetRepository:
     def __init__(
-        self, url: str, scope: DatasetScope, *, max_rows: int = 100, timeout_seconds: float = 2
+        self,
+        url: str,
+        scope: DatasetScope,
+        *,
+        max_rows: int = 100,
+        timeout_seconds: float = 2,
+        read_snapshot: bool = False,
     ):
         self.scope = DatasetScope.model_validate_json(scope.model_dump_json())
         self.bindings = {b.dataset_id: b.version for b in self.scope.bindings}
+        if read_snapshot and any(version is None for version in self.bindings.values()):
+            raise ValueError("Read snapshots require explicit dataset versions")
+        self.read_snapshot = read_snapshot
+        self._snapshot_connection = None
         self.pinned: dict[str, DatasetSchema] = {}
         self._pin_lock = threading.RLock()
         self.sql = SQLRepository(
@@ -34,6 +44,10 @@ class DatasetRepository:
         )
 
     def close(self):
+        with self._pin_lock:
+            if self._snapshot_connection is not None:
+                self._snapshot_connection.close()
+                self._snapshot_connection = None
         self.sql.close()
 
     def schema(self, dataset_id: str) -> DatasetSchema:
@@ -156,7 +170,11 @@ class DatasetRepository:
         schema = self.schema(dataset_id)
         policy = SQLPolicy("uploads", frozenset(t.physical_name for t in schema.tables))
         checked = validate_sql(sql, policy)
-        result = self.sql.execute(checked, policy)
+        result = (
+            self._snapshot_page(checked, policy)
+            if self.read_snapshot
+            else self.sql.execute(checked, policy)
+        )
         return DatasetQueryResult(
             dataset_id=dataset_id,
             version=schema.version,
@@ -165,3 +183,29 @@ class DatasetRepository:
             result_sha256=digest(result.model_dump(mode="json", exclude={"elapsed_ms"})),
             result=result,
         )
+
+    def _snapshot_page(self, checked, policy):
+        # This mode is enabled only in a dedicated host-owned MCP session.
+        # Keep all physical row projections on the same read-only PostgreSQL snapshot.
+        with self._pin_lock:
+            try:
+                if self._snapshot_connection is None:
+                    connection = self.sql.engine.connect().execution_options(
+                        isolation_level="REPEATABLE READ"
+                    )
+                    try:
+                        self.sql._configure(connection, policy)
+                        connection.exec_driver_sql(
+                            "SET LOCAL idle_in_transaction_session_timeout='30s'"
+                        )
+                    except BaseException:
+                        connection.close()
+                        raise
+                    self._snapshot_connection = connection
+                return self.sql.read_page(self._snapshot_connection, checked, policy)
+            except AgentFailure:
+                raise
+            except (sa.exc.SQLAlchemyError, ValidationError) as exc:
+                raise AgentFailure(
+                    "DATASET_READ_ERROR", "Bounded dataset snapshot query failed"
+                ) from exc

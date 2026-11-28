@@ -1,0 +1,3 @@
+# Keep the publisher's CRLF bytes and SHA-256 unchanged on every platform.
+invoices.csv -text
+mixed_invoices.csv text eol=lf

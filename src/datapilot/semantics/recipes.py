@@ -6,10 +6,20 @@ from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 import sqlglot
 from sqlglot import exp
 
+from datapilot.billing_columns import is_billing_currency_column
 from datapilot.contracts import AgentFailure, QueryResult
 from datapilot.datasets.contracts import DatasetSchema
 from datapilot.ingestion.common import digest
 from datapilot.semantics.contracts import (
+    BILLING_COUNT_IDS,
+    BILLING_INVOICE_IDS,
+    BILLING_METRIC_IDS,
+    BILLING_NATIVE_POLICY,
+    BILLING_REFUND_ID,
+    CASH_METRIC_IDS,
+    CASH_REFUND_IDS,
+    NATIVE_CASH_CURRENCIES,
+    POS_METRIC_IDS,
     MetricContext,
     MetricRequest,
     MetricValue,
@@ -17,9 +27,36 @@ from datapilot.semantics.contracts import (
     MissingRequirement,
     SemanticVersion,
 )
+from datapilot.semantics.pos import (
+    POS_COUNT_METRICS,
+    POS_GRAIN_ROLES,
+    POS_METRIC_TITLES,
+    compile_pos_sql,
+    pos_required_roles,
+    pos_source_matches,
+)
 from datapilot.tools.sql import SQLPolicy, validate_sql
 
 BLUEPRINTS = {
+    BILLING_REFUND_ID: (
+        "refund_events",
+        ("record_id", "payment_id", "refund_date", "refund_status", "amount"),
+    ),
+    **{
+        m: ("invoices", ("record_id", "invoice_date", "invoice_status", "amount"))
+        for m in BILLING_INVOICE_IDS
+    },
+    **{
+        m: (
+            "payment_attempts",
+            ("record_id", "invoice_id", "attempted_at", "payment_status", "amount"),
+        )
+        for m in ("billing_collected", *BILLING_COUNT_IDS)
+    },
+    **{
+        metric_id: ("invoices", ("record_id", "amount", "payment_status", "paid_at", "refunded_at"))
+        for metric_id in CASH_METRIC_IDS
+    },
     "paid_invoice_revenue": ("invoices", ("record_id", "amount", "invoice_date", "payment_status")),
     "subscription_churn": (
         "subscriptions",
@@ -31,12 +68,25 @@ BLUEPRINTS = {
     "mrr": ("subscriptions", ("record_id", "start_date", "end_date")),
 }
 TITLES = {
+    BILLING_REFUND_ID: "成功退款额（按退款成功日）",
+    "billing_valid_invoiced": "有效开票额（按开票日）",
+    "billing_void_invoiced": "作废票面额（按原开票日）",
+    "billing_collected": "成功收款额（按成功支付日）",
+    "billing_retry_invoices": "发生支付重试的发票数（按第二次尝试日）",
+    "billing_multiple_success_invoices": "有多笔成功支付的待核查发票数（按第二次成功日）",
+    "usd_collections": "美元收款额（按付款时间）",
+    "usd_refunds": "美元退款额（按退款时间）",
+    "native_usd_collections": "美元收款额（按付款时间）",
+    "native_usd_refunds": "美元退款额（按退款时间）",
+    "native_cny_collections": "人民币收款额（按付款时间）",
+    "native_cny_refunds": "人民币退款额（按退款时间）",
     "paid_invoice_revenue": "已付账单收入",
     "subscription_churn": "期初订阅队列流失率",
     "customer_churn": "期初客户队列期末净流失率",
     "active_subscriptions": "时点活跃订阅数",
     "usage": "产品使用事件量",
     "mrr": "月度经常性收入",
+    **POS_METRIC_TITLES,
 }
 
 
@@ -62,7 +112,19 @@ def build_context(
             "Definitions must bind the same source and semantic versions",
         )
     definition = metric.definition
-    entity_name, required = BLUEPRINTS[definition.metric_id]
+    pos = definition.metric_id in POS_METRIC_IDS
+    cash = definition.metric_id in CASH_METRIC_IDS
+    billing = definition.metric_id in BILLING_METRIC_IDS
+    native_cash = definition.metric_id in NATIVE_CASH_CURRENCIES
+    if pos != (semantic.definition.domain_version == "drycleaning-1"):
+        raise AgentFailure(
+            "DEFINITION_VERSION_MISMATCH", "Metric policy must match the confirmed domain"
+        )
+    entity_name, required = (
+        ("pos_transactions", pos_required_roles(definition.metric_id))
+        if pos
+        else BLUEPRINTS[definition.metric_id]
+    )
     roles = set(required)
     mapping = next(
         (m.model_copy(deep=True) for m in semantic.definition.entities if m.entity == entity_name),
@@ -80,20 +142,32 @@ def build_context(
     if mapping is None or table is None:
         problems.append(missing("entity_missing", "缺少已确认的实体到数据表映射", entity_name))
     else:
-        if definition.metric_id == "paid_invoice_revenue" and "currency" in mapping.fields:
+        if (
+            native_cash
+            or (billing or cash or definition.metric_id == "paid_invoice_revenue")
+            and "currency" in mapping.fields
+        ):
             roles.add("currency")
+        if (
+            definition.metric_id in CASH_REFUND_IDS
+            and definition.policy != "subscription_cash_full_refund_v1"
+        ):
+            roles.add("refund_amount")
+        if definition.metric_id == BILLING_REFUND_ID and "invoice_id" in mapping.fields:
+            roles.add("invoice_id")
         if definition.feature is not None:
             roles.add("feature")
         for role in sorted(roles - set(mapping.fields)):
             problems.append(
                 missing("field_missing", "缺少指标所需的已确认字段", entity_name + "." + role)
             )
-        if mapping.grain != [mapping.fields.get("record_id")]:
+        required_grain = POS_GRAIN_ROLES if pos else ("record_id",)
+        if mapping.grain != [mapping.fields.get(role) for role in required_grain]:
             problems.append(
                 missing(
                     "grain_unconfirmed",
-                    "本阶段需要已确认的单一记录 ID 粒度",
-                    entity_name + ".record_id",
+                    "需要确认干洗店 POS 流水粒度" if pos else "本阶段需要已确认的单一记录 ID 粒度",
+                    *(entity_name + "." + role for role in required_grain),
                 )
             )
         if mapping.coverage_start is None:
@@ -115,7 +189,78 @@ def build_context(
                     "subscriptions.subscription_identity",
                 )
             )
-        if definition.metric_id == "paid_invoice_revenue":
+        if pos:
+            if not pos_source_matches(mapping, table):
+                problems.append(
+                    missing(
+                        "pos_layout_unconfirmed", "指标需要已确认的干洗店 POS 原格式明细及列映射"
+                    )
+                )
+            if (
+                mapping.amount_storage != "major"
+                or mapping.currency_constant != "CNY"
+                or definition.currency != "CNY"
+            ):
+                problems.append(
+                    missing(
+                        "pos_currency_unconfirmed", "需要确认实收、退款和订单金额按人民币元记载"
+                    )
+                )
+        elif billing:
+            if mapping.amount_storage != "major":
+                problems.append(missing("amount_unit_unconfirmed", "请确认按来源主单位记载金额"))
+            if mapping.timezone != "SOURCE_LOCAL_DATE":
+                problems.append(missing("calendar_unconfirmed", "请确认使用来源的业务日期归月"))
+            if definition.metric_id in BILLING_COUNT_IDS and not mapping.history_complete:
+                problems.append(
+                    missing("history_unconfirmed", "识别第二次支付尝试或成功需要完整支付历史")
+                )
+            currency_columns = {
+                c.normalized_name
+                for c in table.columns
+                if is_billing_currency_column(c, entity=entity_name)
+            }
+            if "currency" in mapping.fields:
+                if definition.currency == "XXX":
+                    problems.append(
+                        missing("currency_unconfirmed", "映射了逐行币种时请指定真实币种")
+                    )
+                elif currency_columns and mapping.fields["currency"] not in currency_columns:
+                    problems.append(missing("currency_unconfirmed", "请核对来源中的币种列映射"))
+            elif (
+                definition.policy == BILLING_NATIVE_POLICY
+                or mapping.currency_constant != definition.currency
+                or currency_columns
+            ):
+                problems.append(
+                    missing("currency_unconfirmed", "请映射来源币种列或确认单一来源单位")
+                )
+        elif cash:
+            if mapping.amount_storage != "major":
+                problems.append(
+                    missing(
+                        "amount_unit_unconfirmed",
+                        "需要确认收款和退款金额按各原币主单位记载"
+                        if native_cash
+                        else "需要确认收款和退款金额按美元主单位记载",
+                    )
+                )
+            if not native_cash and (
+                "currency" not in mapping.fields and mapping.currency_constant != "USD"
+            ):
+                problems.append(
+                    missing("currency_unconfirmed", "需要确认 USD 币种列或单一美元常量")
+                )
+            if mapping.timezone != "SOURCE_LOCAL_DATE":
+                problems.append(missing("calendar_unconfirmed", "需要明确按源时间戳的本地日历归月"))
+            if (
+                definition.policy == "subscription_cash_full_refund_v1"
+                and "refund_amount" in mapping.fields
+            ):
+                problems.append(
+                    missing("refund_policy_conflict", "有独立退款金额映射时须核算实际退款列")
+                )
+        elif definition.metric_id == "paid_invoice_revenue":
             if mapping.amount_storage is None:
                 problems.append(
                     missing(
@@ -146,23 +291,45 @@ def build_context(
         for role in sorted(roles & set(mapping.fields)):
             col = columns.get(mapping.fields[role])
             allowed = (
-                {"INTEGER", "NUMERIC"}
-                if role == "amount"
+                {"TEXT"}
+                if pos
+                else {"INTEGER", "NUMERIC"}
+                if role in {"amount", "refund_amount"}
+                else {"TIMESTAMP"}
+                if role in {"paid_at", "refunded_at"}
                 else {"INTEGER"}
                 if role == "event_count"
                 else {"DATE"}
-                if role in {"invoice_date", "event_date", "start_date", "end_date"}
+                if role
+                in {
+                    "invoice_date",
+                    "event_date",
+                    "start_date",
+                    "end_date",
+                    "attempted_at",
+                    "refund_date",
+                }
                 else {"INTEGER", "TEXT"}
-                if role in {"record_id", "customer_id"}
+                if role in {"record_id", "customer_id", "invoice_id", "payment_id"}
                 else {"TEXT"}
             )
             if col is None or col.logical_type not in allowed:
                 problems.append(
                     missing(
                         "field_type_invalid",
-                        "字段类型不满足确定性指标规则；日期须先确认为 DATE",
+                        "收款或退款字段类型未经确认"
+                        if cash
+                        else "字段类型不满足确定性指标规则；日期须先确认为 DATE",
                         entity_name + "." + role,
                     )
+                )
+            elif (
+                cash
+                and role in {"paid_at", "refunded_at"}
+                and col.sql_type not in {"TIMESTAMP", "TIMESTAMP WITHOUT TIME ZONE"}
+            ):
+                problems.append(
+                    missing("calendar_unconfirmed", "按源日历计算须使用不带时区的时间戳", role)
                 )
         # Only the required entity/columns reach the worker/model context.
         mapping.fields = {k: v for k, v in mapping.fields.items() if k in roles}
@@ -253,10 +420,56 @@ def literal(value) -> str:
     )
 
 
+def _billing_sql(context, request, table):
+    # DISTINCT covers the full reviewed event, including the identity. The independent
+    # proof rejects a repeated identity with conflicting data, even outside the window.
+    fields = context.entity.fields
+    projection = ", ".join(
+        f"{quote(column)} AS {quote(role)}" for role, column in sorted(fields.items())
+    )
+    predicate = (
+        f" WHERE {quote(fields['currency'])} = {literal(context.definition.currency)}"
+        if context.definition.policy == BILLING_NATIVE_POLICY
+        else ""
+    )
+    events = f"WITH events AS (SELECT DISTINCT {projection} FROM {table}{predicate})"
+    kind = request.metric_id
+    start = "DATE " + literal(request.window.start)
+    end = "DATE " + literal(request.window.end_exclusive)
+    if kind in BILLING_COUNT_IDS:
+        successes = (
+            " WHERE payment_status = 'succeeded'"
+            if kind == "billing_multiple_success_invoices"
+            else ""
+        )
+        return (
+            f"{events}, ranked AS (SELECT attempted_at, ROW_NUMBER() OVER "
+            "(PARTITION BY invoice_id ORDER BY attempted_at, record_id) AS ordinal "
+            f"FROM events{successes}) "
+            f"SELECT COUNT(*) AS value FROM ranked WHERE ordinal = 2 "
+            f"AND attempted_at >= {start} AND attempted_at < {end}"
+        )
+    day, predicate = {
+        "billing_valid_invoiced": ("invoice_date", "invoice_status IN ('paid', 'open')"),
+        "billing_void_invoiced": ("invoice_date", "invoice_status = 'void'"),
+        "billing_collected": ("attempted_at", "payment_status = 'succeeded'"),
+        BILLING_REFUND_ID: ("refund_date", "refund_status = 'succeeded'"),
+    }[kind]
+    return (
+        f"{events} SELECT COALESCE(SUM(amount), 0) AS value FROM events WHERE {predicate} "
+        f"AND {day} >= {start} AND {day} < {end}"
+    )
+
+
 def compile_sql(context: MetricContext, request: MetricRequest) -> str:
     if request_missing(context, request):
         raise AgentFailure(
             "METRIC_UNAVAILABLE", "Required business semantics or observation data are missing"
+        )
+    if request.metric_id in POS_METRIC_IDS:
+        return validate_sql(
+            compile_pos_sql(context, request),
+            SQLPolicy("uploads", frozenset({context.table.physical_name})),
         )
     fields = context.entity.fields
     table = "uploads." + quote(context.table.physical_name)
@@ -275,7 +488,31 @@ def compile_sql(context: MetricContext, request: MetricRequest) -> str:
         )
 
     kind = request.metric_id
-    if kind == "paid_invoice_revenue":
+    if kind in BILLING_METRIC_IDS:
+        sql = _billing_sql(context, request, table)
+    elif kind in CASH_METRIC_IDS:
+        if kind not in CASH_REFUND_IDS:
+            event, amount = "paid_at", "amount"
+            status = f"{col('payment_status')} IN ('paid','refunded')"
+        else:
+            event = "refunded_at"
+            amount = (
+                "amount"
+                if context.definition.policy == "subscription_cash_full_refund_v1"
+                else "refund_amount"
+            )
+            status = f"{col('payment_status')} = 'refunded'"
+        currency = (
+            f" AND {col('currency')} = {literal(context.definition.currency)}"
+            if "currency" in fields
+            else ""
+        )
+        sql = (
+            f"SELECT COALESCE(SUM({col(amount)}),0) AS value FROM {table} s WHERE {status} "
+            f"AND {col(event)} >= {when(request.window.start)} "
+            f"AND {col(event)} < {when(request.window.end_exclusive)}{currency}"
+        )
+    elif kind == "paid_invoice_revenue":
         paid = ",".join(literal(v) for v in context.definition.paid_values)
         currency = (
             f" AND {col('currency')}={literal(context.definition.currency)}"
@@ -343,6 +580,14 @@ def semantics_match(sql: str, context: MetricContext, request: MetricRequest) ->
 
 
 def unit(context: MetricContext) -> str:
+    if context.metric_id in BILLING_COUNT_IDS:
+        return "invoices"
+    if context.metric_id in BILLING_METRIC_IDS:
+        return "来源单位" if context.definition.currency == "XXX" else context.definition.currency
+    if context.metric_id in CASH_METRIC_IDS:
+        return context.definition.currency
+    if context.metric_id in POS_METRIC_IDS:
+        return "orders" if context.metric_id in POS_COUNT_METRICS else context.definition.currency
     return (
         context.definition.currency
         if context.metric_id == "paid_invoice_revenue"
@@ -395,6 +640,18 @@ def metric_value(
     if result.columns != ["value"]:
         raise ValueError("Expected value column")
     number = scalar(result.rows[0][0])
+    if context.metric_id in (*POS_METRIC_IDS, *CASH_METRIC_IDS, *BILLING_METRIC_IDS):
+        precision = 0 if context.metric_id in (*POS_COUNT_METRICS, *BILLING_COUNT_IDS) else 2
+        with localcontext() as arithmetic:
+            arithmetic.prec = 84
+            scaled = number.scaleb(precision)
+        if scaled != scaled.to_integral_value() or (
+            number < 0 and context.metric_id != "pos_receipt_less_refunds"
+        ):
+            raise ValueError("Metric has an invalid precision or sign")
+        return MetricValue(
+            value=format(number, f".{precision}f"), unit=unit(context), window_days=days
+        )
     if number < 0 or (
         context.metric_id != "paid_invoice_revenue" and number != number.to_integral_value()
     ):

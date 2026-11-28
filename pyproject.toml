@@ -23,6 +23,7 @@ dependencies = [
   "editables==0.5",
   "openpyxl==3.1.5",
   "defusedxml==0.7.1",
+  "cryptography==50.0.2",
   "langgraph-checkpoint-postgres==3.2.0",
   "onnxruntime==1.31.0",
   "tokenizers==0.23.3",
@@ -50,6 +51,9 @@ addopts = "-ra"
 markers = [
   "live: opt-in external model integration, consumes API credits",
   "integration: requires real PostgreSQL 17 with pgvector; never substitutes SQLite or mocks",
+  "p10a: isolated P10A tenant-cell rehearsal, separate from the standard PostgreSQL suite",
+  "p10b: isolated P10B operations rehearsal, separate from the standard PostgreSQL suite",
+  "p16: P16 provider or restart rehearsal requiring a dedicated PostgreSQL cell",
   "protocol: real MCP subprocess without a database or model",
 ]
 asyncio_mode = "auto"

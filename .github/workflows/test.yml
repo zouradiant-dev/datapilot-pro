@@ -98,12 +98,12 @@ jobs:
             uv run --locked datapilot health
             uv run --locked datapilot rag model-fetch
           } 2>&1 | tee artifacts/ci/initialize.log
-      - name: Real PostgreSQL MCP and HTTP Mock regressions
+      - name: Standard PostgreSQL MCP and HTTP Mock regressions
         if: ${{ !cancelled() && steps.initialize.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          uv run --locked python -m pytest -m integration -p no:cacheprovider --junitxml=artifacts/ci/integration.xml --cov=datapilot --cov-append --cov-report=term-missing --cov-report=xml:artifacts/ci/coverage.xml 2>&1 | tee artifacts/ci/integration.log
+          uv run --locked python -m pytest -m "integration and not live and not p10a and not p10b and not p16" -p no:cacheprovider --junitxml=artifacts/ci/integration.xml --cov=datapilot --cov-append --cov-report=term-missing --cov-report=xml:artifacts/ci/coverage.xml 2>&1 | tee artifacts/ci/integration.log
       - name: Ruff lint
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         shell: bash

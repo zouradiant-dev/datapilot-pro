@@ -1,6 +1,7 @@
 """Private interaction index on the existing Web store, not an execution engine."""
 
 import re
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -8,18 +9,59 @@ from zoneinfo import ZoneInfo
 from datapilot.contracts import AgentFailure
 from datapilot.ingestion.common import digest
 from datapilot.persistence.backend import execute, json_value
-from datapilot.web.chat_contracts import ChatDraft, GoalContractView, MessageView
+from datapilot.semantics.contracts import MetricWindow
+from datapilot.web import tenant_access
+from datapilot.web.billing_assist import interpret, valid_menu_metrics
+from datapilot.web.billing_cues import (
+    GOAL_MENU_METRICS,
+    GoalMenu,
+    goal_menu_request,
+    is_goal_menu_followup,
+)
+from datapilot.web.billing_cues import features as billing_features
+from datapilot.web.billing_intent import (
+    BILLING_QUESTION,
+    canonical_question,
+    clarification_for,
+    eligible_goal_menu,
+    goal_menu_clarification,
+    resolve_billing_chat,
+    role_mapping,
+)
+from datapilot.web.cash_intent import CURRENCY_FOLLOWUP, resolve_chat
+from datapilot.web.chat_contracts import (
+    BillingMenuReceipt,
+    ChatDraft,
+    GoalContractView,
+    MessageView,
+)
 from datapilot.web.contracts import CreateTask
-from datapilot.web.intent import resolve
-from datapilot.web.store import deny
+from datapilot.web.conversation_memory import (
+    DEFAULT_TIMEZONE,
+    ProfileStore,
+    is_followup,
+    load_memory,
+    month_followup_selection,
+)
+from datapilot.web.store import dataset_payload, deny
 
 
 class ChatService:
     def __init__(self, product):
         self.product = product
         self.store = product.store
+        self.profiles = ProfileStore(self.store)
+
+    def profile(self, actor, update=None):
+        with self.store.transaction() as conn:
+            self.store.active_session(conn, actor)
+            if update is not None:
+                return self.profiles.update(conn, update)
+            return self.profiles.read(conn)
 
     def _lock(self, conn):
+        if self.store.quota:
+            self.store.quota.lock(conn)
         # Same owner lock/order as WebStore.command; quotas and Run linking are atomic.
         execute(
             conn,
@@ -45,6 +87,30 @@ class ChatService:
         )
         if not row:
             deny("CHAT_UNAVAILABLE", "Conversation is unavailable or expired")
+        policy = self.store.policy.tenant
+        if policy:
+            bound = (
+                execute(
+                    conn,
+                    "SELECT subject,epoch FROM execution.p10a_conversation_authority "
+                    "WHERE conversation_id=:id",
+                    id=id_,
+                )
+                .mappings()
+                .one_or_none()
+            )
+            principal = tenant_access.actor(policy)
+            if bound is None or (
+                principal and principal.subject != bound["subject"] and principal.role != "reviewer"
+            ):
+                tenant_access.reject()
+            if (
+                principal
+                and tenant_access.membership(conn, policy, principal.subject, principal.epoch).role
+                != principal.role
+            ):
+                tenant_access.reject()
+            tenant_access.membership(conn, policy, bound["subject"], bound["epoch"])
         return row
 
     def _payload(self, row):
@@ -156,9 +222,16 @@ class ChatService:
         fresh = await self.product.task_payload(request)
         if fresh != base_payload(self._payload(row)["goal_contract"]):
             deny("RECOVERY_VERSION", "合同的数据、定义或宿主配置已变化，请重新确认")
+        if self.store.policy.tenant:
+            with self.store.transaction() as conn:
+                row = self._message(conn, cid, mid)
+                state, _ = self._goal_state(conn, row)
         return self._goal_view(row, state)
 
     def _actor(self, conn, actor):
+        if self.store.policy.tenant:
+            self.store.active_session(conn, actor)
+            return
         if (
             not actor
             or not execute(
@@ -241,15 +314,17 @@ class ChatService:
         ):
             deny("GOAL_STALE", "请重新读取当前完整合同；旧确认不能复用")
 
-    def confirmed_run_goal(self, payload, run_id):
+    def confirmed_run_goal(self, payload, run_id, *, conn=None):
         from datapilot.web.goal_confirmation import bind_payload
 
+        if conn is None:
+            with self.store.transaction() as current:
+                return self.confirmed_run_goal(payload, run_id, conn=current)
         ref = payload["goal_confirmation"]
-        with self.store.transaction() as conn:
-            row = self._message(conn, ref["conversation_id"], ref["message_id"])
-            state, event = self._goal_state(conn, row)
-            if row["run_id"] != run_id:
-                deny("RECOVERY_IDENTITY", "确认仅绑定原业务Run")
+        row = self._message(conn, ref["conversation_id"], ref["message_id"])
+        state, event = self._goal_state(conn, row)
+        if row["run_id"] != run_id:
+            deny("RECOVERY_IDENTITY", "确认仅绑定原业务Run")
         if state != "confirmed" or not event or event["event_id"] != ref["event_id"]:
             deny("GOAL_REVOKED", "确认已撤回、替换或过期")
         snapshot = self._payload(row)["goal_contract"]
@@ -268,6 +343,9 @@ class ChatService:
 
     def create(self, key, body):
         self._key(key)
+        policy = self.store.policy.tenant
+        principal = tenant_access.actor(policy, required=True)
+        key = self.store._tenant_request_key(key)
         hashed = digest(body.model_dump(mode="json"))
         with self.store.transaction() as conn:
             self._lock(conn)
@@ -293,7 +371,7 @@ class ChatService:
             ).scalar_one()
             if count >= 30:
                 deny("CHAT_QUOTA", "At most 30 active conversations")
-            return dict(
+            row = dict(
                 execute(
                     conn,
                     "INSERT INTO execution.web_conversations "
@@ -308,22 +386,51 @@ class ChatService:
                 .mappings()
                 .one()
             )
+            if principal:
+                if (
+                    tenant_access.membership(conn, policy, principal.subject, principal.epoch).role
+                    != principal.role
+                ):
+                    tenant_access.reject()
+                execute(
+                    conn,
+                    "INSERT INTO execution.p10a_conversation_authority"
+                    "(conversation_id,subject,epoch) VALUES (:id,:subject,:epoch)",
+                    id=row["conversation_id"],
+                    subject=principal.subject,
+                    epoch=principal.epoch,
+                )
+            return row
 
     def conversations(self):
+        principal = tenant_access.actor(self.store.policy.tenant)
+        by_subject = principal and principal.role != "reviewer"
+        subject_filter = (
+            "AND EXISTS (SELECT 1 FROM execution.p10a_conversation_authority a "
+            "WHERE a.conversation_id=web_conversations.conversation_id "
+            "AND a.subject=:subject AND a.epoch=:epoch) "
+            if by_subject
+            else ""
+        )
         with self.store.transaction() as conn:
             return (
                 execute(
                     conn,
                     "SELECT conversation_id,created_at,expires_at FROM execution.web_conversations "
-                    "WHERE owner=:o AND expires_at>now() "
+                    f"WHERE owner=:o AND expires_at>now() {subject_filter}"
                     "ORDER BY created_at DESC,conversation_id LIMIT 30",
                     o=self.store.policy.owner,
+                    **(
+                        {"subject": principal.subject, "epoch": principal.epoch}
+                        if by_subject
+                        else {}
+                    ),
                 )
                 .mappings()
                 .all()
             )
 
-    async def _view(self, row):
+    async def _view(self, row, *, verified_billing_grants=None, actor=None):
         p = self._payload(row)
         if p.get("goal_event"):
             return MessageView(
@@ -339,7 +446,7 @@ class ChatService:
             created_at=row["created_at"],
             text=p["text"],
             upload_id=p.get("upload_id"),
-            draft=ChatDraft.model_validate(p["draft"]) if p.get("draft") else None,
+            draft=ChatDraft.model_validate_json(json_value(p["draft"])) if p.get("draft") else None,
             run_id=row["run_id"],
         )
         try:
@@ -352,10 +459,18 @@ class ChatService:
             if view.run_id:
                 await self.product.authorize_run(view.run_id)
             elif view.draft and view.draft.request and not p.get("goal_contract"):
-                # Current trusted policy, grants and real MCP versions, never history authority.
-                fresh = await self.product.task_payload(view.draft.request)
-                if digest(fresh) != view.draft.authorization_sha256:
-                    deny("RECOVERY_VERSION", "Candidate policy or source changed")
+                if verified_billing_grants is not None:
+                    # Only a row created by this request may reuse its MCP snapshot.
+                    with self.store.transaction() as conn:
+                        current = self._billing_grants(
+                            conn, row["conversation_id"], actor, view.draft.request.billing_pair
+                        )
+                        if digest(current) != verified_billing_grants:
+                            deny("WEB_SOURCE_CHANGED", "对账来源授权已变化，请重新检查。")
+                else:
+                    fresh = await self.product.task_payload(view.draft.request)
+                    if digest(fresh) != view.draft.authorization_sha256:
+                        deny("RECOVERY_VERSION", "Candidate policy or source changed")
         except AgentFailure:
             return MessageView(
                 message_id=view.message_id,
@@ -381,8 +496,12 @@ class ChatService:
                 .all()
             )
         selected = rows[:20]
+        messages = [await self._view(r) for r in reversed(selected)]
+        if self.store.policy.tenant:
+            with self.store.transaction() as conn:
+                self._conversation(conn, id_)
         return {
-            "messages": [await self._view(r) for r in reversed(selected)],
+            "messages": messages,
             "next_before": selected[-1]["sequence"] if len(rows) > 20 else None,
         }
 
@@ -401,23 +520,87 @@ class ChatService:
             deny("WEB_IDEMPOTENCY_CONFLICT")
         return row
 
-    async def append(self, id_, key, request):
+    def _billing_grants(self, conn, id_, actor, pair):
+        self.store.active_session(conn, actor)
+        self._conversation(conn, id_)
+        self.store.check_host_settings(self.product.settings, conn=conn)
+        versions = []
+        for pin, role in sorted(
+            pair.roles(),
+            key=lambda item: (item[0].dataset_id, item[0].dataset_version),
+        ):
+            grant = self.store.dataset_grant(conn, pin.dataset_id, pin.dataset_version)
+            if not role_mapping(dataset_payload(grant), pin, role):
+                deny("METRIC_CONFIRMATION_REQUIRED", "对账来源的语义版本未获授权。")
+            versions.append((role, grant["payload_hash"], str(grant["cache_generation"])))
+        return versions
+
+    async def _billing_interpretation(self, id_, key, hashed, features, pair, actor, grant_hash):
+        with self.store.transaction() as conn:
+            count = execute(
+                conn,
+                "SELECT count(*) FROM execution.web_messages WHERE conversation_id=:id",
+                id=id_,
+            ).scalar_one()
+            if count >= 200:
+                deny("CHAT_QUOTA", "At most 200 messages per conversation")
+
+        def authorize():
+            with self.store.transaction() as conn:
+                if digest(self._billing_grants(conn, id_, actor, pair)) != grant_hash:
+                    deny("WEB_SOURCE_CHANGED", "对账来源授权已变化，请重新检查。")
+
+        return await interpret(
+            self.product,
+            features,
+            conversation=id_,
+            key=key,
+            request_hash=hashed,
+            grant_hash=grant_hash,
+            authorize=authorize,
+        )
+
+    async def _assisted_billing(
+        self, id_, key, hashed, features, candidate, pair, actor, grant_hash
+    ):
+        issue = await self._billing_interpretation(
+            id_, key, hashed, features, pair, actor, grant_hash
+        )
+        if issue:
+            return ChatDraft(missing=[issue])
+        candidate.billing_intent_assisted = True
+        return candidate
+
+    @staticmethod
+    def _billing_prior_window(previous, pair):
+        if (
+            not previous
+            or previous.get("billing_pair") != pair.model_dump(mode="json")
+            or not previous["metrics"]
+        ):
+            return None
+        window = previous["metrics"][0].get("window")
+        if not window or any(metric.get("window") != window for metric in previous["metrics"]):
+            return None
+        return MetricWindow.model_validate_json(json_value(window))
+
+    async def append(self, id_, key, request, *, actor=None):
         self._key(key)
         hashed = digest(request.model_dump(mode="json"))
+        memory, timezone = None, DEFAULT_TIMEZONE
         with self.store.transaction() as conn:
             conversation = self._conversation(conn, id_)
             old = self._existing(conn, id_, key, hashed)
-            previous = (
-                execute(
-                    conn,
-                    "SELECT * FROM execution.web_messages "
-                    "WHERE conversation_id=:id AND run_id IS NOT NULL "
-                    "ORDER BY sequence DESC LIMIT 1",
-                    id=id_,
-                )
-                .mappings()
-                .one_or_none()
-            )
+            if not old and not request.upload_id:
+                profile = self.profiles.read(conn).profile
+                if profile:
+                    timezone = profile.timezone
+                if (
+                    is_followup(request.text)
+                    or CURRENCY_FOLLOWUP.search(request.text)
+                    or (request.selection.billing_pair and is_goal_menu_followup(request.text))
+                ):
+                    memory = load_memory(conn, conversation, self._payload)
         if old:
             # An edit can commit before its cancellation acknowledgement is lost.
             # Reuse the old message AND the original cancellation, never a new Run.
@@ -434,37 +617,127 @@ class ChatService:
                 self.product.ensure_no_unknown(parent["run_id"])
         # Never hold an owner/advisory/row lock across MCP or network I/O.
         draft, prior_request = None, None
+        billing_sources, billing_grant_hash = None, None
+        billing_menu_receipt = None
         if request.upload_id:
             self.store.upload(request.upload_id)
         else:
-            if previous:
-                self._payload(previous)
-                try:
-                    p = await self.product.authorize_run(previous["run_id"])
-                    prior_request = {"metrics": p["payload"]["report_scope"]["metrics"]}
-                except AgentFailure:
-                    pass  # Revoked history cannot supply even candidate scope.
+            if memory and memory.latest_candidate:
+                with self.store.transaction() as conn:
+                    previous = self._message(conn, id_, memory.latest_candidate.message_id)
+                prior_request = await self._prior_request(previous)
+            today = datetime.now(ZoneInfo(timezone)).date()
             selection = request.selection
-            if selection.dataset_id:
+            if not selection.billing_pair:
+                selection = month_followup_selection(request.text, selection, today, prior_request)
+            if pair := selection.billing_pair:
+                with self.store.transaction() as conn:
+                    grants = self._billing_grants(conn, id_, actor, pair)
+                billing_grant_hash = digest(grants)
+                projected, issue = billing_features(request.text, selection.window)
+                menu_request = (
+                    goal_menu_request(request.text, selection.window) if not projected else None
+                )
+                if menu_request and menu_request.contextual:
+                    prior_window = self._billing_prior_window(prior_request, pair)
+                    if selection.window is not None and selection.window != prior_window:
+                        prior_window = None
+                    menu_request = replace(menu_request, window=prior_window)
+                if menu_request and menu_request.window is None:
+                    draft = ChatDraft(
+                        missing=["请写明完整年月，或在确认同一账套的月度任务后使用“同月”。"]
+                    )
+                elif projected is None and menu_request is None:
+                    draft = ChatDraft(
+                        missing=[issue],
+                        billing_clarification=clarification_for(request.text, pair, issue),
+                    )
+                else:
+                    billing_sources = await self.product.billing_sources(pair)
+                    datasets = list(billing_sources.values())
+                    if {item[1] for item in grants} != {digest(dataset) for dataset in datasets}:
+                        deny("WEB_SOURCE_CHANGED", "对账来源授权已变化，请重新检查。")
+                    if menu_request:
+                        menu = eligible_goal_menu(menu_request, pair, datasets)
+                        if not menu.metrics:
+                            draft = ChatDraft(
+                                missing=["所选期间、原币或授权来源缺少可核验的已批准指标。"]
+                            )
+                        elif not selection.billing_intent_assist or len(menu.metrics) < 2:
+                            draft = goal_menu_clarification(
+                                menu, pair, "请选择要核对的指标，再审阅任务。"
+                            )
+                        else:
+                            choice = await self._billing_interpretation(
+                                id_, key, hashed, menu, pair, actor, billing_grant_hash
+                            )
+                            if choice.issue:
+                                draft = goal_menu_clarification(menu, pair, choice.issue)
+                            else:
+                                question = canonical_question(choice.metrics, menu_request.window)
+                                draft = resolve_billing_chat(question, selection, datasets)
+                                if draft.request:
+                                    draft.billing_intent_assisted = True
+                                    draft.notes.append("请确认模型从获准指标中提议的本月组合。")
+                                    if menu_request.currency:
+                                        draft.notes.append(f"原币要求 {menu_request.currency}。")
+                                    billing_menu_receipt = BillingMenuReceipt(
+                                        topic=menu_request.topic,
+                                        offered=menu.metrics,
+                                        context_message_id=(
+                                            previous["message_id"]
+                                            if menu_request.contextual
+                                            else None
+                                        ),
+                                    )
+                    else:
+                        question = canonical_question(
+                            projected.metrics, projected.window, net=projected.net
+                        )
+                        draft = resolve_billing_chat(
+                            question, selection, datasets, refund_detail=projected.refund_detail
+                        )
+                        if draft.request:
+                            if selection.billing_intent_assist:
+                                draft = await self._assisted_billing(
+                                    id_,
+                                    key,
+                                    hashed,
+                                    projected,
+                                    draft,
+                                    pair,
+                                    actor,
+                                    billing_grant_hash,
+                                )
+                            elif projected.refund_detail:
+                                draft.billing_intent_normalized = True
+                            else:
+                                literal = resolve_billing_chat(request.text, selection, datasets)
+                                if (
+                                    literal.request
+                                    and literal.request.metrics == draft.request.metrics
+                                ):
+                                    draft = literal
+                                else:
+                                    draft.billing_intent_normalized = question != request.text
+            elif selection.dataset_id:
                 datasets = [
                     await self.product.dataset(selection.dataset_id, selection.dataset_version)
                 ]
-            elif (
-                prior_request
-                and prior_request["metrics"]
-                and re.search(r"那|继续|同样|对比|比较|比呢", request.text)
-            ):
+            elif prior_request and prior_request["metrics"]:
                 m = prior_request["metrics"][0]
                 datasets = [await self.product.dataset(m["dataset_id"], m["dataset_version"])]
             else:
                 datasets = self.store.datasets()
-            draft = resolve(
-                request.text,
-                selection,
-                datasets,
-                today=datetime.now(ZoneInfo("Asia/Shanghai")).date(),
-                previous=prior_request,
-            )
+            if draft is None:
+                if (BILLING_QUESTION.search(request.text) and not selection.corpus_ids) or (
+                    selection.metric_id or ""
+                ).startswith("billing_"):
+                    draft = resolve_billing_chat(request.text, selection, datasets)
+                else:
+                    draft = resolve_chat(
+                        request.text, selection, datasets, today=today, previous=prior_request
+                    )
             if draft.request and draft.request.documents:
                 if selection.document_purpose is None:
                     draft = ChatDraft(
@@ -493,7 +766,14 @@ class ChatService:
                     draft.request = CreateTask.model_validate_json(json_value(body))
             if draft.request:
                 try:
-                    fresh = await self.product.task_payload(draft.request)
+                    fresh = await self.product.task_payload(
+                        draft.request,
+                        **(
+                            {"verified_billing_sources": billing_sources}
+                            if billing_sources is not None
+                            else {}
+                        ),
+                    )
                 except AgentFailure as exc:
                     if exc.error.code != "DOCUMENT_SCOPE_REQUIRED":
                         raise
@@ -520,6 +800,8 @@ class ChatService:
         }
         if request.supersedes:
             payload["supersedes"] = request.supersedes
+        if billing_menu_receipt:
+            payload["billing_goal_menu"] = billing_menu_receipt.model_dump(mode="json")
         if draft and draft.request and draft.request.documents:
             from datapilot.web.goal_confirmation import proposal
 
@@ -531,11 +813,16 @@ class ChatService:
             payload["goal_contract"] = snapshot
         if len(json_value(payload).encode()) > 24576:
             deny("GOAL_SIZE", "合同过大，请缩小数据与文档范围")
+        response_grants = None
         with self.store.transaction() as conn:
             self._lock(conn)
             self._conversation(conn, id_)
             row = self._existing(conn, id_, key, hashed)
             if not row:
+                if billing_grant_hash is not None and billing_grant_hash != digest(
+                    self._billing_grants(conn, id_, actor, request.selection.billing_pair)
+                ):
+                    deny("WEB_SOURCE_CHANGED", "对账来源授权已变化，请重新检查。")
                 if request.supersedes:
                     parent = self._message(conn, id_, request.supersedes)
                     if parent["run_id"]:
@@ -553,6 +840,8 @@ class ChatService:
                 ).scalar_one()
                 if count >= 200:
                     deny("CHAT_QUOTA", "At most 200 messages per conversation")
+                if memory and count != memory.metadata.last_sequence:
+                    deny("CHAT_MEMORY_CONFLICT", "会话已有新消息，请根据最新上下文重试。")
                 row = (
                     execute(
                         conn,
@@ -571,9 +860,29 @@ class ChatService:
                     .mappings()
                     .one()
                 )
+                response_grants = billing_grant_hash
         if request.supersedes and parent["run_id"]:
             await self.product.cancel_runtime(parent["run_id"])
-        return await self._view(row)
+        return await self._view(row, verified_billing_grants=response_grants, actor=actor)
+
+    async def _prior_request(self, row):
+        if row["run_id"]:
+            try:
+                prior = await self.product.authorize_run(row["run_id"])
+            except AgentFailure:
+                return None  # A revoked Run cannot supply a follow-up candidate.
+            scope = prior["payload"]["report_scope"]
+            result = {"metrics": scope["metrics"]}
+            if scope.get("billing_pair") and not prior.get("cancel_requested"):
+                result["billing_pair"] = scope["billing_pair"]
+            return result
+        payload = self._payload(row)
+        if payload.get("goal_contract"):
+            return None  # A pending document contract needs its own explicit review.
+        view = await self._view(row)
+        if view.draft and view.draft.request and not view.draft.request.billing_pair:
+            return {"metrics": [m.model_dump(mode="json") for m in view.draft.request.metrics]}
+        return None
 
     async def launch(self, conversation_id, message_id, confirmed, *, decision=None, actor=None):
         if not confirmed:
@@ -609,7 +918,52 @@ class ChatService:
         request = CreateTask.model_validate_json(json_value(p["draft"]["request"]))
         if request.documents:
             deny("GOAL_CONFIRMATION_REQUIRED", "旧候选须重新审阅当前有限合同")
-        if request.question != p["text"] or not request.require_review:
+        question = p["text"]
+        projected = p["draft"].get("billing_intent_assisted") or p["draft"].get(
+            "billing_intent_normalized"
+        )
+        if receipt := p.get("billing_goal_menu"):
+            receipt = BillingMenuReceipt.model_validate_json(json_value(receipt))
+            pair = request.billing_pair
+            if (
+                not p["draft"].get("billing_intent_assisted")
+                or not pair
+                or not request.metrics
+                or request.billing_refund_detail
+            ):
+                deny("CHAT_CORRUPT")
+            window = request.metrics[0].window
+            menu_request = goal_menu_request(question, window)
+            ids = tuple(metric.metric_id for metric in request.metrics)
+            if (
+                not window
+                or any(metric.window != window for metric in request.metrics)
+                or not menu_request
+                or menu_request.topic != receipt.topic
+                or menu_request.contextual != bool(receipt.context_message_id)
+                or len(set(receipt.offered)) != len(receipt.offered)
+                or not set(receipt.offered) <= set(GOAL_MENU_METRICS[receipt.topic])
+                or not valid_menu_metrics(ids, GoalMenu(menu_request, receipt.offered))
+            ):
+                deny("CHAT_CORRUPT")
+            if receipt.context_message_id:
+                with self.store.transaction() as conn:
+                    anchor = self._message(conn, conversation_id, receipt.context_message_id)
+                if anchor["sequence"] >= row["sequence"]:
+                    deny("CHAT_CORRUPT")
+                previous = await self._prior_request(anchor)
+                if self._billing_prior_window(previous, pair) != window:
+                    deny("RECOVERY_VERSION", "追问绑定的原对账月份或账套授权已变化。")
+            question = canonical_question(ids, window)
+        elif projected:
+            selected = request.billing_refund_detail
+            features, issue = billing_features(
+                question, selected.refund_window if selected else None
+            )
+            if issue or not request.billing_pair or features.refund_detail != selected:
+                deny("CHAT_CORRUPT")
+            question = canonical_question(features.metrics, features.window, net=features.net)
+        if request.question != question or not request.require_review:
             deny("CHAT_CORRUPT")
         payload = await self.product.task_payload(request)
         if digest(payload) != p["draft"].get("authorization_sha256"):
@@ -617,6 +971,8 @@ class ChatService:
         with self.store.transaction() as conn:
             self._lock(conn)
             self._conversation(conn, conversation_id)
+            if projected:
+                self.store.active_session(conn, actor)
             current = (
                 execute(
                     conn,

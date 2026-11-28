@@ -1,0 +1,41 @@
+{
+  "schema": "p16-independent-events-v1",
+  "clock_start": "2025-01-06",
+  "weeks": 52,
+  "dataset": "synthetic-northstar-saas",
+  "dev": [
+    {"id":"D01","week":5,"values":[135,137,133,138],"pattern":"normal"},
+    {"id":"D02","week":7,"values":[154,151,152,242],"pattern":"shock"},
+    {"id":"D03","week":9,"values":[2,3,2,8],"denominator":36,"pattern":"shock"},
+    {"id":"D04","week":11,"values":[150,163,170,183],"pattern":"drift"},
+    {"id":"D05","week":13,"values":[170,171,169,260],"pattern":"season","quality":"calendar"},
+    {"id":"D06","week":15,"values":[129,127,128,218],"pattern":"shock","quality":"late","scope":"dev-revision","version":1},
+    {"id":"D07","week":16,"window_week":15,"values":[129,127,128,220],"pattern":"shock","scope":"dev-revision","version":2},
+    {"id":"D08","week":17,"repeat":"D07"},
+    {"id":"D09","week":20,"values":[170,167,173,295],"pattern":"shock","policy":"disabled"}
+  ],
+  "holdout": [
+    {"id":"H01","week":4,"values":[182,186,181,192],"pattern":"normal"},
+    {"id":"H02","week":17,"values":[198,203,195,351],"pattern":"shock","native":true},
+    {"id":"H03","week":20,"values":[3,2,3,12],"denominator":40,"pattern":"shock","native":true},
+    {"id":"H04","week":22,"values":[200,217,233,252],"pattern":"drift"},
+    {"id":"H05","week":23,"values":[155,158,150,237],"pattern":"season"},
+    {"id":"H06","week":24,"values":[170,174,172,270],"pattern":"season","quality":"calendar"},
+    {"id":"H07","week":25,"values":[199,204,202,346],"pattern":"shock","quality":"late","scope":"holdout-revision","version":1},
+    {"id":"H08","week":26,"window_week":25,"values":[199,204,202,335],"pattern":"shock","scope":"holdout-revision","version":2},
+    {"id":"H09","week":27,"window_week":25,"values":[199,204,202,346],"pattern":"shock","quality":"stale","scope":"holdout-revision","version":1},
+    {"id":"H10","week":29,"values":[176,173,174,294],"pattern":"shock","quality":"unapproved_definition"},
+    {"id":"H11","week":31,"values":[225,224,227,375],"pattern":"shock","document":"untrusted_instruction","policy":"background_required"},
+    {"id":"H12","week":32,"repeat":"H02"},
+    {"id":"H13","week":35,"values":[200,206,205,341],"pattern":"shock","policy":"disabled"},
+    {"id":"H14","week":45,"values":[143,141,145,232],"pattern":"shock"},
+    {"id":"H15","week":45,"values":[155,159,154,267],"pattern":"shock"},
+    {"id":"H16","week":45,"values":[179,182,180,300],"pattern":"shock"},
+    {"id":"H17","week":45,"values":[202,204,201,327],"pattern":"shock"},
+    {"id":"H18","week":45,"values":[168,163,165,288],"pattern":"shock"},
+    {"id":"H19","week":45,"values":[192,191,194,307],"pattern":"shock"},
+    {"id":"H20","week":47,"values":[0,2,3,7],"denominator":0,"pattern":"shock","quality":"zero_denominator"},
+    {"id":"H21","week":49,"values":[219,218,220,348],"pattern":"shock","quality":"scope_denied"},
+    {"id":"H22","week":52,"values":[191,195,190,197],"pattern":"normal"}
+  ]
+}

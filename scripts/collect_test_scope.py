@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+DEDICATED_LANES = ("p10a", "p10b", "p16")
+
 
 class Scope:
     def pytest_collection_finish(self, session):
@@ -15,20 +17,38 @@ class Scope:
         ids = [item.nodeid for item in items]
         if len(set(ids)) != len(ids):
             raise ValueError("CI collection contains duplicate test identities")
-        integration = [item for item in items if item.get_closest_marker("integration")]
-        live_only = [
-            item
-            for item in items
-            if item.get_closest_marker("live") and not item.get_closest_marker("integration")
-        ]
+        lanes = {lane: [] for lane in ("nonintegration", "pg", *DEDICATED_LANES, "live")}
+        live_only = 0
+        for item in items:
+            pg = item.get_closest_marker("integration") is not None
+            live = item.get_closest_marker("live") is not None
+            dedicated = [lane for lane in DEDICATED_LANES if item.get_closest_marker(lane)]
+            if dedicated and (len(dedicated) != 1 or not pg or live):
+                raise ValueError(
+                    "Dedicated rehearsals require exactly one dedicated marker and no Live"
+                )
+            lane = "pg" if pg else "nonintegration"
+            if dedicated:
+                lane = dedicated[0]
+            elif live:
+                lane = "live"
+            lanes[lane].append(item.nodeid)
+            live_only += int(live and not pg)
         self.result = {
-            "scope": "full-ci",
-            "full_ci": True,
+            "scope": "standard-ci",
+            "full_ci": False,
             "planned_tests": len(items),
-            "planned_pg_tests": len(integration),
-            "planned_nonintegration_tests": len(items) - len(integration) - len(live_only),
-            "planned_live_only_tests": len(live_only),
+            "planned_ci_tests": len(lanes["pg"]) + len(lanes["nonintegration"]),
+            "planned_pg_tests": len(lanes["pg"]),
+            "planned_nonintegration_tests": len(lanes["nonintegration"]),
+            **{f"planned_{lane}_tests": len(lanes[lane]) for lane in DEDICATED_LANES},
+            "planned_live_tests": len(lanes["live"]),
+            "planned_live_only_tests": live_only,
             "nodeids_sha256": hashlib.sha256("\n".join(ids).encode()).hexdigest(),
+            "lane_nodeids_sha256": {
+                lane: hashlib.sha256("\n".join(nodes).encode()).hexdigest()
+                for lane, nodes in lanes.items()
+            },
             "ci_result": "NOT_RUN",
         }
 

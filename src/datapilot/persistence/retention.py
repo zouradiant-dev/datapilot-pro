@@ -1,5 +1,6 @@
 """Explicit whole-thread purge under a separate maintenance role. Default is dry-run."""
 
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -9,9 +10,10 @@ from sqlalchemy.engine import make_url
 
 from datapilot.config import Settings
 from datapilot.contracts import AgentFailure
+from datapilot.db.tenant_cell import assert_cell_connection
 from datapilot.ingestion.common import digest
 from datapilot.orchestration.coordinator import Coordinator
-from datapilot.persistence.backend import execute, json_value
+from datapilot.persistence.backend import CACHE_WRITE_LOCK, execute, json_value
 from datapilot.persistence.inspection import NoModel
 from datapilot.persistence.session import serializer
 
@@ -24,26 +26,49 @@ def blocked(reason):
 
 
 class Retainer:
-    def __init__(self, url):
+    def __init__(self, url, *, tenant_id=None):
         if make_url(url).username != "datapilot_maintenance":
             blocked("Only the isolated maintenance identity can plan or execute retention")
-        self.engine = sa.create_engine(url, hide_parameters=True, isolation_level="SERIALIZABLE")
-        with self.engine.connect() as conn:
-            unsafe = conn.exec_driver_sql(
-                "SELECT rolsuper OR rolcreatedb OR rolcreaterole "
-                "OR rolinherit OR rolbypassrls FROM pg_roles WHERE rolname=current_user"
-            ).scalar_one()
-            if (
-                unsafe
-                or conn.exec_driver_sql(
-                    "SELECT count(*) FROM pg_auth_members WHERE "
-                    "member=(SELECT oid FROM pg_roles WHERE rolname=current_user)"
+        self.tenant_id = tenant_id
+        self.engine = sa.create_engine(
+            url,
+            hide_parameters=True,
+            isolation_level="SERIALIZABLE",
+            connect_args={"connect_timeout": 5} if tenant_id is not None else {},
+        )
+        try:
+            with self.engine.connect() as conn:
+                unsafe = conn.exec_driver_sql(
+                    "SELECT current_user <> 'datapilot_maintenance' "
+                    "OR session_user <> current_user OR rolsuper OR rolcreatedb OR rolcreaterole "
+                    "OR rolinherit OR rolbypassrls FROM pg_roles WHERE rolname=current_user"
                 ).scalar_one()
-            ):
-                blocked("Maintenance must have no inherited or privileged role")
+                if (
+                    unsafe
+                    or conn.exec_driver_sql(
+                        "SELECT count(*) FROM pg_auth_members WHERE "
+                        "member=(SELECT oid FROM pg_roles WHERE rolname=current_user)"
+                    ).scalar_one()
+                ):
+                    blocked("Maintenance must have no inherited or privileged role")
+                if self.tenant_id is not None:
+                    assert_cell_connection(conn, self.tenant_id)
+        except BaseException:
+            self.engine.dispose()
+            raise
 
     def close(self):
         self.engine.dispose()
+
+    @contextmanager
+    def _transaction(self):
+        with self.engine.begin() as conn:
+            if self.tenant_id is not None:
+                conn.exec_driver_sql("SET LOCAL statement_timeout = '15s'")
+                conn.exec_driver_sql("SET LOCAL lock_timeout = '3s'")
+                conn.exec_driver_sql("SET LOCAL transaction_timeout = '30s'")
+                assert_cell_connection(conn, self.tenant_id)
+            yield conn
 
     def _check(self, conn, run_id):
         conn.exec_driver_sql("SET LOCAL search_path=checkpoints,pg_catalog")
@@ -88,8 +113,10 @@ class Retainer:
         payload = execute(
             conn, "SELECT payload FROM execution.ledger WHERE run_id=:r", r=run_id
         ).scalar_one()
-        if digest(payload["state"]) != payload["sha256"] or payload["state"].get("pending"):
-            blocked("Budget is corrupt or reservations are outstanding")
+        if digest(payload["state"]) != payload["sha256"]:
+            blocked("Budget ledger integrity is inconsistent")
+        if payload["state"].get("pending"):
+            blocked("Budget reservations are outstanding")
         version = conn.exec_driver_sql(
             "SELECT max(v) FROM checkpoints.checkpoint_migrations"
         ).scalar_one()
@@ -101,8 +128,10 @@ class Retainer:
         )
         snapshot = engine.graph.get_state({"configurable": {"thread_id": run_id}})
         state = snapshot.values
-        if not state or state.get("run_id") != run_id or snapshot.next or snapshot.interrupts:
-            blocked("Missing, active, paused or awaiting-review checkpoint")
+        if not state or state.get("run_id") != run_id:
+            blocked("Checkpoint is missing or inconsistent")
+        if snapshot.next or snapshot.interrupts:
+            blocked("Active, paused or awaiting-review checkpoint")
         if state.get("status") not in {"succeeded", "unavailable", "failed", "cancelled"}:
             blocked("Only a verified terminal graph state can be purged")
         # Never delete an artifact referenced by another run, even if such a reference
@@ -147,13 +176,75 @@ class Retainer:
         return {"run_id": run_id, "eligible": True, "counts": counts, "plan_hash": digest(pin)}
 
     def plan(self, run_id):
-        with self.engine.begin() as conn:
+        with self._transaction() as conn:
             return self._check(conn, run_id)
+
+    def _cache_plan(self, conn):
+        execute(conn, CACHE_WRITE_LOCK)
+        rows = execute(
+            conn,
+            "SELECT cache_key,entry_hash,expires_at,entry FROM execution.web_metric_cache "
+            "WHERE expires_at<=clock_timestamp() ORDER BY cache_key LIMIT 256",
+        ).all()
+        # The local PostgreSQL database identity keeps identical plans in different
+        # databases from being interchangeable.
+        database = execute(
+            conn,
+            "SELECT current_database(),oid,inet_server_addr()::text,inet_server_port() "
+            "FROM pg_database WHERE datname=current_database()",
+        ).one()
+        plan = {
+            "scope": "expired_metric_cache",
+            "counts": {"execution.web_metric_cache": len(rows)},
+            "plan_hash": digest(
+                {
+                    "version": "p11c-cache-retention-v1",
+                    "database": list(database),
+                    "entries": [
+                        [key, sha, at.isoformat(), digest(entry)] for key, sha, at, entry in rows
+                    ],
+                }
+            ),
+        }
+        return plan, [row.cache_key for row in rows]
+
+    def cache_retention(self, *, apply=False, reviewed=False, confirm_hash=None):
+        if apply and (reviewed is not True or not confirm_hash):
+            blocked("Explicit reviewed confirmation of a current cache dry-run is required")
+        with self._transaction() as conn:
+            plan, keys = self._cache_plan(conn)
+            if not apply:
+                return {**plan, "status": "dry_run"}
+            if plan["plan_hash"] != confirm_hash:
+                blocked("Cache plan changed; dry-run and review again")
+            removed = (
+                execute(
+                    conn,
+                    "DELETE FROM execution.web_metric_cache WHERE cache_key=ANY(:keys) "
+                    "AND expires_at<=clock_timestamp() RETURNING cache_key",
+                    keys=keys,
+                )
+                .scalars()
+                .all()
+            )
+            if set(removed) != set(keys):
+                blocked("Cache entries changed during retention")
+            execute(
+                conn,
+                "INSERT INTO execution.retention_audit "
+                "(audit_id,run_id_hash,plan_hash,counts) "
+                "VALUES (:a,:scope,:p,CAST(:c AS jsonb))",
+                a=str(uuid4()),
+                scope=digest({"scope": plan["scope"]}),
+                p=confirm_hash,
+                c=json_value(plan["counts"]),
+            )
+        return {**plan, "status": "purged"}
 
     def purge(self, run_id, *, reviewed=False, confirm_hash=None, fault=None):
         if reviewed is not True or not confirm_hash:
             blocked("Explicit reviewed confirmation of a current dry-run plan is required")
-        with self.engine.begin() as conn:
+        with self._transaction() as conn:
             plan = self._check(conn, run_id)
             if plan["plan_hash"] != confirm_hash:
                 blocked("Plan changed; dry-run and review again")
@@ -187,11 +278,24 @@ class Retainer:
     def hold(self, run_id, *, active, reason):
         if not 1 <= len(reason) <= 128:
             blocked("Use a bounded non-sensitive hold reason")
-        with self.engine.begin() as conn:
+        with self._transaction() as conn:
             if not execute(
                 conn, "SELECT pg_try_advisory_xact_lock(hashtextextended(:r,6157))", r=run_id
             ).scalar_one():
                 blocked("A retention transaction is active")
+            cell_function = conn.exec_driver_sql(
+                "SELECT pg_catalog.to_regprocedure('execution.p10a_current_tenant()')"
+            ).scalar_one()
+            if (
+                cell_function is not None
+                and conn.exec_driver_sql(
+                    "SELECT execution.p10a_current_tenant() IS NOT NULL"
+                ).scalar_one()
+            ):
+                if not execute(
+                    conn, "SELECT 1 FROM execution.runs WHERE run_id=:r", r=run_id
+                ).first():
+                    blocked("Run is missing in the bound tenant cell")
             execute(
                 conn,
                 "INSERT INTO execution.retention_holds(run_id,active,reason) "

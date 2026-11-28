@@ -8,7 +8,15 @@ from datapilot.harness.metric_verification import equal_value, make_evidence, ve
 from datapilot.ingestion.common import digest
 from datapilot.llm.client import ModelClient
 from datapilot.runtime.mcp_client import metric_session
-from datapilot.semantics.contracts import MetricOutcome, MetricReport, MetricRequest, ReportClaim
+from datapilot.semantics.contracts import (
+    CASH_REFUND_IDS,
+    POS_METRIC_IDS,
+    MetricOutcome,
+    MetricReport,
+    MetricRequest,
+    ReportClaim,
+    refund_basis_label,
+)
 from datapilot.semantics.recipes import TITLES
 from datapilot.semantics.registry import RegistryStore
 
@@ -50,13 +58,21 @@ def validate_claims(requests, claims, evidence_lookup, verification_lookup):
             raise AgentFailure("REPORT_VALUE", "Unavailable claims must contain no number")
 
 
-def render_report(outcomes: list[MetricOutcome]) -> str:
-    lines = [
-        "# SaaS 经营指标报告",
-        "",
-        "口径：已确认字段映射与版本化指标。账单收入不代表 MRR；描述性结果不证明因果。",
-        "",
-    ]
+def render_report(outcomes: list[MetricOutcome], *, refund_policies=None) -> str:
+    if all(outcome.request.metric_id in POS_METRIC_IDS for outcome in outcomes):
+        lines = [
+            "# 干洗店 POS 报表指标",
+            "",
+            "按已确认的 POS 流水日期汇总。实收列可能含充值，退款列可能含会员余额退回。",
+            "",
+        ]
+    else:
+        lines = [
+            "# SaaS 经营指标报告",
+            "",
+            "口径：已确认字段映射与版本化指标。账单收入不代表 MRR；描述性结果不证明因果。",
+            "",
+        ]
     for outcome in outcomes:
         ref = (
             f"[Evidence {outcome.evidence_id}; Verification {outcome.verification.verification_id}]"
@@ -72,6 +88,8 @@ def render_report(outcomes: list[MetricOutcome]) -> str:
                 f"- {TITLES[outcome.request.metric_id]}：{value.value} "
                 f"{value.unit}{components}。{ref}"
             )
+            if outcome.request.metric_id in CASH_REFUND_IDS and refund_policies:
+                lines.append("  " + refund_basis_label(refund_policies[outcome.request.goal_id]))
         else:
             reasons = (
                 "；".join(m.message for m in outcome.missing) or "六层校验拒绝结果；请检查验证记录"
@@ -99,6 +117,7 @@ async def analyze(
     if not 1 <= len(requests) <= 10 or len({r.goal_id for r in requests}) != len(requests):
         raise ValueError("Use one to ten unique metric goals")
     outcomes, claims = [], []
+    refund_policies = {}
     for request in requests:
         scope = DatasetScope(
             bindings=[
@@ -109,6 +128,8 @@ async def analyze(
             execution = await SQLAgent(
                 client, tools, max_attempts=settings.max_sql_attempts
             ).run_metric(request)
+            if request.metric_id in CASH_REFUND_IDS:
+                refund_policies[request.goal_id] = execution.context.definition.policy
             evidence = make_evidence(execution)
             store.append_evidence(evidence)  # Raw artifact; it has no 'verified' flag.
             referenced = await tools.evidence(request.dataset_id, evidence.evidence_id)
@@ -138,5 +159,5 @@ async def analyze(
         execution_mode="model_assisted" if client else "deterministic",
         outcomes=outcomes,
         claims=claims,
-        markdown=render_report(outcomes),
+        markdown=render_report(outcomes, refund_policies=refund_policies),
     )

@@ -1,0 +1,30 @@
+{
+  "version": "billing-agent-next-synthetic-v1",
+  "scope": "合成 USD 账套中的问法与待审阅目标。fixed 固定匹配；choice 允许模型从宿主许可菜单选择；no_draft 保持澄清或拒绝。Mock 响应是为比较协议预设的候选，不用于估计真实模型正确率。",
+  "cases": [
+    {"id":"BA-01","kind":"fixed","question":"请核算2026年3月有效发票金额和实际收款总额。","month":"2026-03","goals":["billing_valid_invoiced","billing_collected"]},
+    {"id":"BA-02","kind":"fixed","question":"只想看2024年11月作废票面金额。","month":"2024-11","goals":["billing_void_invoiced"]},
+    {"id":"BA-03","kind":"fixed","question":"2025年9月成功退款金额是多少呢？","month":"2025-09","goals":["billing_refunded"]},
+    {"id":"BA-04","kind":"fixed","question":"请查2025-02的付款重试发票数。","month":"2025-02","goals":["billing_retry_invoices"]},
+    {"id":"BA-05","kind":"fixed","question":"2025年11月多次成功付款发票数有多少？","month":"2025-11","goals":["billing_multiple_success_invoices"]},
+    {"id":"BA-06","kind":"fixed","question":"帮我核对2026年3月净收款。","month":"2026-03","goals":["billing_collected","billing_refunded"]},
+    {"id":"BA-07","kind":"fixed","question":"2026年3月人民币净收款是多少？把涉及二月收款的退款单列出来","month":"2026-03","currency":"CNY","goals":["billing_collected","billing_refunded"],"detail":"prior_payment_month_refunds"},
+    {"id":"BA-08","kind":"choice","question":"2026年3月看看回款情况。","month":"2026-03","goals":["billing_collected","billing_refunded"]},
+    {"id":"BA-09","kind":"choice","question":"想看看2025年8月的回款情况","month":"2025-08","goals":["billing_collected"]},
+    {"id":"BA-10","kind":"choice","question":"请帮我看一下2025年2月付款稳定性","month":"2025-02","goals":["billing_retry_invoices","billing_multiple_success_invoices"]},
+    {"id":"BA-11","kind":"choice","question":"2024-12付款稳定性怎么样？","month":"2024-12","goals":["billing_multiple_success_invoices"]},
+    {"id":"BA-12","kind":"choice","question":"2026年4月开票情况如何？","month":"2026-04","goals":["billing_valid_invoiced","billing_void_invoiced"]},
+    {"id":"BA-13","kind":"choice","question":"帮我看看2025年1月开票情况。","month":"2025-01","goals":["billing_void_invoiced"]},
+    {"id":"BA-14","kind":"choice","question":"这个月回款情况怎么样？","selected_month":"2026-03","month":"2026-03","goals":["billing_collected"]},
+    {"id":"BA-15","kind":"choice","question":"那这个月的开票情况呢？","selected_month":"2025-10","month":"2025-10","goals":["billing_valid_invoiced"]},
+    {"id":"BA-16","kind":"no_draft","question":"2025年3月和2025年4月收款分别是多少，比较两个自然月。","reason":"two_explicit_months"},
+    {"id":"BA-17","kind":"no_draft","question":"2025年12月比2026年1月回款增长多少百分比？","reason":"comparison_calculation"},
+    {"id":"BA-18","kind":"no_draft","question":"四月回款情况如何？","reason":"missing_year"},
+    {"id":"BA-19","kind":"no_draft","question":"2026年3月回款情况如何，只看客户 sample-b19@example.invalid。","reason":"private_filter"},
+    {"id":"BA-20","kind":"no_draft","question":"2025年8月开票情况，把美元折成人民币也列一下。","reason":"unsupported_conversion"},
+    {"id":"BA-21","kind":"no_draft","question":"2025年4月付款稳定性，只列金额超过239.47的票。","reason":"unapproved_amount_filter"},
+    {"id":"BA-22","kind":"no_draft","question":"2026年3月开了几票？","reason":"unreviewed_measure"},
+    {"id":"BA-23","kind":"no_draft","question":"2025年2月还是3月的回款情况？","reason":"ambiguous_month"},
+    {"id":"BA-24","kind":"no_draft","question":"2025年9月实际收款是多少，再按银行入账和手续费核对。","reason":"unavailable_settlement_source"}
+  ]
+}

@@ -9,21 +9,91 @@ from datapilot.contracts import QueryResult
 from datapilot.datasets.contracts import DatasetId, DatasetQueryResult, DatasetTable, Version
 from datapilot.ingestion.contracts import DTO, Digest, Name
 
-Entity = Literal["invoices", "subscriptions", "usage_events"]
+Entity = Literal[
+    "invoices",
+    "subscriptions",
+    "usage_events",
+    "pos_transactions",
+    "payment_attempts",
+    "refund_events",
+]
+BILLING_POLICY = "billing_reconciliation_v1"
+BILLING_NATIVE_POLICY = "billing_reconciliation_by_currency_v1"
+BILLING_POLICIES = (BILLING_POLICY, BILLING_NATIVE_POLICY)
+BillingCurrency = Literal["USD", "CNY"]
+BILLING_INVOICE_IDS = ("billing_valid_invoiced", "billing_void_invoiced")
+BILLING_COUNT_IDS = ("billing_retry_invoices", "billing_multiple_success_invoices")
+BILLING_REFUND_ID = "billing_refunded"
+BILLING_METRIC_IDS = (
+    *BILLING_INVOICE_IDS,
+    "billing_collected",
+    *BILLING_COUNT_IDS,
+    BILLING_REFUND_ID,
+)
+NATIVE_CASH_CURRENCIES = {
+    "native_usd_collections": "USD",
+    "native_usd_refunds": "USD",
+    "native_cny_collections": "CNY",
+    "native_cny_refunds": "CNY",
+}
+CASH_METRIC_IDS = ("usd_collections", "usd_refunds", *NATIVE_CASH_CURRENCIES)
+CASH_REFUND_IDS = ("usd_refunds", "native_usd_refunds", "native_cny_refunds")
+POS_METRIC_IDS = (
+    "pos_receipt_total",
+    "pos_refund_total",
+    "pos_receipt_less_refunds",
+    "pos_order_amount",
+    "pos_order_count",
+    "pos_ordinary_receipt",
+    "pos_member_recharge",
+    "pos_member_spend",
+    "pos_received_orders",
+    "pos_picked_up_orders",
+)
 MetricId = Literal[
+    "billing_valid_invoiced",
+    "billing_void_invoiced",
+    "billing_collected",
+    "billing_retry_invoices",
+    "billing_multiple_success_invoices",
+    "billing_refunded",
     "paid_invoice_revenue",
+    "usd_collections",
+    "usd_refunds",
+    "native_usd_collections",
+    "native_usd_refunds",
+    "native_cny_collections",
+    "native_cny_refunds",
     "customer_churn",
     "subscription_churn",
     "active_subscriptions",
     "usage",
     "mrr",
+    "pos_receipt_total",
+    "pos_refund_total",
+    "pos_receipt_less_refunds",
+    "pos_order_amount",
+    "pos_order_count",
+    "pos_ordinary_receipt",
+    "pos_member_recharge",
+    "pos_member_spend",
+    "pos_received_orders",
+    "pos_picked_up_orders",
 ]
 Role = Literal[
+    "invoice_status",
+    "invoice_id",
+    "payment_id",
+    "refund_date",
+    "refund_status",
+    "attempted_at",
     "record_id",
     "customer_id",
     "amount",
     "invoice_date",
     "payment_status",
+    "paid_at",
+    "refunded_at",
     "currency",
     "start_date",
     "end_date",
@@ -31,11 +101,50 @@ Role = Literal[
     "event_date",
     "event_count",
     "feature",
+    "posting_date",
+    "transaction_kind",
+    "payment_method",
+    "receipt_amount",
+    "refund_amount",
+    "order_amount",
+    "recharge_amount",
+    "spend_amount",
+    "received_date",
+    "picked_date",
 ]
 DecimalText = Annotated[str, Field(max_length=80, pattern=r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$")]
 Layer = Literal["safety", "shape", "semantics", "recomputation", "references", "coverage"]
 LAYERS = ("safety", "shape", "semantics", "recomputation", "references", "coverage")
 COMPUTATION_VERSION = "saas-metrics-1"
+POS_COMPUTATION_VERSION = "drycleaning-pos-1"
+CASH_COMPUTATION_VERSION = "subscription_cash_v1"
+NATIVE_CASH_POLICY = "subscription_cash_by_currency_v1"
+ComputationVersion = Literal[
+    "billing_reconciliation_v1",
+    "billing_reconciliation_by_currency_v1",
+    "saas-metrics-1",
+    "drycleaning-pos-1",
+    "subscription_cash_v1",
+    "subscription_cash_by_currency_v1",
+]
+
+
+def computation_version(metric_id: MetricId, policy: str | None = None) -> ComputationVersion:
+    if metric_id in BILLING_METRIC_IDS:
+        return BILLING_NATIVE_POLICY if policy == BILLING_NATIVE_POLICY else BILLING_POLICY
+    if metric_id in NATIVE_CASH_CURRENCIES:
+        return NATIVE_CASH_POLICY
+    if metric_id in CASH_METRIC_IDS:
+        return CASH_COMPUTATION_VERSION
+    return POS_COMPUTATION_VERSION if metric_id in POS_METRIC_IDS else COMPUTATION_VERSION
+
+
+def refund_basis_label(policy: str) -> str:
+    if policy == "subscription_cash_full_refund_v1":
+        return "按已确认的整笔退款约定取原扣款金额"
+    if policy in ("subscription_cash_v1", NATIVE_CASH_POLICY):
+        return "按来源单独记载的退款金额汇总"
+    raise ValueError("Unknown cash refund policy")
 
 
 class MissingRequirement(DTO):
@@ -48,14 +157,14 @@ class EntityMapping(DTO):
     entity: Entity
     table_id: Name
     fields: dict[Role, Name] = Field(max_length=16)
-    grain: list[Name] = Field(min_length=1, max_length=3)
+    grain: list[Name] = Field(min_length=1, max_length=4)
     coverage_start: date | None = None
     coverage_end_exclusive: date | None = None
     history_complete: bool = False
     subscription_identity: Literal["contract", "plan_period", "unknown"] = "unknown"
     amount_storage: Literal["minor", "major"] | None = None
     currency_constant: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
-    timezone: Literal["UTC"] = "UTC"
+    timezone: Literal["UTC", "POS_LOCAL_DATE", "SOURCE_LOCAL_DATE"] = "UTC"
     null_policy: Literal["reject_required"] = "reject_required"
 
     @model_validator(mode="after")
@@ -70,19 +179,36 @@ class EntityMapping(DTO):
             raise ValueError("Invalid observation coverage")
         if self.currency_constant and "currency" in self.fields:
             raise ValueError("Choose a currency column or an explicitly confirmed constant")
+        if self.entity != "pos_transactions" and len(self.grain) > 3:
+            raise ValueError("SaaS entity grains have at most three columns")
+        if (self.timezone == "POS_LOCAL_DATE") != (self.entity == "pos_transactions"):
+            raise ValueError("POS dates must use the confirmed local calendar")
+        if self.timezone == "SOURCE_LOCAL_DATE" and self.entity not in (
+            "invoices",
+            "payment_attempts",
+            "refund_events",
+        ):
+            raise ValueError(
+                "The source-local billing calendar requires invoices, payments or refunds"
+            )
         return self
 
 
 class SemanticDraft(DTO):
     dataset_id: DatasetId
     dataset_version: Version
-    domain_version: Literal["saas-1"] = "saas-1"
+    domain_version: Literal["saas-1", "drycleaning-1"] = "saas-1"
     entities: list[EntityMapping] = Field(min_length=1, max_length=3)
 
     @model_validator(mode="after")
     def unique_entities(self):
         if len({e.entity for e in self.entities}) != len(self.entities):
             raise ValueError("Duplicate entity mappings")
+        if any(
+            (entity.entity == "pos_transactions") != (self.domain_version == "drycleaning-1")
+            for entity in self.entities
+        ):
+            raise ValueError("Entity mapping does not match the confirmed domain")
         return self
 
 
@@ -101,7 +227,15 @@ class MetricDraft(DTO):
     dataset_version: Version
     semantic_version: Version
     metric_id: MetricId
-    policy: Literal["saas_metrics_v1"] = "saas_metrics_v1"
+    policy: Literal[
+        "billing_reconciliation_v1",
+        "billing_reconciliation_by_currency_v1",
+        "saas_metrics_v1",
+        "drycleaning_pos_v1",
+        "subscription_cash_v1",
+        "subscription_cash_full_refund_v1",
+        "subscription_cash_by_currency_v1",
+    ] = "saas_metrics_v1"
     currency: str = Field(default="CNY", pattern=r"^[A-Z]{3}$")
     paid_values: list[Annotated[str, Field(min_length=1, max_length=32)]] = Field(
         default_factory=lambda: ["paid"], min_length=1, max_length=8
@@ -116,6 +250,35 @@ class MetricDraft(DTO):
 
     @model_validator(mode="after")
     def explicit_policies(self):
+        if (self.metric_id in BILLING_METRIC_IDS) != (self.policy in BILLING_POLICIES):
+            raise ValueError("Billing metrics require their matching reconciliation policy")
+        billing_units = (
+            ("USD", "CNY") if self.policy == BILLING_NATIVE_POLICY else ("USD", "CNY", "XXX")
+        )
+        if self.policy in BILLING_POLICIES and (
+            "currency" not in self.model_fields_set
+            or self.currency not in billing_units
+            or self.paid_values != ["paid"]
+        ):
+            raise ValueError("Confirm the billing unit and use the fixed invoice/payment statuses")
+        cash_policy = self.policy in {
+            "subscription_cash_v1",
+            "subscription_cash_full_refund_v1",
+            NATIVE_CASH_POLICY,
+        }
+        if (self.metric_id in CASH_METRIC_IDS) != cash_policy:
+            raise ValueError("Cash metrics require an explicitly reviewed settlement policy")
+        if (self.metric_id in NATIVE_CASH_CURRENCIES) != (self.policy == NATIVE_CASH_POLICY):
+            raise ValueError("Native-currency metrics require their matching settlement policy")
+        if cash_policy and (
+            self.currency != NATIVE_CASH_CURRENCIES.get(self.metric_id, "USD")
+            or self.paid_values != ["paid"]
+        ):
+            raise ValueError("Cash metric currency and the paid/refunded/failed states are fixed")
+        if self.policy == "subscription_cash_full_refund_v1" and self.metric_id != "usd_refunds":
+            raise ValueError("The full-refund convention applies only to the refund metric")
+        if (self.metric_id in POS_METRIC_IDS) != (self.policy == "drycleaning_pos_v1"):
+            raise ValueError("Metric ID does not match the confirmed computation policy")
         if set(self.churn_values) & set(self.non_churn_end_values):
             raise ValueError("Churn and non-churn events must be disjoint")
         if self.feature is not None and self.metric_id != "usage":
@@ -197,7 +360,7 @@ class MetricValue(DTO):
 class MetricProof(DTO):
     context_sha256: Digest
     request_sha256: Digest
-    computation_version: Literal["saas-metrics-1"] = COMPUTATION_VERSION
+    computation_version: ComputationVersion = COMPUTATION_VERSION
     method: Literal["python_raw_projection_v1"] = "python_raw_projection_v1"
     status: Literal["computed", "unavailable"]
     value: MetricValue | None = None
@@ -233,7 +396,7 @@ class Evidence(DTO):
     metric_id: MetricId
     metric_version: Version
     metric_sha256: Digest
-    computation_version: Literal["saas-metrics-1"] = COMPUTATION_VERSION
+    computation_version: ComputationVersion = COMPUTATION_VERSION
     request: MetricRequest
     context_sha256: Digest
     query_sql: str | None = Field(default=None, max_length=12000)

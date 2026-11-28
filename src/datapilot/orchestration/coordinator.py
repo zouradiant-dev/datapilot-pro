@@ -437,6 +437,9 @@ class Coordinator:
         journal, call_key = self.durability, None
         started = time.monotonic()
         try:
+            options = {}
+            if self.reporting.reviewed_metric and self.reporting.reviewed_metric.cache_enabled:
+                options["use_cache"] = bool(journal and journal.can_plan_without_model())
             if journal:
                 call_key, cached = journal.begin_tool(
                     envelope,
@@ -449,7 +452,7 @@ class Coordinator:
                     await self.reporting.refresh([self.store.get(ref)])
                     return ref
             bridge = await self.cancel.wait_for(
-                self.reporting.compute(request.goal_id), 60, timeout_code="TOOL_TIMEOUT"
+                self.reporting.compute(request.goal_id, **options), 60, timeout_code="TOOL_TIMEOUT"
             )
             if journal:
                 journal.backend.hit("report_p3_persisted")
@@ -477,6 +480,13 @@ class Coordinator:
                 task_id=request.goal_id,
                 refs=[ref],
             )
+            if self.reporting.reviewed_metric and self.reporting.reviewed_metric.cache_enabled:
+                self.trace.emit(
+                    "metric_cache",
+                    self.reporting.reviewed_metric.outcome,
+                    version=envelope.plan_version,
+                    task_id=request.goal_id,
+                )
             return ref
         except BaseException:
             if journal and call_key:

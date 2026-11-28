@@ -6,7 +6,8 @@ from datetime import date
 import streamlit as st
 
 from datapilot.web.client import ClientError, creation_intent
-from datapilot.web.ui_components import show_error
+from datapilot.web.ui_billing import BILLING_LABELS, guided_mapping
+from datapilot.web.ui_components import NATIVE_CASH_OPTIONS, metric_label, show_error
 
 
 def render_management(api):
@@ -105,8 +106,16 @@ def render_management(api):
                     api.get(path + "/sample-mapping"), ensure_ascii=False, indent=2
                 )
                 st.session_state.mapping = st.session_state["mapping-" + chosen]
+            if billing_mapping := guided_mapping(ds):
+                st.session_state.mapping = json.dumps(billing_mapping, ensure_ascii=False, indent=2)
             with st.expander("Schema 列名", expanded=False):
                 st.json(ds)
+                st.caption(
+                    "账单收退款请映射 invoices 的 record_id、amount、payment_status、"
+                    "paid_at、refunded_at。公开样例中的覆盖日期仅用于合成演练。"
+                    "请确认币种、金额单位、覆盖日期和 SOURCE_LOCAL_DATE。"
+                    "原币分组须映射逐笔 currency 列，包含 USD 或 CNY；退款还须映射 refund_amount。"
+                )
             with st.form("semantic-policy"):
                 mapping = st.text_area(
                     "实体/字段/单位/覆盖范围映射 JSON",
@@ -122,23 +131,90 @@ def render_management(api):
                     st.session_state.notice = f"Semantic v{result['semantic_version']} 已确认"
                     st.rerun()
             if selected["semantics"]:
+                kinds = [
+                    "paid_invoice_revenue",
+                    "customer_churn",
+                    "subscription_churn",
+                    "active_subscriptions",
+                    "usage",
+                    "mrr",
+                    "usd_collections",
+                    "usd_refunds",
+                    *NATIVE_CASH_OPTIONS,
+                    *BILLING_LABELS,
+                ]
+                kind = st.selectbox("指标", kinds, format_func=metric_label)
                 with st.form("metric-policy"):
-                    kinds = [
-                        "paid_invoice_revenue",
-                        "customer_churn",
-                        "subscription_churn",
-                        "active_subscriptions",
-                        "usage",
-                        "mrr",
-                    ]
-                    kind = st.selectbox("指标", kinds)
                     semantic_version = st.selectbox(
                         "Semantic version", [s["semantic_version"] for s in selected["semantics"]]
                     )
-                    currency = st.text_input("货币单位", "CNY")
-                    paid = st.text_input("已支付状态（逗号分隔）", "paid")
-                    reviewed = st.checkbox("我已确认该指标口径和单位")
+                    if kind in BILLING_LABELS:
+                        unit = st.selectbox(
+                            "对账来源金额单位",
+                            [None, "XXX", "CNY", "USD", "native-CNY", "native-USD"],
+                            format_func=lambda v: {
+                                None: "请选择",
+                                "XXX": "来源未标币种（XXX）",
+                                "native-CNY": "混币来源 · 按 CNY 原币分组",
+                                "native-USD": "混币来源 · 按 USD 原币分组",
+                            }.get(v, v),
+                        )
+                        mixed = unit is not None and unit.startswith("native-")
+                        options = {
+                            "currency": unit.removeprefix("native-") if mixed else unit,
+                            "policy": (
+                                "billing_reconciliation_by_currency_v1"
+                                if mixed
+                                else "billing_reconciliation_v1"
+                            ),
+                        }
+                        st.caption("混币来源须映射每笔记录的币种列，按原币分别登记所需指标。")
+                        if kind == "billing_refunded":
+                            st.caption(
+                                "请选择已确认 refund_events 的语义版本。"
+                                "按成功退款的完成日核算，pending 和 failed 金额不计入。"
+                            )
+                        else:
+                            st.caption(
+                                "有效发票为 paid/open，作废为 void。收款仅计 succeeded。"
+                                "重试与多次成功须有完整历史。"
+                            )
+                    elif kind in NATIVE_CASH_OPTIONS:
+                        currency, _ = NATIVE_CASH_OPTIONS[kind]
+                        options = {
+                            "currency": currency,
+                            "policy": "subscription_cash_by_currency_v1",
+                        }
+                        st.caption(
+                            f"只汇总原币为 {currency} 的流水。收款按付款日，退款按实际退款日。"
+                            "要同时查看两种币种，请分别登记所需的美元和人民币指标。"
+                        )
+                    elif kind in ("usd_collections", "usd_refunds"):
+                        options = {"currency": "USD", "policy": "subscription_cash_v1"}
+                        st.caption(
+                            "使用已审阅来源中的 USD 金额和来源日历，收款取付款日，退款取退款日。"
+                        )
+                        if kind == "usd_refunds":
+                            st.caption("默认使用映射的退款金额列。")
+                            if st.checkbox(
+                                "经核对，本来源每笔退款均为整单全额，可使用原单金额",
+                                key=f"full-refund-{chosen}",
+                            ):
+                                options["policy"] = "subscription_cash_full_refund_v1"
+                    else:
+                        options = {
+                            "currency": st.text_input("货币单位", "CNY"),
+                            "paid_values": st.text_input("已支付状态（逗号分隔）", "paid").split(
+                                ","
+                            ),
+                        }
+                    reviewed = st.checkbox(
+                        "我已确认该指标口径和单位", key=f"review-{chosen}-{kind}"
+                    )
                     if st.form_submit_button("确认指标定义"):
+                        if kind in BILLING_LABELS and not options["currency"]:
+                            st.warning("请先选择已核对的来源金额单位。")
+                            st.stop()
                         result = api.post(
                             "/metrics/confirm",
                             {
@@ -148,8 +224,7 @@ def render_management(api):
                                     "dataset_version": ds["version"],
                                     "semantic_version": semantic_version,
                                     "metric_id": kind,
-                                    "currency": currency,
-                                    "paid_values": paid.split(","),
+                                    **options,
                                 },
                             },
                         )
@@ -171,12 +246,20 @@ def render_management(api):
                 )
     with analysis_tab:
         st.subheader("分析任务与持久进度")
-        valid = {k: p for k, p in choices.items() if p["metrics"]}
+        valid = {
+            k: p
+            for k, p in choices.items()
+            if any(m["metric_id"] not in BILLING_LABELS for m in p["metrics"])
+        }
+        if any(m["metric_id"] in BILLING_LABELS for p in choices.values() for m in p["metrics"]):
+            st.info("请从对话中选择同一账套的发票和支付快照。查询退款或净收款时，再加入退款快照。")
         if valid:
             selected = valid[st.selectbox("已确认的业务数据", list(valid))]
             st.info("含文档的任务请回到对话，审阅并确认完整有限合同。")
             definitions = {
-                f"{m['metric_id']} v{m['metric_version']}": m for m in selected["metrics"]
+                f"{m['metric_id']} v{m['metric_version']}": m
+                for m in selected["metrics"]
+                if m["metric_id"] not in BILLING_LABELS
             }
             with st.form("analysis"):
                 goal = st.text_area("经营分析目标", "计算2025年10月已支付账单收入")

@@ -1,0 +1,49 @@
+{
+  "schema": "p16-local-mvp-owner-acceptance-v1",
+  "status": "accepted",
+  "recorded_on": "2026-11-10",
+  "timezone": "Asia/Singapore",
+  "decision_source": "explicit_project_owner_message",
+  "decision_text": "确认采用 P16 冻结 Gold，并验收可信本机单用户 MVP。默认演示采用 A 规则＋固定模板，由宿主串接检测、调查和站内通知。",
+  "review_manifest": {
+    "path": "artifacts/p16-mvp-review-20261110/REVIEW-MANIFEST.json",
+    "sha256": "0a43a9371032c1ad30f25d202d987e15a0c53fc4eeffb46b5184c98b2a0ba442"
+  },
+  "technical_seal": {
+    "path": "artifacts/p16-evaluation-20261110/LOCAL-GATE-SEAL.json",
+    "sha256": "a8f9a7f7143e7992b5ab8800f827a8aaeea4e2b711d9daffa0bfc2b5ef31bc48"
+  },
+  "accepted_gold": {
+    "path": "evaluation/p16/gold.json",
+    "sha256": "9b1dfe907936424541e573797249279183418faae2e4d5b69bea1bb803f1ce81",
+    "development_events": 9,
+    "holdout_events": 22,
+    "H04": "missed_signal_and_notification",
+    "H05": "false_signal_and_notification"
+  },
+  "accepted_scope": "trusted_local_single_user_synthetic_host_driven_demo",
+  "default_demo": {
+    "strategy": "A_rule_and_fixed_template_without_background_index",
+    "plan": "template",
+    "background": null,
+    "stages": ["signal_detection", "bounded_investigation", "local_inbox_delivery"],
+    "coordination": "explicit_trusted_host",
+    "native_cases_verified_and_delivered": 2,
+    "native_cases_total": 2,
+    "native_model_calls": 0
+  },
+  "outside_acceptance_scope": [
+    "unattended_cross_stage_scheduling",
+    "live_model_incremental_value",
+    "production_long_horizon_operation",
+    "multi_tenant_delivery",
+    "commercial_sla",
+    "automatic_business_writes"
+  ],
+  "historical_roadmap": {
+    "path": "artifacts/p16-mvp-review-20261110/prerequisite/p16-roadmap-v2.md",
+    "sha256": "1cdce1980611d78327fb66840f994968e80f7ccc3419e329fdc738306f7c3192"
+  },
+  "deployment_change": "none",
+  "live_model_calls": 0
+}

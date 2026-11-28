@@ -1,0 +1,146 @@
+{
+  "version": "billing-natural-questions-gold-v1",
+  "scope": "仅使用合成问题。proposal 表示可提交复核的单个自然月及其完整指标集合；local_trace 仅在本机查询一个合成单号；clarify 表示需用户消除歧义；unsupported 表示提出了明确但未登记的业务要求。后两类均不得执行可计算的子问题。month 仅记录可提交的月度窗口。",
+  "cases": [
+    {
+      "id": "BILL-NL-01",
+      "question": "帮我对一下 2025 年 5 月的账：那个月有效的发票一共开了多少钱，实际收款又是多少？",
+      "outcome": "proposal",
+      "metrics": ["billing_valid_invoiced", "billing_collected"],
+      "month": "2025-05"
+    },
+    {
+      "id": "BILL-NL-02",
+      "question": "按原开票日期查2025年6月。那个月开的票里，来源状态为作废的票，票面金额加起来有多少？",
+      "outcome": "proposal",
+      "metrics": ["billing_void_invoiced"],
+      "month": "2025-06"
+    },
+    {
+      "id": "BILL-NL-03",
+      "question": "只看 2025-07 这个月真正支付成功的金额。上个月开的票，这个月付成的也算进来。",
+      "outcome": "proposal",
+      "metrics": ["billing_collected"],
+      "month": "2025-07"
+    },
+    {
+      "id": "BILL-NL-04",
+      "question": "2025年3月有多少张发票发生了重试？按第二次支付尝试落在三月来数，一张票只算一次。",
+      "outcome": "proposal",
+      "metrics": ["billing_retry_invoices"],
+      "month": "2025-03"
+    },
+    {
+      "id": "BILL-NL-05",
+      "question": "2025年8月，第二笔成功付款出现在当月的发票共有几张？我想把这些多笔成功的票挑出来核对，这次只要张数。",
+      "outcome": "proposal",
+      "metrics": ["billing_multiple_success_invoices"],
+      "month": "2025-08"
+    },
+    {
+      "id": "BILL-NL-06",
+      "question": "给我两个数就行：2025年12月的有效开票总额，还有作废的票面总额。都按开票日期算。",
+      "outcome": "proposal",
+      "metrics": ["billing_valid_invoiced", "billing_void_invoiced"],
+      "month": "2025-12"
+    },
+    {
+      "id": "BILL-NL-07",
+      "question": "我在看2024年2月的月结，只想知道有效发票的开票金额，未收款但有效的也包括。",
+      "outcome": "proposal",
+      "metrics": ["billing_valid_invoiced"],
+      "month": "2024-02"
+    },
+    {
+      "id": "BILL-NL-08",
+      "question": "请核对发票 INV-SYN-0042 的开票和收款月份。",
+      "outcome": "local_trace",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-09",
+      "question": "想看看 INV-SYN-0199 这张票逐笔的支付尝试明细，失败和成功的都列一下。",
+      "outcome": "local_trace",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-10",
+      "question": "五月实收了多少钱？",
+      "outcome": "clarify",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-11",
+      "question": "2025年5月我们到底开了多少票？",
+      "outcome": "clarify",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-12",
+      "question": "2025年4月还是5月来着？我忘了想查哪一个月了，先给我实际收款吧。",
+      "outcome": "clarify",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-13",
+      "question": "2025年5月有没有重复收款？",
+      "outcome": "clarify",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-14",
+      "question": "2025年5月重试发票里，有多少张是第一次付款失败、后来才成功的？",
+      "outcome": "unsupported",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-15",
+      "question": "2025年5月一共重试了多少次付款？同一张票重试三次就算三次，我要次数。",
+      "outcome": "unsupported",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-16",
+      "question": "请算2025年5月的有效开票金额、实际收款，再判断差额是不是因为客户欠款。",
+      "outcome": "unsupported",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-17",
+      "question": "查2025年5月实际收款，只算合成测试客户 billing-demo@example.invalid 这一家。",
+      "outcome": "unsupported",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-18",
+      "question": "2025年5月的实际收款，把美元按当天汇率换成人民币再给我一个总额。",
+      "outcome": "unsupported",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-19",
+      "question": "帮我比较2025年4月和5月的有效开票额，算出环比增长百分比。",
+      "outcome": "unsupported",
+      "metrics": [],
+      "month": null
+    },
+    {
+      "id": "BILL-NL-20",
+      "question": "2025年5月除了成功收款，我还想要扣掉当月部分退款以后的净收款，两项都查。",
+      "outcome": "unsupported",
+      "metrics": [],
+      "month": null
+    }
+  ]
+}

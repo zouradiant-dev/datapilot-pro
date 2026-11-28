@@ -13,6 +13,8 @@ from datapilot.orchestration.budget import BudgetLedger
 from datapilot.orchestration.contracts import Artifact
 from datapilot.orchestration.runtime import ArtifactStore
 
+CACHE_WRITE_LOCK = "SELECT pg_advisory_xact_lock(131103,12)"
+
 
 def execute(conn, statement, **params):
     return conn.execute(sa.text(statement), params)
@@ -59,10 +61,12 @@ class Backend:
     def close(self):
         self.engine.dispose()
 
-    def register(self, manifest, limits, ttl_seconds=86400):
+    def register(self, manifest, limits, ttl_seconds=86400, *, admit=None):
         if not 60 <= ttl_seconds <= 7 * 86400:
             raise ValueError("Runtime retention must be between one minute and seven days")
         with self.engine.begin() as conn:
+            if admit is not None:
+                admit(conn)
             execute(
                 conn,
                 """INSERT INTO execution.runs

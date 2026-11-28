@@ -1,6 +1,8 @@
 """Explicit administrative operations; never exposed as MCP tools."""
 
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 import sqlalchemy as sa
@@ -13,10 +15,27 @@ from sqlalchemy.engine import make_url
 
 from datapilot.db.schema import BUSINESS_TABLES
 
+_role_urls = ContextVar("datapilot_role_urls", default=None)
+
+
+@contextmanager
+def bind_role_urls(urls):
+    token = _role_urls.set(urls)
+    try:
+        yield
+    finally:
+        _role_urls.reset(token)
+
 
 def management_url(role: str) -> str:
-    load_dotenv()
-    value = os.environ.get(f"DATAPILOT_{role.upper()}_DATABASE_URL", "")
+    bound = _role_urls.get()
+    if bound is None:
+        load_dotenv()
+        value = os.environ.get(f"DATAPILOT_{role.upper()}_DATABASE_URL", "")
+    else:
+        if role not in bound:
+            raise ValueError("The tenant cell does not grant this management role")
+        value = bound[role]
     url = make_url(value)
     expected = {
         "owner": "datapilot_owner",
@@ -116,6 +135,10 @@ def initialize() -> None:
             conn.exec_driver_sql(
                 "CREATE SCHEMA IF NOT EXISTS execution AUTHORIZATION datapilot_owner"
             )
+            conn.exec_driver_sql(
+                "CREATE SCHEMA IF NOT EXISTS monitoring AUTHORIZATION datapilot_owner"
+            )
+            conn.exec_driver_sql("REVOKE ALL ON SCHEMA monitoring FROM PUBLIC")
             conn.exec_driver_sql(
                 "CREATE SCHEMA IF NOT EXISTS checkpoints AUTHORIZATION datapilot_checkpoint_owner"
             )

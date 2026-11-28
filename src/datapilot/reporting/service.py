@@ -3,11 +3,14 @@
 import re
 from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import UTC, datetime
+from decimal import Decimal, localcontext
 
 from datapilot.contracts import AgentFailure
 from datapilot.db.management import management_url
 from datapilot.harness.metric_verification import equal_value
 from datapilot.ingestion.common import digest
+from datapilot.llm.failover import PreIssueHealthUnavailable
+from datapilot.reporting.billing import BILLING_NET_GOAL, BillingNetFact
 from datapilot.reporting.contracts import (
     BusinessCompletion,
     ChartPoint,
@@ -19,14 +22,27 @@ from datapilot.reporting.contracts import (
     ReportScope,
     source_identity,
 )
+from datapilot.reporting.opaque_planner import model_messages, ordered_menu
 from datapilot.runtime.mcp_client import metric_session
-from datapilot.semantics.contracts import MissingRequirement
+from datapilot.semantics.contracts import (
+    BILLING_METRIC_IDS,
+    CASH_METRIC_IDS,
+    CASH_REFUND_IDS,
+    MissingRequirement,
+    refund_basis_label,
+)
 from datapilot.semantics.contracts import ReportClaim as P3Claim
+from datapilot.semantics.recipes import TITLES
 from datapilot.semantics.registry import RegistryStore
 from datapilot.semantics.service import analyze, validate_claims
 
 TOPICS = {
     "paid_invoice_revenue": ("账单", "收入", "invoice", "revenue"),
+    **dict.fromkeys(
+        (m for m in CASH_METRIC_IDS if m not in CASH_REFUND_IDS),
+        ("收款", "扣款", "款项", "collection", "payment"),
+    ),
+    **dict.fromkeys(CASH_REFUND_IDS, ("退款", "退回", "refund")),
     "customer_churn": ("流失", "期初", "churn", "续订"),
     "subscription_churn": ("流失", "期初", "churn", "订阅"),
     "active_subscriptions": ("订阅", "合同", "subscription"),
@@ -56,14 +72,69 @@ def escaped(value):
     return text
 
 
+def billing_net_line(net):
+    return (
+        f"- 净收款 {net.value} {net.currency}，"
+        f"区间 [{net.window.start},{net.window.end_exclusive})。"
+        "按成功收款减成功退款计算。"
+        f"收款 Evidence {net.collection_evidence_id} / "
+        f"Verification {net.collection_verification_id}。"
+        f"退款 Evidence {net.refund_evidence_id} / Verification {net.refund_verification_id}。"
+    )
+
+
+def verified_billing_net(claims):
+    metrics = {c.metric.request.metric_id: c.metric for c in claims if c.kind == "metric"}
+    collected = metrics.get("billing_collected")
+    refunded = metrics.get("billing_refunded")
+    if not collected or not refunded:
+        return None, "billing_net_evidence_missing", "净收款需要已验证的收款和退款金额。"
+    currency = collected.value.unit
+    if currency not in {"USD", "CNY"} or currency != refunded.value.unit:
+        return (
+            None,
+            "billing_net_currency_mismatch",
+            "收款和退款须使用同一已确认原币才能计算净收款。",
+        )
+    with localcontext() as arithmetic:
+        arithmetic.prec = 96
+        value = Decimal(collected.value.value) - Decimal(refunded.value.value)
+    return (
+        BillingNetFact(
+            value=format(value, ".2f"),
+            currency=currency,
+            window=collected.request.window,
+            collection_evidence_id=collected.evidence_id,
+            refund_evidence_id=refunded.evidence_id,
+            collection_verification_id=collected.verification.verification_id,
+            refund_verification_id=refunded.verification.verification_id,
+        ),
+        None,
+        None,
+    )
+
+
 def render(report):
-    lines = [
-        "# SaaS 跨来源报告",
-        "",
-        "业务完成状态：" + report.business_completion.status,
-        "文档仅作可追溯背景，不证明因果；未验证的数字不发布。",
-        "",
-    ]
+    drycleaning = bool(report.authorization_scope.metrics) and all(
+        request.metric_id.startswith("pos_") for request in report.authorization_scope.metrics
+    )
+    if drycleaning:
+        heading = "# 干洗店 POS 报表核验"
+        basis = (
+            "按已审阅的 POS 导出和流水日期核验。实收列可能含会员充值，退款列可能含退回会员余额。"
+            "实收列与退款列的差额用于报表对账。"
+        )
+    elif report.authorization_scope.billing_pair:
+        heading = "# SaaS 发票与收款对账"
+        basis = (
+            "有效开票按开票月统计，作废另列。实收按成功支付日归月。"
+            "两项的月度差额不能单凭本报告解释为欠款。"
+            "同票多笔成功收款需核对是否分期或重复扣款。"
+        )
+    else:
+        heading = "# SaaS 跨来源报告"
+        basis = "文档仅作可追溯背景，不证明因果；未验证的数字不发布。"
+    lines = [heading, "", "业务完成状态：" + report.business_completion.status, basis, ""]
     for claim in report.claims:
         if claim.kind == "metric":
             b = claim.metric
@@ -71,8 +142,13 @@ def render(report):
             period = (
                 f"[{r.window.start},{r.window.end_exclusive})" if r.window else f"as_of={r.as_of}"
             )
+            title = (
+                TITLES[r.metric_id]
+                if drycleaning or r.metric_id in (*CASH_METRIC_IDS, *BILLING_METRIC_IDS)
+                else r.metric_id
+            )
             lines.append(
-                f"- {r.metric_id}：{v.value} {v.unit}；{period}。"
+                f"- {title}：{v.value} {v.unit}；{period}。"
                 f"[Evidence {b.evidence_id}; Verification {b.verification.verification_id}]"
             )
             lines.append(
@@ -80,6 +156,8 @@ def render(report):
                 f"v{r.semantic_version}；Metric v{r.metric_version}；"
                 f"source {b.source_sha256}；verified_at {b.verified_at.isoformat()}"
             )
+            if r.metric_id in CASH_REFUND_IDS:
+                lines.append("  " + refund_basis_label(b.context.definition.policy))
         elif claim.kind == "context":
             lines.append(
                 "- 文档背景关联目标：" + ", ".join(map(escaped, claim.related_metric_goals))
@@ -115,6 +193,8 @@ def render(report):
                 + ("；待确认字段：" + ", ".join(map(escaped, m.fields)) if m.fields else "")
                 for m in claim.missing_requirements
             )
+    if report.billing_net:
+        lines.append(billing_net_line(report.billing_net))
     if report.business_completion.unconfirmed_claims:
         lines.append("未确认结论：" + ", ".join(report.business_completion.unconfirmed_claims))
     if report.business_completion.satisfied_evidence_goals:
@@ -148,6 +228,8 @@ def fact_coverage(goal, documents, *, facts=None):
 
 
 class ReportService:
+    reviewed_metric = None
+
     def __init__(self, settings, scope, tools, contexts, sources, problems):
         self.settings, self.scope = settings, scope
         self.tools, self.contexts, self.sources, self.problems = tools, contexts, sources, problems
@@ -228,6 +310,25 @@ class ReportService:
                 raise AgentFailure("PLAN_INVALID", "Planner cannot reassign metric capabilities")
         return plan
 
+    def reviewed_plan(self, menu):
+        from datapilot.orchestration.contracts import ReportPlan
+
+        return self.validate_plan(
+            ReportPlan.model_validate(
+                {
+                    "tasks": [
+                        *menu,
+                        {
+                            "task_id": "report",
+                            "worker": "report",
+                            "instruction": "Project the verified metric",
+                            "dependencies": [goal["task_id"] for goal in menu],
+                        },
+                    ]
+                }
+            )
+        )
+
     async def plan(self, gateway):
         import json
 
@@ -236,6 +337,27 @@ class ReportService:
         from datapilot.orchestration.contracts import ReportPlan
 
         menu = self.plan_menu()
+        if self.scope.planner_policy:
+            natural = self.scope.natural_planner
+            cues = natural.cues if natural else None
+            reply = await gateway.invoke(model_messages(len(menu), cues), [], "root")
+            return self.reviewed_plan(
+                ordered_menu(menu, reply, intents=natural.intents if natural else None)
+            )
+        investigation = self.scope.investigation
+        if (
+            self.scope.billing_pair
+            or self.scope.revenue_revision
+            or (investigation and investigation.plan == "template")
+        ):
+            return self.reviewed_plan(menu)
+        if (
+            self.reviewed_metric
+            and gateway.durability
+            and gateway.durability.can_plan_without_model()
+            and self.reviewed_metric.candidate(self)
+        ):
+            return self.reviewed_plan(menu)
         prompt = (
             "REPORT_PLAN_JSON: Return only a Plan JSON matching "
             + json.dumps(ReportPlan.model_json_schema())
@@ -248,14 +370,39 @@ class ReportService:
             "Do not confirm definitions, invent goals, SQL, scripts or permissions. "
             "HOST_APPROVED_GOALS: " + json.dumps(menu, ensure_ascii=False)
         )
-        reply = await gateway.invoke(
-            [SystemMessage(content=prompt), HumanMessage(content=self.scope.question)], [], "root"
-        )
+        try:
+            reply = await gateway.invoke(
+                [SystemMessage(content=prompt), HumanMessage(content=self.scope.question)],
+                [],
+                "root",
+            )
+        except PreIssueHealthUnavailable:
+            if not (
+                self.reviewed_metric
+                and self.reviewed_metric.allow_preissue_fallback(self)
+                and gateway.durability.can_plan_without_model()
+            ):
+                raise
+            if gateway.trace:
+                gateway.trace.emit("model_degradation", "verified_metric_preissue")
+            return self.reviewed_plan(menu)
         if reply.tool_calls or reply.invalid_tool_calls:
             raise AgentFailure("PLAN_INVALID", "Planner cannot call tools")
-        return self.validate_plan(ReportPlan.model_validate_json(reply.content))
+        plan = self.validate_plan(ReportPlan.model_validate_json(reply.content))
+        if investigation:
+            approved = {goal["task_id"]: goal["instruction"] for goal in menu}
+            approved["report"] = "Project the verified evidence"
+            plan = plan.model_copy(
+                update={
+                    "tasks": [
+                        task.model_copy(update={"instruction": approved[task.task_id]})
+                        for task in plan.tasks
+                    ]
+                }
+            )
+        return plan
 
-    async def compute(self, goal_id):
+    async def compute(self, goal_id, *, use_cache=True):
         request = self.requests[goal_id]
         context = self.contexts[goal_id]
         source = self.sources[request.dataset_id]["source_sha256"]
@@ -272,6 +419,10 @@ class ReportService:
                 ],
                 verified_at=datetime.now(UTC),
             )
+        if use_cache and self.reviewed_metric:
+            cached = await self.reviewed_metric.reuse(self)
+            if cached is not None:
+                return cached
         # Registry writes are isolated host infrastructure, never a Worker or MCP tool.
         registry = RegistryStore(management_url("registry"))
         try:
@@ -563,7 +714,10 @@ class ReportService:
                     )
             metric_topics_match = goal.independent_facts or all(
                 any(
-                    any(term in d.excerpt.lower() for term in TOPICS[self.requests[g].metric_id])
+                    any(
+                        term in d.excerpt.lower()
+                        for term in TOPICS.get(self.requests[g].metric_id, ())
+                    )
                     for d in docs
                 )
                 for g in goal.metric_goals
@@ -780,6 +934,22 @@ class ReportService:
             [self.scope.document_goal.goal_id] if self.scope.document_goal else []
         )
         required += [goal.goal_id for goal in self.scope.unbound_metric_goals]
+        billing_net = None
+        if self.scope.billing_net_policy:
+            required.append(BILLING_NET_GOAL)
+            billing_net, code, message = verified_billing_net(claims)
+            if billing_net is not None:
+                covered.append(BILLING_NET_GOAL)
+            else:
+                missing[BILLING_NET_GOAL] = [code]
+                claims.append(
+                    ReportClaim(
+                        goal_id=BILLING_NET_GOAL,
+                        kind="unavailable",
+                        codes=[code],
+                        missing_requirements=[MissingRequirement(code=code, message=message)],
+                    )
+                )
         unconfirmed = ["causal_conclusion_not_verified"] if self.scope.causal_requested else []
         status = (
             "partial"
@@ -823,6 +993,7 @@ class ReportService:
             charts=charts,
             verified_at=observed_at or datetime.now(UTC),
             markdown="",
+            billing_net=billing_net,
         )
         report.markdown = render(report)
         return report
