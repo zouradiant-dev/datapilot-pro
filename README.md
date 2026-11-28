@@ -102,7 +102,7 @@ P9–P16 提交 `57de608` 的 Python 3.11／3.13 通用矩阵均通过。通用 
 
 早期 `b06cc52` 的 Actions #28 每个版本通过 1,336 项非集成与 325 项集成，另有 63 项跳过。[历史 JUnit 摘要](docs/research/p7-actions-28-junit-summary.json)
 
-### 工程 Demo（五个真实 Run，2026-10-31）
+### 工程 Demo（五个真实 Run）
 
 | 场景 | 终态 | 证明的事实 |
 |---|---|---|
@@ -114,7 +114,7 @@ P9–P16 提交 `57de608` 的 Python 3.11／3.13 通用矩阵均通过。通用 
 
 真实执行：PostgreSQL 17/pgvector、MCP、BGE、P3、Durable；API/UI 真正重启后五个 Run 签名一致。模型决策为 Fake/脚本（10 次调用、150 Mock Token；另 1 次 unknown 保守计账 3375），Provider 实际调用为 0。详见 [Demo 验收](docs/releases/p7-engineering-candidate-v1/frozen/p7-demo-acceptance.md)。
 
-**数字归属（勿混用）**：**1432.25 CNY** 属于 P7 工程 Demo 的独立合成数据集（新建隔离数据库、窗口 `[2026-06-01, 2026-07-01)`，两条 paid/CNY 账单）；**300 CNY** 属于首次部署“加载合成 SaaS 样例”的另一套数据（2025-10 窗口）。两组数字来自不同 Dataset，不可互相引用、对比或当作同一份数据的结果。
+**样例数据**　P7 工程 Demo 的隔离数据集包含两条 CNY 已支付账单，结果为 **1432.25 CNY**。首次部署加载的合成 SaaS 样例使用另一套数据，结果为 **300 CNY**。
 
 ### 历史真实模型与业务评测
 
@@ -148,7 +148,7 @@ uv run --locked datapilot health                     # Reader 检查版本/扩�
 1. 加载合成 SaaS 样例 → 审阅 Schema → 确认 → 受限入库；
 2. 在数据管理页确认业务映射与 `paid_invoice_revenue` 指标；
 3. 在对话中提问，审阅候选卡片后确认合同，再单独点击执行审批；
-4. 刷新查看真实状态与报告：首次部署样例 `[2025-10-01, 2025-11-01)` 收入为 **300 CNY**（独立于 P7 Demo 的 1432.25 CNY 数据集），保留 P3 Evidence/Verification 引用。
+4. 按[演示说明](docs/product-demo.md#操作流程与验收边界)选择样例窗口。刷新后查看 **300 CNY** 的已验证报告和 P3 Evidence/Verification 引用。
 
 可选项：
 

@@ -66,7 +66,7 @@ The standard P9–P16 CI matrix passed on Python 3.11 and 3.13 for commit `57de6
 
 Historical P7 CI passed on both versions for `23c44c7`. It covered unit and protocol regressions, real PostgreSQL/MCP integration with HTTP mocks, Ruff and formatting. [P7 CI scope](docs/research/p7-formal60-48k-acceptance.md#远端-ci) · [Earlier JUnit summary](docs/research/p7-actions-28-junit-summary.json)
 
-Engineering demo (five real runs, real PostgreSQL 17/pgvector, MCP, BGE, P3 and durable execution; scripted/Fake model decisions): three `completed`, one `unavailable` (missing document fact, no fabrication), one `blocked` with `RECOVERY_UNCERTAIN` (no automatic re-send). The SQL and SQL+RAG runs publish **1432.25 CNY** bound to P3 Evidence/Verification; the combined report cites an authorized document chunk without claiming causation. API/UI restarts reproduce identical run signatures; revoking the RAG contract makes the report return `403 GOAL_REVOKED`. The **1432.25 CNY** figure belongs to the P7 demo's own synthetic dataset (2026-06 window); the **300 CNY** figure in the local quickstart is a different first-deployment sample (2025-10). They must not be compared or reused across datasets.
+Engineering demo (five real runs, real PostgreSQL 17/pgvector, MCP, BGE, P3 and durable execution, scripted/Fake model decisions). Three reached `completed`, one `unavailable` when a document fact was missing, and one `blocked` with `RECOVERY_UNCERTAIN`. The SQL and SQL+RAG runs publish **1432.25 CNY** bound to P3 Evidence/Verification. The combined report cites an authorized document chunk without claiming causation. API/UI restarts reproduce identical run signatures. Revoking the RAG contract makes the report return `403 GOAL_REVOKED`. The **300 CNY** first-deployment sample in the quickstart uses a separate synthetic dataset.
 
 The formal DeepSeek Flash 48k evaluation covered 54 Runtime runs and six host refusals. The refusals incurred zero model calls. Strict and business scores were both 60/60, with boundary scores of 42/42 under both measures. [Formal acceptance report](docs/research/p7-formal60-48k-acceptance.md)
 
@@ -89,7 +89,7 @@ uv run --locked datapilot health
 .\scripts\start_demo.ps1
 ```
 
-Open <http://127.0.0.1:8501/> (API on `127.0.0.1:8000`). Load the synthetic SaaS sample, confirm the schema, import, confirm the mapping and `paid_invoice_revenue`, ask a question, confirm the finite scope, then approve execution separately. The first-deployment sample (October 2025) revenue is **300 CNY**; it is separate from the P7 demo's 1432.25 CNY dataset. Fake mode replaces only model decisions; PostgreSQL, MCP, computation and verification really execute. Never run `docker compose down -v` or reset the database.
+Open <http://127.0.0.1:8501/> (API on `127.0.0.1:8000`). Load the synthetic SaaS sample, confirm the schema, import, confirm the mapping and `paid_invoice_revenue`, ask a question, confirm the finite scope, then approve execution separately. Use the sample window in the [demo walkthrough](docs/product-demo.md#操作流程与验收边界) to reproduce **300 CNY**. Fake mode supplies model decisions while PostgreSQL, MCP, computation and verification run normally. Use the [incremental setup instructions](docs/product-demo.md#windows-增量部署) for an existing database.
 
 ## Documentation map
 
