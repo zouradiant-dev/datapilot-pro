@@ -1,0 +1,26 @@
+{
+  "schema": "p7-post60-context-fix-dev-validation/v1",
+  "candidate_manifest_sha256": "e6cc06d352ae00e475bd79807a386fdec4f8515d484e5aec0b53f81c66299d9b",
+  "candidate_files": 443,
+  "tests": {
+    "py311": 58,
+    "py313": 58
+  },
+  "dev09_10": {
+    "009": {
+      "status": "partial",
+      "strict": true,
+      "calls": 5,
+      "tokens": 75
+    },
+    "010": {
+      "status": "completed",
+      "strict": true,
+      "calls": 4,
+      "tokens": 60
+    }
+  },
+  "compression_triggered": false,
+  "new_paid_started": false,
+  "new_request": "artifacts\\p7\\post60-context-fix-20261105\\live-request-v1\\request.json"
+}

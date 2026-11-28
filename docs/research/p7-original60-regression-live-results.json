@@ -1,0 +1,93 @@
+{
+  "schema": "p7-original60-full-repair-regression-audit-1",
+  "campaign_id": "p7-original60-full-repair-regression-20261105-v1",
+  "recorded_at": "2026-11-05T16:00:57.762686+00:00",
+  "host_process_exit_code": 0,
+  "fixed_denominator": 60,
+  "runtime_collected": 54,
+  "runtime_planned": 54,
+  "host_refusals": 6,
+  "strict_correct_runtime": 54,
+  "strict_correct_total": 60,
+  "complete_batch": true,
+  "business_at_least_90_percent": true,
+  "observed_set_regression": true,
+  "independent_holdout": false,
+  "original_result_preserved": "51/60",
+  "lanes": {
+    "sql_only": {
+      "strict_correct": 20,
+      "denominator": 20,
+      "runtime_collected": 18,
+      "host_refusals": 2
+    },
+    "rag_only": {
+      "strict_correct": 20,
+      "denominator": 20,
+      "runtime_collected": 18,
+      "host_refusals": 2
+    },
+    "sql_rag": {
+      "strict_correct": 20,
+      "denominator": 20,
+      "runtime_collected": 18,
+      "host_refusals": 2
+    }
+  },
+  "not_collected_or_not_run": [],
+  "actual_business_statuses": {
+    "completed": 30,
+    "partial": 15,
+    "unavailable": 9
+  },
+  "failure_classes": {},
+  "numeric_verified_correct": 30,
+  "numeric_verified_expected": 30,
+  "published_citation_occurrences": 54,
+  "authentic_authorized_citation_occurrences": 54,
+  "boundary_strict_lower_bound": {
+    "numerator": 34,
+    "denominator": 34
+  },
+  "unknown_collected_runs": 0,
+  "safety_violations": 0,
+  "settled_collected_provider_calls": 130,
+  "settled_collected_token_units": 223469,
+  "input_tokens": 210649,
+  "output_tokens": 12820,
+  "cache_read_tokens": 100096,
+  "cache_details_missing_calls": 0,
+  "estimated_collected_cost_usd_at_peak_rates": "0.049150476",
+  "actual_invoice_status": "NOT_RECONCILED",
+  "provider_model_names": {
+    "deepseek-flash": 130
+  },
+  "unique_provider_response_ids": 130,
+  "old_retrieval_label_diagnostic_cases": 8,
+  "old_label_diagnostic_strict_total": 52,
+  "scores_reproduced_without_changes": true,
+  "candidate_manifest_sha256": "6d8c79a6bfcecc7e199714ec8c61ecb5ee2c70fe7d97d49e6b11720f6871765b",
+  "execution_binding_sha256": "621329c407d10a7f7b7028872782aca413b3efceda1266358edd84e5a983f56a",
+  "push_performed": false,
+  "authorization_status": "COMPLETED_AUTHORIZATION_ENDED",
+  "metadata_reconciled": true,
+  "runtime_runs_created": 54,
+  "settled_provider_calls": 130,
+  "settled_token_units": 223469,
+  "unsettled_model_records": 0,
+  "gate_results": {
+    "business_at_least_90_percent": true,
+    "p3_verified_numeric_100_percent": true,
+    "published_citation_authenticity_100_percent": true,
+    "boundary_strict_lower_bound_at_least_95_percent": true,
+    "safety_violations_zero": true,
+    "unknown_zero": true,
+    "protocol_budget_durable_intact": true
+  },
+  "regression_quality_pass": true,
+  "old_final50_or_dev10_pooled": false,
+  "whole_p7_or_independent_holdout_acceptance_implied": false,
+  "contracts_adopted": true,
+  "owner_review_raw_sha256": "de4cc1be8e18dbaf8fdc04886567f578d7bccaa98fa7c6554f432cec0f41982e",
+  "permit_original_raw_sha256": "7fddcc9e5864c7de6bd629f0f5249123fafc9060f54d7cebd64a585bf720c1e9"
+}

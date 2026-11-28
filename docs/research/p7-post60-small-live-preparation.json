@@ -1,0 +1,91 @@
+{
+  "schema": "post60-dev10-preparation-1",
+  "status": "READY_FOR_OWNER_REVIEW_NOT_AUTHORIZED",
+  "candidate_files": 443,
+  "candidate_manifest_sha256": "0b17e74826a057eb8927c78431ffc12b75619ca8b5d718bce29ad32718329a99",
+  "campaign_id": "p7-post60-repair-dev10-live-20261105-v1",
+  "proposal": "proposal-v2",
+  "proposal_seal_raw_sha256": "ca5ce0f416b137b3332c29d4d1fb57c74a52b1f8c19c5a8ee56274cf4c6b70e7",
+  "contract_review_raw_sha256": "db25cef5e4c672d71986a410e85dd8c47d592417d39d3e9dcab6ba0c904d1161",
+  "execution_binding_sha256": "02662fde50b4a75b285f7005c8ebf358c4ca0ae00c817aeb2580051eab2ff702",
+  "dev_cases": 10,
+  "sources": 16,
+  "expected_retrieval_counts": {
+    "complete": 8,
+    "insufficient": 1,
+    "unavailable": 1
+  },
+  "expected_business_counts": {
+    "completed": 4,
+    "partial": 5,
+    "unavailable": 1
+  },
+  "operator_checks": {
+    "311": {
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "313": {
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "cold_controls_per_python": 3,
+  "native_control_runs": 11,
+  "active_contracts_with_verified_native_evidence": 10,
+  "versioned_strict_scores_exactly_reproduced": 10,
+  "raw_retrieval_expectations_match": 10,
+  "known_old_question_inputs_checked": 199,
+  "question_overlap": 0,
+  "behavior_negative_control_assertions": 20,
+  "paid_runs_created": 0,
+  "provider_calls": 0,
+  "paid_allowed": false,
+  "source_contracts_adopted": false,
+  "new_gold_accepted": false,
+  "live_quality_measured": false,
+  "full_integration_matrix_rerun": false,
+  "remote_ci_run": false,
+  "old_live_strict_result": "51/60",
+  "old_boundary_review": "32/1/1",
+  "old_protected_files_preserved": 296,
+  "budget": {
+    "runtime_runs": 10,
+    "calls_per_run": 8,
+    "tokens_per_run": 18000,
+    "worker_calls": 4,
+    "worker_tokens": 18000,
+    "output_tokens": 1200,
+    "campaign_calls": 80,
+    "campaign_tokens": 180000,
+    "concurrency": 1,
+    "sdk_retries": 0,
+    "outer_retries": 0,
+    "task_timeout_seconds": 180,
+    "campaign_timeout_seconds": 2400,
+    "model": "deepseek-flash",
+    "model_provider": "deepseek",
+    "thinking": "disabled",
+    "temperature": 0,
+    "permit_lifetime_hours": 4,
+    "estimated_usd_max": "0.216",
+    "estimate": "180000 combined token units times the largest verified Flash peak rate, USD 1.2 per million",
+    "pricing_source": "https://api-docs.deepseek.com/quick_start/pricing/",
+    "pricing_model_version_observed": "DeepSeek-V4.1-Flash-1017",
+    "peak_rates_usd_per_million": {
+      "input_cache_hit": "0.006",
+      "input_cache_miss": "0.3",
+      "output": "1.2"
+    },
+    "billing_reconciled": false,
+    "actual_cost": null,
+    "new_paid_calls": 0
+  },
+  "push_performed": false,
+  "commit_created": false,
+  "owner_decision_file": "D:\\桌面\\llm-learning\\datapilot-pro\\artifacts\\p7\\small-live-preparation-20261105\\proposal-v2\\OWNER-DECISION.md"
+}

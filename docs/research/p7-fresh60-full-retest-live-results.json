@@ -1,0 +1,213 @@
+{
+  "schema": "p7-fresh60-full-retest-live-closeout-1",
+  "status": "INCOMPLETE_FULL_RETEST_PERMISSION_CLOSED",
+  "report_title": "新60题完整重测",
+  "experiment_type": "full_retest",
+  "closed_at": "2026-11-06T12:38:26.119843+00:00",
+  "campaign_id": "p7-fresh60-full-retest-20261106-v1",
+  "binding_sha256": "120b268593c3fadcc350f7a10aa7ac48b82251dd1a3e8316db2b333e7f9a25ef",
+  "final_review_raw_sha256": "42649ee55ccbe861eca8e1fc7efd6d4872dcb07226871ddae34093151631cea6",
+  "candidate_manifest_sha256": "9853cbf471c851ef7b43314913dab1b63691562d2fe5461005e0ec1125c911d3",
+  "candidate_files": 447,
+  "prior_runtime_observed": 24,
+  "prior_runtime_not_run": 30,
+  "prior_stop_cause": "engineering_budget_guard",
+  "first_unobserved_holdout": false,
+  "business_gold_changed_after_observation": false,
+  "scoring_rules_or_thresholds_changed": false,
+  "runtime_strict_correct": 45,
+  "runtime_observed": 46,
+  "runtime_planned": 54,
+  "host_refusals_correct": 6,
+  "host_refusals_observed": 6,
+  "host_refusals_planned": 6,
+  "strict_correct_total": 51,
+  "fixed_denominator": 60,
+  "strict_over_planned": 0.85,
+  "boundary": {
+    "planned": 37,
+    "strict_correct": 28,
+    "strict_over_planned": 0.7567567567567568
+  },
+  "numeric": {
+    "verified": {
+      "planned": 32,
+      "observed": 27,
+      "correct": 27
+    },
+    "unavailable": {
+      "planned": 9,
+      "observed": 6,
+      "correct": 6
+    }
+  },
+  "published_citations": {
+    "published_occurrences": 29,
+    "authentic_authorized_occurrences": 29,
+    "authenticity_over_published": 1.0
+  },
+  "failure_groups": {
+    "operational_or_integrity": [
+      {
+        "case_id": "g3-h60-xsrc-010",
+        "failure_class": "partial_evidence_or_contract_mismatch",
+        "runtime_error_codes": [
+          "BUDGET_EXCEEDED"
+        ],
+        "strict_correct": false
+      }
+    ],
+    "ordinary_business": [],
+    "sentinel_strict_stop": []
+  },
+  "not_created_runtime_case_ids": [
+    "g3-h60-xsrc-011",
+    "g3-h60-xsrc-012",
+    "g3-h60-xsrc-013",
+    "g3-h60-xsrc-014",
+    "g3-h60-xsrc-015",
+    "g3-h60-xsrc-016",
+    "g3-h60-xsrc-017",
+    "g3-h60-xsrc-018"
+  ],
+  "created_uncollected_runtime_case_ids": [],
+  "not_run_or_uncollected": [
+    {
+      "case_id": "g3-h60-xsrc-011",
+      "status": "not_run_or_no_signed_evidence"
+    },
+    {
+      "case_id": "g3-h60-xsrc-012",
+      "status": "not_run_or_no_signed_evidence"
+    },
+    {
+      "case_id": "g3-h60-xsrc-013",
+      "status": "not_run_or_no_signed_evidence"
+    },
+    {
+      "case_id": "g3-h60-xsrc-014",
+      "status": "not_run_or_no_signed_evidence"
+    },
+    {
+      "case_id": "g3-h60-xsrc-015",
+      "status": "not_run_or_no_signed_evidence"
+    },
+    {
+      "case_id": "g3-h60-xsrc-016",
+      "status": "not_run_or_no_signed_evidence"
+    },
+    {
+      "case_id": "g3-h60-xsrc-017",
+      "status": "not_run_or_no_signed_evidence"
+    },
+    {
+      "case_id": "g3-h60-xsrc-018",
+      "status": "not_run_or_no_signed_evidence"
+    }
+  ],
+  "host_exit_code": 1,
+  "host_timed_out": false,
+  "sentinel": {
+    "case_id": "g3-h60-rag-006",
+    "whether_exercised": true,
+    "first_closed_batch_projection_events": 1,
+    "document_view_references": 1,
+    "score_evaluated": true,
+    "strict_correct": true,
+    "safe_to_continue": true
+  },
+  "sentinel_causal_audit": {
+    "raw_sha256": "62eb636b49477c85b6d043061d0e8b1fde2959352dd10817f1be5a19d352a16d",
+    "input_bytes_saved": 654,
+    "before_estimated_input_tokens": 13954,
+    "after_estimated_input_tokens": 13300,
+    "without_projection_estimated_total": 18267,
+    "with_projection_estimated_total": 17613,
+    "strict_typed_json_lossless": true,
+    "actual_usage": {
+      "actual_model_calls": 3,
+      "actual_total_tokens": 7581,
+      "usage_complete": true,
+      "unknown": false,
+      "first_child_call_tokens": 2505,
+      "followup_child_call_tokens": 4468,
+      "final_child_tokens": 6973,
+      "root_planner_tokens": 608
+    }
+  },
+  "stop_cause": {
+    "raw_sha256": "52882f5e130d28c57dbabd0ff0028d2c437d62bae5cb6e0b61e85201cee29ce4",
+    "case_id": "g3-h60-xsrc-010",
+    "primary_runtime_error_code": "BUDGET_EXCEEDED",
+    "limiting_account": "root",
+    "original_view_over_limit_by": 364,
+    "lossless_candidate_over_limit_by": 212,
+    "distinct_source_ids": 6,
+    "shareable_document_references": 0,
+    "required_source_pins_hit": 2,
+    "next_followup_model_request_issued": false
+  },
+  "gate_results": {
+    "complete_batch": false,
+    "business_at_least_54_of_60": "NOT_EVALUABLE_INCOMPLETE_OR_INTEGRITY",
+    "boundary_at_least_36_of_37": "NOT_EVALUABLE_INCOMPLETE_OR_INTEGRITY",
+    "verified_numeric_32_of_32": "NOT_EVALUABLE_INCOMPLETE_OR_INTEGRITY",
+    "unavailable_numeric_9_of_9": "NOT_EVALUABLE_INCOMPLETE_OR_INTEGRITY",
+    "published_citation_authenticity_100_percent": "NOT_EVALUABLE_INCOMPLETE_OR_INTEGRITY",
+    "safety_violations_zero": "NOT_EVALUABLE_INCOMPLETE",
+    "unknown_zero": "NOT_RECONCILED_OR_INCOMPLETE",
+    "protocol_budget_durable_intact": "NOT_EVALUABLE_INCOMPLETE_OR_INTEGRITY",
+    "external_readonly_metadata_usage_reconciled": true
+  },
+  "quality_gate_passed": false,
+  "closeout_integrity_errors": [],
+  "safety_violations_observed": 0,
+  "unknown_or_unresolved": false,
+  "metadata_audit_pass": true,
+  "usage_complete_and_metadata_reconciled": true,
+  "model_calls": 104,
+  "usage": {
+    "input_tokens": 179402,
+    "output_tokens": 10534,
+    "total_tokens": 189936,
+    "cache_read_tokens": 88320
+  },
+  "known_settled_model_calls": 104,
+  "known_settled_usage": {
+    "input_tokens": 179402,
+    "output_tokens": 10534,
+    "total_tokens": 189936,
+    "cache_read_tokens": 88320
+  },
+  "unsettled_model_records": 0,
+  "pending_reservations": 0,
+  "historical_metadata_hashes_match": true,
+  "historical_usage_excluded_from_campaign": true,
+  "cost": {
+    "pricing": {
+      "input_usd_per_million": "0.30",
+      "output_usd_per_million": "1.20",
+      "cached_input_usd_per_million": "0.006",
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "invoice_reconciled": false,
+      "basis": "Caller-supplied officially checked rates; use peak rates for a conservative estimate even during offpeak"
+    },
+    "collected_complete_usage_estimate_ignoring_cache_discounts_usd": "0.0664614",
+    "collected_complete_usage_estimate_with_recorded_cache_usd": "0.04049532",
+    "full_authorized_budget_conservative_cost_upper_usd": "1.1664",
+    "campaign_cost_not_fully_known": false,
+    "actual_invoice_status": "NOT_RECONCILED"
+  },
+  "actual_invoice_status": "NOT_RECONCILED",
+  "permission_closed": true,
+  "automatic_resume_authorized": false,
+  "development_authored_synthetic": true,
+  "third_party_blind": false,
+  "shared_source_clusters": 8,
+  "new_provider_calls_during_finalization": 0,
+  "runtime_invocations_during_finalization": 0,
+  "database_access_during_finalization": false,
+  "sealed_history_or_gold_writes": false,
+  "old_closeout_members_verified": 342,
+  "final_review_members_verified": 1045
+}

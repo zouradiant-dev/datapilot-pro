@@ -1,0 +1,39 @@
+{
+  "status": "SEALED_REVIEW_READY_PENDING_OWNER_AND_PAID_AUTHORIZATION",
+  "candidate_files": 444,
+  "candidate_manifest_sha256": "6d8c79a6bfcecc7e199714ec8c61ecb5ee2c70fe7d97d49e6b11720f6871765b",
+  "cases": 60,
+  "runtime_planned": 54,
+  "host_refusals": 6,
+  "document_contract_proposals": 36,
+  "source_goal_cases": 33,
+  "original_first_cases": 3,
+  "retrieval_label_proposals": 8,
+  "original_questions_numeric_oracles_business_statuses_source_pins_preserved": true,
+  "checks": {
+    "operator311": {
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "operator313": {
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "cold_process_controls": 6,
+  "native_public_dev_lanes_passed": 3,
+  "public_native_scripted_runs_created_including_preserved_attempt": 4,
+  "regression_runtime_runs_created": 0,
+  "provider_calls": 0,
+  "contracts_adopted": false,
+  "paid_authorized": false,
+  "push_authorized": false,
+  "execution_binding_sha256": "621329c407d10a7f7b7028872782aca413b3efceda1266358edd84e5a983f56a",
+  "contract_review_sha256": "861fb9b3aad61b6636027105577e987ba4601acc78fc9714b40f52c3cf5aacd6",
+  "seal_raw_sha256": "1e1fb74c2b33e75e18945edbd674df235dafc15eaebcfe51e2d3a9a7068e8bcc",
+  "estimated_usd_max_rate": 1.1664
+}

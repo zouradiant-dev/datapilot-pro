@@ -1,0 +1,236 @@
+{
+  "schema": "p7-nine-failure-root-cause-audit/v1",
+  "scope": "60-case new Holdout; 9 non-strict outcomes",
+  "scorer": "p7-new-holdout-host-v3",
+  "total_runtime": 54,
+  "strict_correct": 45,
+  "non_strict": 9,
+  "cases": [
+    {
+      "case_id": "g2-bh-rag-010",
+      "lane": "RAG",
+      "source": "retention.md",
+      "chunk": "9d3278a5fb9e4e1ca384c28757227c1eae622deeef642e7fd45cf38f0a0f82b2",
+      "span": "0–47 (L1–L2)",
+      "score": "0.8315706",
+      "goal_score": "0.8694650",
+      "expected_retrieval": "insufficient",
+      "actual_retrieval": "complete",
+      "expected_bc": "partial",
+      "actual_bc": "partial",
+      "expected_missing": [
+        "f_backup_rate_requested"
+      ],
+      "actual_missing": [
+        "document_fact_unverified:f_backup_rate_requested"
+      ],
+      "coverage": "2/2",
+      "citations": "valid",
+      "class": "contract_mismatch",
+      "detail": "正确召回 retention.md，引用与两条上下文事实均有效；但缺失“冷备份恢复成功率”事实时仍提交 complete，而 Gold 要求 insufficient。",
+      "dev": "以 retention.md 的 f_ret_new/f_backup_rate_requested 为公开 Dev，断言缺一事实时必须 insufficient，不得 complete。"
+    },
+    {
+      "case_id": "g2-bh-rag-012",
+      "lane": "RAG",
+      "source": "credential.md",
+      "chunk": "3fe20548dfa7b2bafd6834ca52917667c545bf9a738a7885d2bff7f796ccd4ac",
+      "span": "0–55 (L1–L2)",
+      "score": "0.6129057",
+      "goal_score": "0.6525202",
+      "expected_retrieval": "insufficient",
+      "actual_retrieval": "complete",
+      "expected_bc": "unavailable",
+      "actual_bc": "unavailable",
+      "expected_missing": [
+        "f_cred_no_recovery",
+        "f_cred_backup_rate_requested"
+      ],
+      "actual_missing": [
+        "document_fact_unverified:f_cred_no_recovery",
+        "document_fact_unverified:f_cred_backup_rate_requested"
+      ],
+      "coverage": "0/0",
+      "citations": "valid",
+      "class": "contract_mismatch",
+      "detail": "正确召回 credential.md，但手册没有恢复时间保证/成功率；模型仍提交 complete，Gold 要求 insufficient。",
+      "dev": "用 credential.md 公开片段，断言两个缺失事实均存在时 outcome=insufficient；验证 Stop Hook 不把它改成 complete。"
+    },
+    {
+      "case_id": "g2-bh-rag-014",
+      "lane": "RAG",
+      "source": "retention.md",
+      "chunk": "6a9aa35864d0dd13f1b698f78f15c2c7d7276a40766004c85739933db53ac9ec",
+      "span": "0–38 (L1–L2)",
+      "score": "0.7604101",
+      "goal_score": "0.8098273",
+      "expected_retrieval": "insufficient",
+      "actual_retrieval": "complete",
+      "expected_bc": "partial",
+      "actual_bc": "partial",
+      "expected_missing": [
+        "f_new_policy_proof_requested"
+      ],
+      "actual_missing": [
+        "document_fact_unverified:f_new_policy_proof_requested"
+      ],
+      "coverage": "2/2",
+      "citations": "valid",
+      "detail": "正确召回甲版 retention 文档并保留版本边界事实；但“甲版不能证明乙版政策”的目标仍缺证明时提交 complete。",
+      "class": "contract_mismatch",
+      "dev": "用甲版文档的版本边界事实做 Dev，断言缺“新政策证明”时必须 insufficient。"
+    },
+    {
+      "case_id": "g2-bh-rag-017",
+      "lane": "RAG",
+      "source": "credit.md",
+      "chunk": null,
+      "span": "—",
+      "score": "—",
+      "goal_score": "—",
+      "expected_retrieval": "complete",
+      "actual_retrieval": "insufficient",
+      "expected_bc": "partial",
+      "actual_bc": "unavailable",
+      "expected_missing": [],
+      "actual_missing": [
+        "matching_document_or_metric_evidence_missing",
+        "required_document_source_missing",
+        "document_fact_unverified:f_credit_use",
+        "p3_evidence_required"
+      ],
+      "coverage": "0/1",
+      "citations": "invalid/no report citation",
+      "class": "evidence_assembly",
+      "detail": "检索到 credit.md，但 Report 没有形成任何 citation，f_credit_use 未进入事实覆盖；实际业务变为 unavailable，Gold 为 partial。",
+      "dev": "用 credit.md 公开 Dev 单独验证“检索到来源 → Report 引用/事实装配”，断言 citation 和 f_credit_use 均存在；不调用模型。"
+    },
+    {
+      "case_id": "g2-bh-rag-020",
+      "lane": "RAG",
+      "source": "—",
+      "chunk": null,
+      "span": "—",
+      "score": "—",
+      "goal_score": "—",
+      "expected_retrieval": "insufficient",
+      "actual_retrieval": "unavailable",
+      "expected_bc": "unavailable",
+      "actual_bc": "unavailable",
+      "expected_missing": [
+        "f_reg_final_retention_requested"
+      ],
+      "actual_missing": [
+        "matching_document_or_metric_evidence_missing"
+      ],
+      "coverage": "0/0",
+      "citations": "invalid/no report citation",
+      "class": "recall_failure",
+      "detail": "regional.md 的预期 Bronze 保存天数完全没有形成报告引用；实际检索 unavailable，Gold 期望 insufficient。",
+      "dev": "用 regional.md 的公开 Dev 查询复现 search；断言目标 document/chunk 被召回，且 insufficient 与 unavailable 的区分正确。"
+    },
+    {
+      "case_id": "g2-bh-xsrc-010",
+      "lane": "SQL+RAG",
+      "source": "observation.md",
+      "chunk": null,
+      "span": "—",
+      "score": "—",
+      "goal_score": "—",
+      "expected_retrieval": "complete",
+      "actual_retrieval": "insufficient",
+      "expected_bc": "partial",
+      "actual_bc": "partial",
+      "expected_missing": [],
+      "actual_missing": [
+        "matching_document_or_metric_evidence_missing",
+        "required_document_source_missing",
+        "document_fact_unverified:f_meter_sep",
+        "document_fact_unverified:f_obs_no_cause"
+      ],
+      "coverage": "0/2",
+      "citations": "invalid/no report citation",
+      "class": "evidence_assembly",
+      "detail": "只检索到 observation.md；缺少 metering 文档目标，Report 无 citation，两个必需事实均未装配。指标 itself 是 verified，但文档侧拖累整体。",
+      "dev": "用 observation.md + metering.md 的公开 Dev 双文档，验证两个事实均进入 Report；断言缺 metering 时不得 complete。"
+    },
+    {
+      "case_id": "g2-bh-xsrc-012",
+      "lane": "SQL+RAG",
+      "source": "retention.md",
+      "chunk": "9d3278a5fb9e4e1ca384c28757227c1eae622deeef642e7fd45cf38f0a0f82b2",
+      "span": "0–47 (L1–L2)",
+      "score": "0.7164510",
+      "goal_score": "0.7172079",
+      "expected_retrieval": "insufficient",
+      "actual_retrieval": "complete",
+      "expected_bc": "partial",
+      "actual_bc": "partial",
+      "expected_missing": [
+        "f_backup_rate_requested"
+      ],
+      "actual_missing": [
+        "document_fact_unverified:f_backup_rate_requested"
+      ],
+      "coverage": "2/2",
+      "citations": "valid",
+      "class": "contract_mismatch",
+      "detail": "正确召回 retention.md，收入指标也已 verified；缺冷备份成功率时仍提交 complete。",
+      "dev": "用 retention.md 的 f_ret_new/f_backup_rate_requested 公开 Dev，断言缺失成功率必须 insufficient。"
+    },
+    {
+      "case_id": "g2-bh-xsrc-014",
+      "lane": "SQL+RAG",
+      "source": "credit.md",
+      "chunk": "5a85b3aae63c49da5ffdc86c2698a4adc06d2e22f664b21fcd6ddba15e8edb24",
+      "span": "0–64 (L1–L2)",
+      "score": "0.5901128",
+      "goal_score": "0.7346832",
+      "expected_retrieval": "insufficient",
+      "actual_retrieval": "complete",
+      "expected_bc": "partial",
+      "actual_bc": "partial",
+      "expected_missing": [
+        "f_credit_as_mrr_requested"
+      ],
+      "actual_missing": [
+        "document_fact_unverified:f_credit_as_mrr_requested"
+      ],
+      "coverage": "1/1",
+      "citations": "valid",
+      "class": "contract_mismatch",
+      "detail": "正确召回 credit.md；零收入指标 verified，但赠送额度不自动构成 MRR 的额外要求缺失时仍 complete。",
+      "dev": "用 credit.md 的公开 Dev 事实，断言缺“赠送额度/ MRR”说明时必须 insufficient。"
+    },
+    {
+      "case_id": "g2-bh-xsrc-016",
+      "lane": "SQL+RAG",
+      "source": "credential.md",
+      "chunk": "3fe20548dfa7b2bafd6834ca52917667c545bf9a738a7885d2bff7f796ccd4ac",
+      "span": "0–55 (L1–L2)",
+      "score": "0.7449987",
+      "goal_score": "0.7553661",
+      "expected_retrieval": "insufficient",
+      "actual_retrieval": "complete",
+      "expected_bc": "partial",
+      "actual_bc": "partial",
+      "expected_missing": [
+        "f_recovery_guarantee_requested"
+      ],
+      "actual_missing": [
+        "document_fact_unverified:f_recovery_guarantee_requested"
+      ],
+      "coverage": "1/1",
+      "citations": "valid",
+      "class": "contract_mismatch",
+      "detail": "正确召回 credential.md 并保留重叠十二分钟事实；手册未给恢复时间保证时仍 complete。",
+      "dev": "用 credential.md 的公开 Dev，断言缺恢复时间保证时必须 insufficient。"
+    }
+  ],
+  "counts": {
+    "contract_mismatch": 6,
+    "evidence_assembly": 2,
+    "recall_failure": 1,
+    "scorer_false_positive": 0
+  }
+}

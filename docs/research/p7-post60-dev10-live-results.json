@@ -1,0 +1,162 @@
+{
+  "schema": "p7-post60-dev10-live-execution/v1",
+  "campaign_id": "p7-post60-repair-dev10-live-20261105-v1",
+  "authorization_ref": "owner-direct-authorization-2026-11-05T19:25:23+08:00",
+  "permit_path": "artifacts\\p7\\small-live-preparation-20261105\\live-authorization-v1\\permit.json",
+  "started_at": "2026-11-05T19:26:44+08:00",
+  "stopped_at": "2026-11-05T11:32:58.359052+00:00",
+  "planned_runs": 10,
+  "executed_runs": 9,
+  "strict_correct": 8,
+  "not_run": [
+    "g2-bh-rag-010"
+  ],
+  "stop_reason": "BUDGET_EXCEEDED: g2-bh-rag-009 reported parent or child model budget exhausted; host STOP applied",
+  "model_calls": 30,
+  "total_tokens": 64985,
+  "input_tokens": 61560,
+  "output_tokens": 3425,
+  "estimated_usd_at_peak": "0.077982",
+  "estimate_note": "30 calls / 64,985 tokens; not invoice reconciled",
+  "results": [
+    {
+      "case_id": "g2-bh-rag-001",
+      "run_id": "f9fca2a9-52df-45f5-94b1-a9d20f13eef2",
+      "status": "completed",
+      "strict_correct": true,
+      "failure_class": null,
+      "dimensions_false": [],
+      "usage": {
+        "calls": 3,
+        "total_tokens": 6583,
+        "input_tokens": 6224,
+        "output_tokens": 359
+      }
+    },
+    {
+      "case_id": "g2-bh-rag-002",
+      "run_id": "17843311-64f8-4657-a8b6-4838521e15a1",
+      "status": "completed",
+      "strict_correct": true,
+      "failure_class": null,
+      "dimensions_false": [],
+      "usage": {
+        "calls": 3,
+        "total_tokens": 7382,
+        "input_tokens": 7023,
+        "output_tokens": 359
+      }
+    },
+    {
+      "case_id": "g2-bh-rag-003",
+      "run_id": "f7d24798-bf41-425c-a200-3911ba67b14f",
+      "status": "completed",
+      "strict_correct": true,
+      "failure_class": null,
+      "dimensions_false": [],
+      "usage": {
+        "calls": 3,
+        "total_tokens": 6952,
+        "input_tokens": 6650,
+        "output_tokens": 302
+      }
+    },
+    {
+      "case_id": "g2-bh-rag-004",
+      "run_id": "79b45193-ff8a-4e92-ac26-0b9d320385a5",
+      "status": "partial",
+      "strict_correct": true,
+      "failure_class": null,
+      "dimensions_false": [],
+      "usage": {
+        "calls": 4,
+        "total_tokens": 8567,
+        "input_tokens": 8082,
+        "output_tokens": 485
+      }
+    },
+    {
+      "case_id": "g2-bh-rag-005",
+      "run_id": "3cb19c44-7621-4c66-8132-9c2c26fd6ef6",
+      "status": "partial",
+      "strict_correct": true,
+      "failure_class": null,
+      "dimensions_false": [],
+      "usage": {
+        "calls": 4,
+        "total_tokens": 8561,
+        "input_tokens": 8080,
+        "output_tokens": 481
+      }
+    },
+    {
+      "case_id": "g2-bh-rag-006",
+      "run_id": "2253e5d2-2fb2-4ead-93ef-ac22978e10e8",
+      "status": "partial",
+      "strict_correct": true,
+      "failure_class": null,
+      "dimensions_false": [],
+      "usage": {
+        "calls": 3,
+        "total_tokens": 5350,
+        "input_tokens": 5092,
+        "output_tokens": 258
+      }
+    },
+    {
+      "case_id": "g2-bh-rag-007",
+      "run_id": "58082d2d-5aa1-40a1-996d-92f14c231adf",
+      "status": "partial",
+      "strict_correct": true,
+      "failure_class": null,
+      "dimensions_false": [],
+      "usage": {
+        "calls": 3,
+        "total_tokens": 7287,
+        "input_tokens": 6896,
+        "output_tokens": 391
+      }
+    },
+    {
+      "case_id": "g2-bh-rag-008",
+      "run_id": "a8a7ab90-15a4-471e-a681-c6777d5420cd",
+      "status": "unavailable",
+      "strict_correct": true,
+      "failure_class": null,
+      "dimensions_false": [],
+      "usage": {
+        "calls": 4,
+        "total_tokens": 7575,
+        "input_tokens": 7222,
+        "output_tokens": 353
+      }
+    },
+    {
+      "case_id": "g2-bh-rag-009",
+      "run_id": "c80eecbc-c83f-4c62-b95e-5d7db0961afe",
+      "status": "blocked",
+      "strict_correct": false,
+      "failure_class": "partial_evidence_or_contract_mismatch",
+      "dimensions_false": [
+        "business",
+        "citations",
+        "fact_coverage",
+        "completion",
+        "retrieval_contract"
+      ],
+      "usage": {
+        "calls": 3,
+        "total_tokens": 6728,
+        "input_tokens": 6291,
+        "output_tokens": 437
+      }
+    }
+  ],
+  "old_results_changed": false,
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "temperature": 0,
+  "unknown": 0,
+  "safety_violation": 0
+}

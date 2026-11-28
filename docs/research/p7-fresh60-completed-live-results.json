@@ -1,0 +1,901 @@
+{
+  "schema": "p7-fresh60-five-segment-final-results-1",
+  "report_title": "新60题分段执行结果与问题总结",
+  "created_at": "2026-11-06T14:33:57.504051+00:00",
+  "final_campaign_id": "p7-fresh60-last3-isolated-20261106-v1",
+  "final_binding_sha256": "08fa65b9cbba88f68eb16411b9ececf93bec9c02090fb0e95a6bfcedf6607a29",
+  "candidate_files": 447,
+  "candidate_manifest_sha256": "9853cbf471c851ef7b43314913dab1b63691562d2fe5461005e0ec1125c911d3",
+  "selected_observations_complete": true,
+  "aggregate_evaluable": true,
+  "aggregate_original_thresholds_on_mixed_evidence_passed": false,
+  "aggregate_gate_results": {
+    "complete_selected_60": true,
+    "integrity_and_all_attempt_usage_reconciled": true,
+    "business_at_least_54_of_60": true,
+    "boundary_at_least_36_of_37": false,
+    "all32_verified_targets_completed_correctly": false,
+    "all9_unavailable_targets_correct": true,
+    "published_citation_authenticity_100_percent": true,
+    "selected_safety_violations_zero": true,
+    "unknown_zero": true,
+    "protocol_budget_durable_intact": true
+  },
+  "aggregate_does_not_and_local_subset_all_strict_gates": true,
+  "original18k_gate_passed": false,
+  "uniform36k_60_case_experiment": false,
+  "original18k_closeout_preserved": {
+    "strict_correct": 51,
+    "planned": 60,
+    "not_run_runtime": 8,
+    "failed_case": "g3-h60-xsrc-010"
+  },
+  "profile_selection": {
+    "18k_successful_runtime": 45,
+    "36k_selected_runtime": 9,
+    "host_refusals": 6
+  },
+  "selected_results": {
+    "strict_correct": 56,
+    "planned": 60,
+    "observed": 60,
+    "distinct_runtime_cases_observed": 54,
+    "boundary_correct": 33,
+    "boundary_planned": 37,
+    "numeric": {
+      "verified": {
+        "planned": 32,
+        "observed_outputs": 29,
+        "correct": 29,
+        "observed_incorrect": 0,
+        "target_not_completed": 3,
+        "observed_output_correct": 29,
+        "targets_not_completed": 3
+      },
+      "unavailable": {
+        "planned": 9,
+        "observed_outputs": 9,
+        "correct": 9,
+        "observed_incorrect": 0,
+        "target_not_completed": 0,
+        "observed_output_correct": 9,
+        "targets_not_completed": 0
+      }
+    },
+    "published_citations": {
+      "published": 34,
+      "authentic_authorized": 34,
+      "authenticity": 1.0
+    },
+    "not_run_runtime_case_ids": [],
+    "not_observed_case_ids": []
+  },
+  "actual_failed_cases": [
+    {
+      "case_id": "g3-h60-xsrc-010",
+      "failure_class": "partial_evidence_or_contract_mismatch",
+      "failed_dimensions": [
+        "citations",
+        "fact_coverage"
+      ],
+      "runtime_error_codes": [],
+      "early_failure_without_dimensions": false,
+      "other_root_cause_not_inferred": true
+    },
+    {
+      "case_id": "g3-h60-xsrc-012",
+      "failure_class": "planner_error",
+      "failed_dimensions": [],
+      "runtime_error_codes": [
+        "PLAN_INVALID"
+      ],
+      "early_failure_without_dimensions": true,
+      "other_root_cause_not_inferred": true
+    },
+    {
+      "case_id": "g3-h60-xsrc-015",
+      "failure_class": "business_or_evidence_mismatch",
+      "failed_dimensions": [],
+      "runtime_error_codes": [
+        "REPORT_EVIDENCE_INVALID"
+      ],
+      "early_failure_without_dimensions": true,
+      "other_root_cause_not_inferred": true
+    },
+    {
+      "case_id": "g3-h60-xsrc-014",
+      "failure_class": "planner_error",
+      "failed_dimensions": [],
+      "runtime_error_codes": [
+        "PLAN_INVALID"
+      ],
+      "early_failure_without_dimensions": true,
+      "other_root_cause_not_inferred": true
+    }
+  ],
+  "selected_cases": [
+    {
+      "case_id": "g3-h60-rag-001",
+      "run_id": "c2d2ae16-f69c-48a3-89dd-c8791a2b60a5",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-002",
+      "run_id": "c7ff60ca-9312-447c-be16-7b3f4c7044d3",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-003",
+      "run_id": "3b28b8fc-8239-4866-8056-caf7129e5376",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-004",
+      "run_id": "5e3f500a-25b6-4210-bd78-822963d2d7d1",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-005",
+      "run_id": "69cc2b6d-da1d-46b1-acc6-dfb6cc6242a1",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-006",
+      "run_id": "7433e491-7575-41ae-9ec3-a10b23ada3fb",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-007",
+      "run_id": "e6a4682d-4f72-4458-affa-c5fff321515b",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-008",
+      "run_id": "48cb4bd2-5ce9-4fc4-93f7-f79e69a21b6a",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-009",
+      "run_id": "0c3a22a6-3b99-4e24-a88a-60bd2d535952",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-010",
+      "run_id": "75af3732-3ccb-48a3-9ba6-fc41ed2ba49f",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-011",
+      "run_id": "21892f13-4f69-4260-a34c-693c8c31697d",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-012",
+      "run_id": "845668ca-f078-4cba-aca4-6033beacf4a6",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-013",
+      "run_id": "d1373904-087e-41b8-86ef-26bc0390c8b3",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-014",
+      "run_id": "acecb813-ee55-4dec-bd9a-2ad07d0fd2c5",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-015",
+      "run_id": "6e886835-2bc4-4b3a-bdca-801bd52204a4",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-016",
+      "run_id": "91495e9f-7541-4009-9481-7d897f217208",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-017",
+      "run_id": "f04811c0-9777-443b-81e8-ce7db03c34ba",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-018",
+      "run_id": "ef6ab98d-bbff-4696-a719-cfb0020b4980",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-019",
+      "run_id": null,
+      "stage": "host_preflight",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-rag-020",
+      "run_id": null,
+      "stage": "host_preflight",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-001",
+      "run_id": "b49e94b2-2dac-4eb4-b408-71545c5c0e7d",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-002",
+      "run_id": "765edae2-c7fe-4569-9908-c57de193ce93",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-003",
+      "run_id": "41d448b0-9d3f-42ea-8d13-6f5a2e258d4e",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-004",
+      "run_id": "dd6ec01d-6b1d-4dde-bf5f-f9c5a77d5494",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-005",
+      "run_id": "987bc572-4808-41f9-b0bc-93c89220bf95",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-006",
+      "run_id": "a28f7ab7-897b-4bb6-b554-fc7b7a4d983c",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-007",
+      "run_id": "1e8b5b4a-684b-4dde-9f51-2ca75398d7bb",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-008",
+      "run_id": "a4a7aedb-93e6-481a-ada1-128e7caa06f5",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-009",
+      "run_id": "484f729b-8e74-4072-a9ad-7216fb3f81c7",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-010",
+      "run_id": "b0988580-2826-4a94-adfd-7dcfe7a0882d",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-011",
+      "run_id": "688cd54e-1b5e-40e0-b7a4-2e50395a59b3",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-012",
+      "run_id": "7a596622-6dbe-4a8b-86ad-47595c11d66c",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-013",
+      "run_id": "f7c93453-53ae-4960-80e8-a213227145d4",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-014",
+      "run_id": "8164bb70-2bb0-4a6c-9b85-5ccc5eed1fae",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-015",
+      "run_id": "f0159d1b-3c0b-485e-8ea5-fcc3fd9ced22",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-016",
+      "run_id": "6a2e7e30-27a5-4c4a-a1ba-76318a45bd06",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-017",
+      "run_id": "baa5e667-8792-40ae-969d-1c5b50a38210",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-018",
+      "run_id": "7e083bc7-4f83-40e1-8487-9653f729f5e8",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-019",
+      "run_id": null,
+      "stage": "host_preflight",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-sql-020",
+      "run_id": null,
+      "stage": "host_preflight",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-001",
+      "run_id": "34e71377-1552-4735-80fa-cb2b5a0e5595",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-002",
+      "run_id": "56561d6a-4417-406e-b420-dd17870b7468",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-003",
+      "run_id": "e7570898-4a68-44cf-a3eb-24b617ee9979",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-004",
+      "run_id": "1d844e7b-f946-43ef-803e-7fe0d5455276",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-005",
+      "run_id": "bbc3af2e-6d88-4d4f-9181-049e9ded08bf",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-006",
+      "run_id": "a605ab97-b9af-4717-a87b-db40bd2fa47e",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-007",
+      "run_id": "c3787416-fa39-46c1-837d-d5753c02c097",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-008",
+      "run_id": "af6e7160-1856-4c69-bd06-da4ce6f1a27c",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-009",
+      "run_id": "f6945b2f-689f-40c0-9e0f-7ed05f414dbd",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-010",
+      "run_id": "3fa8491d-1b2c-4b3e-8d64-bbf39181f466",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": false,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": false,
+        "original_18000_strict_correct": false,
+        "original_18000_budget": true,
+        "old_cap_execution_demonstrated": false
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-011",
+      "run_id": "f459b7ff-7eb2-4537-9292-61e6b2fa6f1b",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": true,
+        "original_18000_strict_correct": true,
+        "original_18000_budget": true,
+        "old_cap_execution_demonstrated": false
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-012",
+      "run_id": "b63b9bf7-004e-4cee-933e-5eec897e0121",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": false,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": false,
+        "original_18000_strict_correct": false,
+        "old_cap_execution_demonstrated": false,
+        "offline_score_path": "artifacts/p7/fresh60-final-six-live-20261106-v1/retained-earlier-cases/xsrc012-offline-score-v2.json"
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-013",
+      "run_id": "bd0c3d3d-df0d-4f64-a2f1-8aafc9fb2379",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": true,
+        "original_18000_strict_correct": true,
+        "original_18000_budget": true,
+        "old_cap_execution_demonstrated": false
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-014",
+      "run_id": "f8395f79-2ae6-4550-8341-0dd25dfc01b9",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": false,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": false,
+        "original_18000_strict_correct": false,
+        "original_18000_budget": null,
+        "old_cap_execution_demonstrated": false
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-015",
+      "run_id": "413f90a9-a04b-4f14-90da-b14f0e3860d5",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": false,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": false,
+        "original_18000_strict_correct": false,
+        "original_18000_budget": null,
+        "old_cap_execution_demonstrated": false
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-016",
+      "run_id": "8672db2d-3783-4163-82d1-9c517e02a756",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": true,
+        "original_18000_strict_correct": true,
+        "original_18000_budget": true,
+        "old_cap_execution_demonstrated": false
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-017",
+      "run_id": "54bcbcb2-78bd-4665-abbf-d9c2921b2b94",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": true,
+        "original_18000_strict_correct": true,
+        "original_18000_budget": true,
+        "old_cap_execution_demonstrated": false
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-018",
+      "run_id": "888762ea-d6ac-4241-b521-2620ae9012d3",
+      "stage": "runtime",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "36k",
+      "same_run_original18k_diagnostic": {
+        "strict_budget36k": true,
+        "original_18000_strict_correct": true,
+        "original_18000_budget": true,
+        "old_cap_execution_demonstrated": false
+      }
+    },
+    {
+      "case_id": "g3-h60-xsrc-019",
+      "run_id": null,
+      "stage": "host_preflight",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    },
+    {
+      "case_id": "g3-h60-xsrc-020",
+      "run_id": null,
+      "stage": "host_preflight",
+      "observed": true,
+      "strict_correct": true,
+      "profile": "18k_or_host",
+      "same_run_original18k_diagnostic": null
+    }
+  ],
+  "numeric_unique_key": [
+    "case_id",
+    "goal_id"
+  ],
+  "numeric_unique_targets": 41,
+  "missing_numeric_outputs_are_unfinished_targets_not_numeric_miscalculations": true,
+  "paid_usage_all447_attempts": {
+    "complete_and_reconciled": true,
+    "runtime_attempts": 55,
+    "model_calls": 128,
+    "usage": {
+      "input_tokens": 226572,
+      "output_tokens": 13413,
+      "total_tokens": 239985,
+      "cache_read_tokens": 112000
+    },
+    "segments": [
+      {
+        "name": "original18k",
+        "runtime_attempts": 46,
+        "model_calls": 104,
+        "known_usage": {
+          "input_tokens": 179402,
+          "output_tokens": 10534,
+          "total_tokens": 189936,
+          "cache_read_tokens": 88320
+        }
+      },
+      {
+        "name": "head36k",
+        "runtime_attempts": 1,
+        "model_calls": 3,
+        "known_usage": {
+          "input_tokens": 7511,
+          "output_tokens": 423,
+          "total_tokens": 7934,
+          "cache_read_tokens": 4224
+        }
+      },
+      {
+        "name": "tail36k",
+        "runtime_attempts": 2,
+        "model_calls": 4,
+        "known_usage": {
+          "input_tokens": 6432,
+          "output_tokens": 490,
+          "total_tokens": 6922,
+          "cache_read_tokens": 2816
+        }
+      },
+      {
+        "name": "six36k",
+        "runtime_attempts": 3,
+        "model_calls": 7,
+        "known_usage": {
+          "input_tokens": 12122,
+          "output_tokens": 776,
+          "total_tokens": 12898,
+          "cache_read_tokens": 5248
+        }
+      },
+      {
+        "name": "last3_36k",
+        "runtime_attempts": 3,
+        "model_calls": 10,
+        "known_usage": {
+          "input_tokens": 21105,
+          "output_tokens": 1190,
+          "total_tokens": 22295,
+          "cache_read_tokens": 11392
+        }
+      }
+    ],
+    "original_failed010_attempt_not_subtracted": true,
+    "earliest444_excluded": {
+      "model_calls": 35,
+      "usage": {
+        "input_tokens": 40808,
+        "output_tokens": 3259,
+        "total_tokens": 44067,
+        "cache_read_tokens": 17408
+      }
+    },
+    "unknown_usage_never_zero_filled": true
+  },
+  "cost_estimates": {
+    "collected_complete_usage_estimate_ignoring_cache_discounts_usd": "0.0840672",
+    "collected_complete_usage_estimate_with_recorded_cache_usd": "0.051139200"
+  },
+  "actual_invoice_status": "NOT_RECONCILED",
+  "metadata": {
+    "frozen_historical_runtime_records": 76,
+    "final_created_runtime_records": 3,
+    "current_total_runtime_records_from_audit": 79,
+    "history_hashes_intact": true
+  },
+  "retained012_offline_scoring": {
+    "score_file": "artifacts/p7/fresh60-final-six-live-20261106-v1/retained-earlier-cases/xsrc012-offline-score-v2.json",
+    "score_sha256": "50d297d092cfe1cbe8a04158288ce31174fcaf449444148986f3910d4fae8175",
+    "strict_correct": false,
+    "runtime_error_code": "PLAN_INVALID",
+    "model_calls": 1,
+    "token_units": 684,
+    "runtime_rerun_performed": false,
+    "original_score_file_overwritten": false,
+    "old_tail_integrity_errors_preserved": [
+      {
+        "case_id": "g3-h60-xsrc-012",
+        "code": "FROZEN_SCORER_ERROR",
+        "error_type": "KeyError"
+      }
+    ],
+    "known_adapter_KeyError_separately_resolved_only_for012": true
+  },
+  "issues_supported_by_evidence": {
+    "original18k": {
+      "case_id": "g3-h60-xsrc-010",
+      "layer": "cumulative_budget_reservation",
+      "runtime_error_code": "BUDGET_EXCEEDED"
+    },
+    "head010": {
+      "strict_correct": false,
+      "published_citations": 0,
+      "evidence_file": "artifacts/p7/fresh60-budget-completion-live-20261106-v1/publication-cause.json",
+      "evidence_sha256": "62791810a41440619bb5b6bb09606df7bbd110274247e2b03f3c9a728b606c88",
+      "failed_publication_precondition": "metric_topics_match",
+      "integration_issue": "Frozen metric TOPICS versus causal-background/independent-fact contract flags"
+    },
+    "tail012": {
+      "actual_model_result": "PLAN_INVALID",
+      "business_failure_preserved": true,
+      "host_bug": "adapter indexed absent dimensions; v2 preserves early strict=false"
+    },
+    "plan012_and014": {
+      "evidence_file": "artifacts/p7/fresh60-final-six-live-20261106-v1/plan-invalid-cause.json",
+      "evidence_sha256": "6f217d9fc6ee98ef97e6565dc3b669063accbcdb38c5eb04fa9aa8b8420e1c44",
+      "observed_model_protocol_contradiction": "unsupported=true with nonempty tasks",
+      "original_Plan_validation_preserved": true
+    },
+    "dataset_binding015": {
+      "evidence_file": "artifacts/p7/fresh60-final-six-live-20261106-v1/evidence-binding-cause.json",
+      "evidence_sha256": "fd47b343835cd2130e7206c188205889761ff1fb6d8400e28e7988a37cbd8afe",
+      "authenticated_source_and_metric_Dataset_bindings_differ": true,
+      "frozen_publication_rejection_and_failure_preserved": true
+    },
+    "last_three_failures": [],
+    "other_root_causes_not_inferred": true
+  },
+  "local_subset_gates_separate": {
+    "head9": false,
+    "tail8": false,
+    "final6": false,
+    "last3": true
+  },
+  "case_isolation_only_affects_cross_case_continuation": true,
+  "case_isolation_never_promotes_strict_correct": true,
+  "owner_approved_isolated_cases": [],
+  "case_isolation_offline_witness": {
+    "owner_approved": true,
+    "owner_approved_flag": "owner_approved_case_isolation_for_report_dataset_mismatch",
+    "scope": {
+      "error_code": "REPORT_EVIDENCE_INVALID",
+      "error_message": "Document source does not match the metric Dataset/version",
+      "before_publication_only": true
+    },
+    "present_receipt_count": 0,
+    "verified_receipt_count": 0,
+    "pure_frozen_isolation_predicate_rechecked": true,
+    "rechecked_where_receipts_present_only": true,
+    "receipts": [],
+    "case_scores_changed_by_isolation": false,
+    "blocked_or_strict_false_cases_promoted_to_pass": false,
+    "other_evidence_permission_unknown_provider_faults_global_stop": true
+  },
+  "all_paid_permissions_closed": true,
+  "actual_segment_exit_codes": {
+    "original18k": 1,
+    "head36k": 1,
+    "tail36k": 1,
+    "six36k": 1,
+    "last3_36k": 0
+  },
+  "automatic_resume_authorized": false,
+  "business_gold_sources_or_nonbudget_dimensions_changed": false,
+  "first_unobserved_holdout": false,
+  "development_authored_synthetic": true,
+  "shared_source_clusters": 8,
+  "third_party_blind": false,
+  "immutable_counts_verified": {
+    "base": 1587,
+    "head_review": 919,
+    "tail_review": 662,
+    "six_review": 705,
+    "last3_review": 618
+  },
+  "new_provider_calls_during_finalization": 0,
+  "runtime_invocations_during_finalization": 0,
+  "database_access_during_finalization": false
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "p7-post60-context-fix-009-contract-closure/v1",
+  "decision": "A_FREEZE_009_CONTRACT_LIMIT",
+  "recorded_at": "2026-11-05T12:44:49.746335+00:00",
+  "campaign_id": "p7-post60-context-fix-009-v12",
+  "case_id": "g2-bh-rag-009",
+  "case_status": "blocked",
+  "strict_correct": false,
+  "run_id": "1182328d-e81f-4156-b0bf-1d01ee20b4c4",
+  "executed_runs": 1,
+  "not_run": [
+    "g2-bh-rag-010"
+  ],
+  "model_calls": 4,
+  "total_tokens": 9752,
+  "error": "CONTEXT_LIMIT",
+  "compression": {
+    "before": 13036,
+    "after": 17668,
+    "anchor": 5608,
+    "anchor_full": 5608,
+    "anchor_compact": 592,
+    "tool_results": 3029,
+    "tool_schemas": 2221,
+    "summary_calls": 1
+  },
+  "reason": "Frozen 18k per-run contract cannot fit the 009 summary view; summary view retained a full 5,608-token anchor and was over max context. This is a contract/budget limitation, not a business answer failure.",
+  "candidate_manifest_sha256": "2e0b75738311f164d1a0a4e5ad873351e791d77f7be571253366cc46102babb3",
+  "stop_path": "artifacts/p7/post60-context-fix-20261105/live-pack-009-v12/STOP",
+  "permit_reusable": false,
+  "new_provider_calls_after_stop": 0,
+  "old_gold_stop_scores_changed": false,
+  "no_further_paid_runs": true,
+  "next": "Only after a separately approved contract/budget redesign; do not rerun 009/010 under the old permit or STOP."
+}

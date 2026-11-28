@@ -1,0 +1,90 @@
+{
+  "schema": "p7-audit-four-fixes-1",
+  "recorded_at": "2026-11-05T14:49:16.863477+00:00",
+  "status": "ENGINEERING_VERIFIED_LIVE_NOT_AUTHORIZED",
+  "completed_findings": [
+    "atomic_summary_followup_budget",
+    "summary_protocol_consumers",
+    "eight_decision_schema_bound",
+    "candidate_identity_and_native_pg_mcp_admission"
+  ],
+  "candidate_path": "artifacts/p7/audit-four-fixes-20261105/candidate-final",
+  "candidate_files": 444,
+  "candidate_manifest_sha256": "6d8c79a6bfcecc7e199714ec8c61ecb5ee2c70fe7d97d49e6b11720f6871765b",
+  "candidate_manifest_status": "PREPARED_NOT_AUTHORIZED",
+  "engineering_seal_path": "artifacts/p7/audit-four-fixes-20261105/ENGINEERING-SEAL.json",
+  "checks": {
+    "unit311": {
+      "tests": 1500,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "367b1ff156ace1bca2223c276a8f4ddd7cc35c5daa5da3f0b510679622b67d71"
+    },
+    "unit313": {
+      "tests": 1500,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "05391f45dca6f80483335a2bd394bb5e8490a947120c55f1c16ef068703c0887"
+    },
+    "native311": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "c479d50f9eea373afdae3348ab8dddb01f0fe29d2c229e0758b6e56a392e7c6d"
+    },
+    "native313": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "89b2f252dcab088f1f07816a7e9685fbf46acadaf82ed58ec2f626d1114d1fee"
+    }
+  },
+  "container_native_controls": 4,
+  "container_image_id": "sha256:6c78a77b7ca5604bf4ac4ff8e725bc72370d550aef6c9c5b545eb27b8fa87339",
+  "container_python": "3.11.14",
+  "container_code_attested": true,
+  "native_source_goal_scores_exactly_reproduced": 20,
+  "native_expected_strict_positive": 16,
+  "native_expected_strict_negative": 4,
+  "provider_calls": 0,
+  "paid_live_allowed": false,
+  "new_paid_permit_created": false,
+  "formal_case_pack_adopted": false,
+  "runtime_default_budget_changed": false,
+  "production_call_cap": 8,
+  "production_token_cap": 18000,
+  "worker_call_cap": 4,
+  "old_formal_result_files_preserved": 133,
+  "previous_entry_originals_archived": 8,
+  "historical_gold_scorer_seal_stop_preserved": true,
+  "old_business_result": "51/60",
+  "repair_dev10": {
+    "strict": 8,
+    "blocked": 1,
+    "not_run": 1
+  },
+  "old_009_010_rerun": false,
+  "source_equivalence_to_container_test": {
+    "tested_manifest": "621f3749510272539e6c9f8557a0a286193050d4d996483a31c1abbbcd4104da",
+    "only_changed_file": "README.md",
+    "all_runtime_and_test_bytes_equal": true
+  },
+  "database_return_state": {
+    "container": "datapilot-p7-gap-20261105",
+    "port": 55453,
+    "initial_state": "running",
+    "returned_state": "running",
+    "returned_to_original_state": true,
+    "volumes_retained": true,
+    "formal_55450_not_stopped": true
+  },
+  "remote_ci_run": false,
+  "full_integration_matrix_run": false,
+  "commit_created": false,
+  "push_performed": false,
+  "formal_live_readiness": "Requires a separate concrete case/contract/Gold/source/scorer pack and new explicit paid authorization; the old budget-only request is historical."
+}

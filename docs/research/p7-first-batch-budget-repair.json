@@ -1,0 +1,105 @@
+{
+  "schema": "p7-first-batch-budget-repair-1",
+  "status": "ENGINEERING_REPAIR_VERIFIED_NO_PAID_LIVE",
+  "recorded_at_client": "2026-11-06T19:32:40.375684+08:00",
+  "client_timezone": "Asia/Singapore",
+  "authorization": "trusted-user-message:进行修复 after fresh60 budget STOP report",
+  "candidate_files": 447,
+  "candidate_manifest_sha256": "9853cbf471c851ef7b43314913dab1b63691562d2fe5461005e0ec1125c911d3",
+  "candidate_raw_manifest_sha256": "dc43f888d33f4f47068435d4b6daeaa98232af37fdf10b1f9e2a68d99802afa2",
+  "baseline_candidate_files": 444,
+  "baseline_candidate_manifest_sha256": "6d8c79a6bfcecc7e199714ec8c61ecb5ee2c70fe7d97d49e6b11720f6871765b",
+  "changed_source_from_accepted_candidate": [
+    "src/datapilot/orchestration/context.py"
+  ],
+  "added_tests": [
+    "tests/test_first_batch_context_budget.py",
+    "tests/test_first_batch_context_json_safety.py",
+    "tests/test_first_batch_context_postgres.py"
+  ],
+  "root_calls": 8,
+  "root_tokens": 18000,
+  "child_calls": 4,
+  "child_tokens": 18000,
+  "output_tokens": 1200,
+  "token_estimator_unchanged": "UTF8_bytes_plus_128",
+  "budget_caps_and_final_atomic_reservation_unchanged": true,
+  "first_batch_projection": "lossless compact JSON then same-view earlier full document preview plus complete top-level overrides",
+  "strict_typed_json_reconstruction": true,
+  "extra_model_or_l4_calls_introduced": 0,
+  "new_public_budget_and_json_boundary_tests": 24,
+  "new_native_mcp_journal_tests": 2,
+  "checks": {
+    "unit311": {
+      "tests": 1524,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "native311": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit313": {
+      "tests": 1524,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "native313": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "fixed_image_public_native": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "fixed_production_image_id": "sha256:6c78a77b7ca5604bf4ac4ff8e725bc72370d550aef6c9c5b545eb27b8fa87339",
+  "fixed_image_test_harness": "Readonly portable pytest tooling; production image and existing dependencies unchanged; no network install",
+  "test_database": "127.0.0.1:55455/datapilot_test_first_batch_20261106",
+  "test_database_return_state": {
+    "new_test_container_stopped": true,
+    "new_volume_retained": true,
+    "existing_container_states_unchanged": 150,
+    "existing_container_changes": [],
+    "volumes_deleted": 0,
+    "old_experiment_database_writes": 0,
+    "provider_calls": 0
+  },
+  "old444_snapshot_all_files_match": true,
+  "old_live_closeout_members_match": 342,
+  "old_gold_review_seals": {
+    "OWNER-REVIEW-SEAL.json": {
+      "raw_sha256": "035923d9d50198396adb5a032f0b31e236bc21724427a05de71c00bff88fba99",
+      "members_match": 172
+    },
+    "ID-CORRECTION-REVIEW-SEAL.json": {
+      "raw_sha256": "76c7afde1237259ed32e20c8dcbfe5cf61a9f06d34ef928f582a9bfad427139f",
+      "members_match": 134
+    },
+    "CURRENCY-REVIEW-SEAL.json": {
+      "raw_sha256": "8d62b5a9f4cd5928ebdf42585c7d91de55bec52d956ed39940cccee6fe75983c",
+      "members_match": 234
+    }
+  },
+  "old_final_review_members_match": 273,
+  "old_live_runtime_strict_correct": 23,
+  "old_live_runtime_observed": 24,
+  "old_live_fixed_result": "29/60",
+  "old_live_runtime_not_run": 30,
+  "old_stop_and_closed_permit_preserved": true,
+  "old_private_cases_replayed_as_fake": 0,
+  "new_paid_provider_calls": 0,
+  "old_experiment_database_writes": 0,
+  "paid_live_authorized": false,
+  "push_performed": false,
+  "private_live_effectiveness": "NOT_MEASURED",
+  "full_database_matrix_or_remote_ci_rerun": false
+}

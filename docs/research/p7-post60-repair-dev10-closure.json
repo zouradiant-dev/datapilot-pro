@@ -1,0 +1,91 @@
+{
+  "schema": "p7-post60-repair-dev10-closure/v1",
+  "recorded_at": "2026-11-05T12:46:26.755209+00:00",
+  "batch": "p7-post60-repair-dev10",
+  "batch_status": "CLOSED_PARTIAL",
+  "denominator": 10,
+  "strict_correct": 8,
+  "blocked": 1,
+  "not_run": 1,
+  "cases": [
+    {
+      "case_id": "g2-bh-rag-001",
+      "status": "completed",
+      "strict_correct": true
+    },
+    {
+      "case_id": "g2-bh-rag-002",
+      "status": "completed",
+      "strict_correct": true
+    },
+    {
+      "case_id": "g2-bh-rag-003",
+      "status": "completed",
+      "strict_correct": true
+    },
+    {
+      "case_id": "g2-bh-rag-004",
+      "status": "partial",
+      "strict_correct": true
+    },
+    {
+      "case_id": "g2-bh-rag-005",
+      "status": "partial",
+      "strict_correct": true
+    },
+    {
+      "case_id": "g2-bh-rag-006",
+      "status": "partial",
+      "strict_correct": true
+    },
+    {
+      "case_id": "g2-bh-rag-007",
+      "status": "partial",
+      "strict_correct": true
+    },
+    {
+      "case_id": "g2-bh-rag-008",
+      "status": "unavailable",
+      "strict_correct": true
+    },
+    {
+      "case_id": "g2-bh-rag-009",
+      "status": "blocked",
+      "strict_correct": false
+    },
+    {
+      "case_id": "g2-bh-rag-010",
+      "status": "not_run",
+      "strict_correct": null
+    }
+  ],
+  "frozen_case": {
+    "case_id": "g2-bh-rag-009",
+    "status": "blocked",
+    "reason": "CONTEXT_LIMIT under frozen 18k contract; summary view retained full anchor",
+    "strict_correct": false
+  },
+  "not_run_case": {
+    "case_id": "g2-bh-rag-010",
+    "status": "not_run"
+  },
+  "original_batch_usage": {
+    "model_calls": 30,
+    "total_tokens": 64985,
+    "note": "first 10-case batch; 9 executed, 8 strict, 009 blocked, 010 not run"
+  },
+  "diagnostic_runs": "Separate 009 diagnostics after the batch; none changed the batch denominator or produced a strict pass.",
+  "010_decision": "DO_NOT_RUN_UNDER_CURRENT_BATCH",
+  "010_reason": "009 is frozen; running 010 alone would not complete the 10-case batch and would require a new paid permit. It may be run only as a separately authorized standalone probe.",
+  "new_60_live": "NOT_AUTHORIZED",
+  "new_60_conditions": [
+    "New explicit paid authorization and new Permit",
+    "Resolved 009/context-budget contract or exclusion decision",
+    "New candidate/evaluation identity and formal admission",
+    "No reuse of old STOP/permit or frozen results"
+  ],
+  "no_further_paid_runs": true,
+  "old_gold_seal_stop_scores_changed": false,
+  "commit": false,
+  "push": false
+}

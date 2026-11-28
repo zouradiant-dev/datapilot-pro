@@ -1,0 +1,75 @@
+{
+  "schema": "p7-nonpaid-phase-closeout-1",
+  "created_at": "2026-11-06T17:57:38.570663+00:00",
+  "status": "COMPLETE_NONPAID_PHASE_OWNER_DEFERRED_LIVE",
+  "candidate_manifest_sha256": "3cb3c353ad4ffad7010e0954a151c0dc65bd5d3c22fd63de5af5387914e6abd7",
+  "candidate_files": 455,
+  "source_engineering_gate": "PASSED_APPLICABLE_LOCAL_SCOPE",
+  "nonintegration_passed_each_python": 1630,
+  "fixed_image_matrix": {
+    "accounted": 437,
+    "passed": 375,
+    "explicit_qwen_cuda_skip": 62,
+    "unresolved_failures": 0,
+    "not_run": 0,
+    "single_snapshot_single_attempt_all_green": false
+  },
+  "public_dev_native": {
+    "business_preflight": [
+      4,
+      4
+    ],
+    "numeric": [
+      5,
+      5
+    ],
+    "literal_facts": [
+      6,
+      6
+    ],
+    "evidence": 5,
+    "verification": 5,
+    "real_model_quality_measured": false
+  },
+  "preparation_entry_p2": "CLOSED; shared complete engineering validation precedes role hash/output",
+  "operator_dual_python_each_passed": 45,
+  "independent_p2_negative_each_python_passed": 15,
+  "prepared_package": {
+    "path": "artifacts/p7/p7-closeout-repair-20261106/no-live-prepared-package-v1",
+    "seal_raw_sha256": "350b9f7058b8dc3ae2cb942fe37b05237515b357647b404302b6cd58c54b7b22",
+    "members": 78,
+    "binding_canonical_sha256": "8c22defd6c68af4c92360a9165d395e2a941487da4d486ac9b88a7966b0c8890",
+    "status": "PREPARED_NOT_AUTHORIZED_OWNER_DEFERRED_THIS_ROUND",
+    "double_python_inspect_and_independent_review": "PASSED"
+  },
+  "new_paid_provider_calls": 0,
+  "new_formal_runtime_runs": 0,
+  "paid_receipt_created": false,
+  "live_claim_created": false,
+  "business_acceptance": false,
+  "old_selected_live_result_unchanged": {
+    "strict": [
+      56,
+      60
+    ],
+    "boundary": [
+      33,
+      37
+    ],
+    "kind": "observed mixed18k/36k"
+  },
+  "old_instances_unchanged": 151,
+  "new55456_stopped": true,
+  "new55458_stopped": true,
+  "new55457_stopped": true,
+  "new_volumes_retained": true,
+  "commit": false,
+  "push": false,
+  "current_round_ended": true,
+  "remaining_limits": [
+    "Real-model effect and independent formal business acceptance not measured",
+    "Remote CI and full Python3.13 integration matrix not rerun",
+    "Qwen/CUDA remain opt-in, three historical Markdown format debts unchanged",
+    "Original failures and aggregate multi-attempt provenance retained"
+  ]
+}

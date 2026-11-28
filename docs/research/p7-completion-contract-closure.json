@@ -1,0 +1,90 @@
+{
+  "schema": "p7-completion-contract-closure-1",
+  "recorded_at": "2026-11-05T09:43:34.016105+00:00",
+  "status": "NONPAID_ENGINEERING_COMPLETE_WITH_QUALITY_LIMITS",
+  "base_commit": "e61b2a892c39b39b0a8a394dbbda567562e85100",
+  "candidate_files": 437,
+  "candidate_manifest_sha256": "7698fe078d426bed7b2795bc301b2e8ead76f8e09709969f84edeee319cb1660",
+  "candidate_status": "PREPARED_NOT_AUTHORIZED",
+  "checks": {
+    "unit311-source": {
+      "tests": 1477,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "3b15a7dcfa3fc56f028ec6dc6822e983de7a4c47d52b104b066210790851ce11"
+    },
+    "unit313-source": {
+      "tests": 1477,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "033998f3d57fcf0e8288671720682e14f3c64b97c90413f8af4ce84015f80f1a"
+    },
+    "native-source311": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "efd48b1b6b49b8d6252545bceadc469ccdb209621803fff0035da1f177ddbab7"
+    },
+    "native-source313": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "3d81a40fb4bc94d875c527a73385a283c92cd3c85861abf5b92e4329114ca60c"
+    }
+  },
+  "native_control_assertions_passed": 16,
+  "native_positive_strict_scores": 14,
+  "native_expected_negative_strict_scores": 2,
+  "native_formal_business_success_rate": null,
+  "native_scripted_model_steps": 64,
+  "real_provider_calls_this_work": 0,
+  "formal_database_writes": 0,
+  "formal_holdout_reruns": 0,
+  "original_live": {
+    "runtime_strict": 45,
+    "runtime_denominator": 54,
+    "host_rejections_correct": 6,
+    "total_strict": 51,
+    "total_denominator": 60,
+    "business_gate": "NOT_PASSED",
+    "unchanged": true
+  },
+  "boundary_review": {
+    "reviewed": 34,
+    "counts": {
+      "PASS": 32,
+      "FAIL": 1,
+      "INDETERMINATE": 1
+    },
+    "kind": "structured_agent_review_not_independent_human",
+    "gate_95_percent": "NOT_ESTABLISHED"
+  },
+  "historical_protected_files_unchanged": 132,
+  "old_snapshot_files_unchanged": 433,
+  "closed_live_files_unchanged": 133,
+  "old_scoring_files_unchanged": true,
+  "user_attached_files_unchanged": true,
+  "new_candidate_authorized_for_live": false,
+  "new_formal_gold_adoption": false,
+  "remaining_quality_limits": [
+    "The six accepted historical Gold retrieval labels remain frozen; consistency controls do not retrospectively change them.",
+    "xsrc-010 missing source is below query and host-goal relevance thresholds; original-first alone is not a demonstrated fix.",
+    "Rag-017 publication under an explicit new partial policy is demonstrated on new Dev; actual model choice remains untested.",
+    "Rag-020 query drift is supported by frozen-recipe offline cosines; no formal PG search or Live replay was performed.",
+    "Boundary review has one unmet retain obligation and one unestablished specific refusal explanation.",
+    "The witness check must be incorporated into a future batch-specific admission package before any new paid decision."
+  ],
+  "remote_ci_run": false,
+  "full_integration_matrix_run": false,
+  "commit_created": false,
+  "push_performed": false,
+  "new_paid_execution": false,
+  "gate3_or_ablation_started": false,
+  "local_evidence": "artifacts/p7/completion-closure-20261105",
+  "test_database_port": 55453,
+  "local_summary_raw_sha256": "b4ff5bc4845f3603f6758eccd43edc11131da872e42c8792f8c025be9d440860"
+}

@@ -1,0 +1,73 @@
+{
+  "schema": "p7-fresh60-full-retest-final-state-1",
+  "status": "FULL_RETEST_ADMISSION_COMPLETE_PAID_NOT_AUTHORIZED",
+  "recorded_at": "2026-11-06T12:04:41.741049+00:00",
+  "report_title": "新60题完整重测",
+  "experiment_type": "full_retest",
+  "campaign_id": "p7-fresh60-full-retest-20261106-v1",
+  "binding_sha256": "120b268593c3fadcc350f7a10aa7ac48b82251dd1a3e8316db2b333e7f9a25ef",
+  "seal_raw_sha256": "836f5826afb10805b55bd7902a3e06c424d09c3143b7da8d796f0d4cb618ff42",
+  "candidate_files": 447,
+  "candidate_manifest_sha256": "9853cbf471c851ef7b43314913dab1b63691562d2fe5461005e0ec1125c911d3",
+  "pack_members": 226,
+  "new_runtime_runs": 0,
+  "new_provider_calls": 0,
+  "historical_runtime_runs": 24,
+  "historical_usage_tokens": 44067,
+  "historical_metadata_preserved": true,
+  "prior_runtime_observed": 24,
+  "prior_runtime_not_run": 30,
+  "prior_stop_cause": "engineering_budget_guard",
+  "first_unobserved_holdout": false,
+  "business_gold_or_scoring_rules_changed": false,
+  "source_or_registry_writes": 0,
+  "source_pins": {
+    "datasets": 24,
+    "semantics": 24,
+    "metric_versions": 48,
+    "markdown": 80,
+    "index_versions": 8
+  },
+  "native_admission": {
+    "cases": 60,
+    "numeric_targets": 41,
+    "verified_expected": 32,
+    "unavailable_expected": 9,
+    "document_verifiers": 36,
+    "genuine_host_refusals": 6
+  },
+  "controls_per_python": {
+    "operator_units": 50,
+    "cold_scenarios": 6,
+    "metadata_units": 54,
+    "launcher_closure_units": 14
+  },
+  "python_versions": [
+    "3.11",
+    "3.13"
+  ],
+  "fixed_image_public_isolation_pass": true,
+  "denied_paid_template_rejected_without_effects": true,
+  "old_closeout_members_preserved": 342,
+  "budget": {
+    "runtime_runs": 54,
+    "calls_per_run": 8,
+    "tokens_per_run": 18000,
+    "worker_calls": 4,
+    "worker_tokens": 18000,
+    "output_tokens": 1200,
+    "campaign_calls": 432,
+    "campaign_tokens": 972000,
+    "concurrency": 1,
+    "sdk_retries": 0,
+    "outer_retries": 0,
+    "task_timeout_seconds": 180,
+    "campaign_timeout_seconds": 10800
+  },
+  "sentinel": "g3-h60-rag-006 strict pass before remaining53 runtime",
+  "paid_authorized": false,
+  "quality_gate": "NOT_YET_MEASURED_ON_447",
+  "full_integration_matrix_or_remote_ci_rerun": false,
+  "private14_fault_catalog_individually_injected": false,
+  "push_authorized": false
+}

@@ -1,0 +1,128 @@
+{
+  "status": "FRESH60_ZERO_PAID_ADMISSION_COMPLETE_LIVE_NOT_AUTHORIZED",
+  "recorded_at": "2026-11-06T10:16:08.332784+00:00",
+  "campaign_id": "p7-fresh60-first-live-20261106-v1",
+  "binding_sha256": "c08716428f36e1e4480ef7ba927c02273a41860a54ce97e8269f025895827ad2",
+  "final_pack_seal_raw_sha256": "8b166e03d853b732352e738bc001417bb01181fdc4ecdec054f7c379e751990f",
+  "sealed_pack_members": 224,
+  "candidate_files": 444,
+  "candidate_manifest_sha256": "6d8c79a6bfcecc7e199714ec8c61ecb5ee2c70fe7d97d49e6b11720f6871765b",
+  "sources_materialized": {
+    "datasets": 24,
+    "semantics": 24,
+    "metric_versions": 48,
+    "markdown": 80,
+    "indexes": 8
+  },
+  "native_admission": {
+    "cases": 60,
+    "numeric": 41,
+    "numeric_verified_expected": 32,
+    "unavailable_coverage": 6,
+    "unavailable_currency": 3,
+    "retrieval": 36,
+    "genuine_host_rejections": 6
+  },
+  "business_gold": {
+    "completed": 25,
+    "partial": 21,
+    "unavailable": 8,
+    "blocked": 6
+  },
+  "boundary_cases": 37,
+  "controls": {
+    "311": {
+      "final_operator_scoring": 41,
+      "public_publication": 14,
+      "currency_adoption_guard": 8,
+      "long_context": 6,
+      "cold_process_scenarios": 3
+    },
+    "313": {
+      "final_operator_scoring": 41,
+      "public_publication": 14,
+      "currency_adoption_guard": 8,
+      "long_context": 6,
+      "cold_process_scenarios": 3
+    }
+  },
+  "old_regression_closeout_members_preserved": 489,
+  "new_dataset_or_registry_writes_after_materialization": 0,
+  "formal_runtime_runs": 0,
+  "provider_calls": 0,
+  "paid_authorized": false,
+  "push_authorized": false,
+  "quality_gate": "NOT_RUN",
+  "full_integration_matrix_or_remote_ci_rerun": false,
+  "private14_fault_directory_individually_injected": false,
+  "previous_preparation_record": {
+    "status": "OFFLINE_REVIEW_READY_PENDING_OWNER_SOURCE_AND_CONTRACT_ADOPTION",
+    "candidate_files": 444,
+    "candidate_manifest_sha256": "6d8c79a6bfcecc7e199714ec8c61ecb5ee2c70fe7d97d49e6b11720f6871765b",
+    "steps": {
+      "1_protocol": "FROZEN_BEFORE_AUTHORING_PENDING_OWNER_ADOPTION",
+      "2_long_context_dev": "PASS_NONPAID_PUBLIC_SCRIPTED_NATIVE",
+      "3_new60_sources_gold": "COMPLETE_OFFLINE_PROPOSAL",
+      "4_materialize_preflight_final_seal": "PENDING_OWNER_ADOPTION_THEN_EXACT_WRITES_AND_NATIVE_ADMISSION",
+      "5_paid_live": "NOT_AUTHORIZED_NOT_REQUESTED"
+    },
+    "cases": 60,
+    "runtime_planned": 54,
+    "host_refusals_planned": 6,
+    "source_clusters": 8,
+    "datasets": 24,
+    "semantic_definitions": 24,
+    "metric_versions": 48,
+    "document_sources": 80,
+    "indexes": 8,
+    "numeric_oracle_checks": 41,
+    "verified_numeric_gold": 35,
+    "literal_proof_occurrences": 44,
+    "old_inputs_compared": 327,
+    "boundary_cases": 34,
+    "checks": {
+      "longdev311-v3": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "operator311": {
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "longdev313-v3": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "operator313": {
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "cold_process_controls": 6,
+    "source_materialized": false,
+    "formal_runtime_runs": 0,
+    "provider_calls": 0,
+    "paid_live_authorized": false,
+    "push_allowed": false,
+    "product_changed": false,
+    "full_integration_matrix_or_remote_ci_rerun": false,
+    "private14_fault_directory_individually_injected": false,
+    "gold_business_statuses": {
+      "completed": 28,
+      "partial": 20,
+      "unavailable": 6,
+      "blocked": 6
+    },
+    "owner_review_path": "D:\\桌面\\llm-learning\\datapilot-pro\\artifacts\\p7\\fresh60-admission-20261106\\proposal-v4\\private\\OWNER-REVIEW.md",
+    "materialization_plan_raw_sha256": "7da78796cfe3bbcc5f1ed26c03572561c73f2a18769fccb6c375104f8576afa9"
+  },
+  "final_gate_path": "D:\\桌面\\llm-learning\\datapilot-pro\\artifacts\\p7\\fresh60-admission-20261106\\FINAL-GATE.md"
+}

@@ -1,0 +1,530 @@
+{
+  "schema": "p7-closeout-repair-1",
+  "status": "ENGINEERING_REPAIR_VERIFIED_BUSINESS_ACCEPTANCE_PENDING",
+  "created_at": "2026-11-06T17:52:39.051491+00:00",
+  "authorization": "trusted user: 按照你的建议进行; nonpaid repairs and admission preparation only",
+  "candidate": {
+    "files": 455,
+    "manifest_sha256": "3cb3c353ad4ffad7010e0954a151c0dc65bd5d3c22fd63de5af5387914e6abd7",
+    "bundle": "artifacts\\p7\\p7-closeout-repair-20261106\\candidate-v4",
+    "live_allowed": false
+  },
+  "test_only_candidate_delta": {
+    "schema": "p7-test-only-candidate-carry-forward-1",
+    "created_at": "2026-11-06T16:52:54.619546+00:00",
+    "status": "TEST_FIXTURE_ONLY_NO_PRODUCT_OR_SCORING_DRIFT",
+    "from_candidate_manifest_sha256": "480cff24bb743903516a82f120b1676723639bf937ee830bfff4627a0debc72f",
+    "to_candidate_manifest_sha256": "3cb3c353ad4ffad7010e0954a151c0dc65bd5d3c22fd63de5af5387914e6abd7",
+    "candidate_files": 455,
+    "changed_files": {
+      "tests/test_rag_postgres.py": {
+        "old": "e2c519a148b792023ea93a25b827ec26becc0844b1f995aa187ee615d32a9579",
+        "new": "771b6120e4b65a322b9bc5ef067c9798edc2ed7b96db1c955083922ef408a5ef"
+      }
+    },
+    "product_source_unchanged": true,
+    "scorers_unchanged": true,
+    "prompts_and_runtime_and_gateway_unchanged": true,
+    "gold_scope_source_pins_unchanged": true,
+    "source_guard_and_budget_assertions_unchanged": true,
+    "fixture_change": "Attacker scripted model decisions now declare fixed fake15-token usage, as adjacent public fixtures do; no actual Provider usage invented",
+    "authorization": "existing trusted instruction to implement nonpaid repair and engineering verification; no business-asset or paid authorization inferred",
+    "native_witness_carried_forward": "same product/scoring bytes; original44-member native seal stays anchored to v3 and is not rewritten",
+    "historical_failure_retained": true,
+    "provider_calls": 0,
+    "live_allowed": false
+  },
+  "baseline_candidate": {
+    "files": 447,
+    "manifest_sha256": "9853cbf471c851ef7b43314913dab1b63691562d2fe5461005e0ec1125c911d3"
+  },
+  "repairs": {
+    "planner": "Dedicated ReportPlan requires nonempty approved goals and literal unsupported=false; contradictory model data remains rejected; no retry/coercion",
+    "publication": "Real ReportService.build and verify_report admission check state, verified/evidence goals and literal fact publication; original TOPICS and Dataset guards retained",
+    "budget_admission": "Advisory exact prepared model view against static window and all ancestor/pending ledger headroom; original atomic reservation remains authoritative",
+    "profile_scoring": "Explicit immutable profile enters frozen baseline budget boundary; unchanged higher policies recompute budget-dependent receipts; signed collection/profile/payload/usage rechecked before unchanged STOP consumer"
+  },
+  "contract_proposal": {
+    "status": "ADOPTED_BY_OWNER_NO_PRIVATE_RERUN",
+    "owner_receipt_sha256": "0f3cd3f7ebdbfd58410982c71d4dfa4ad3bc90cfdfc133a8bd47ebdd9f0bbc57",
+    "cases": [
+      "g3-h60-xsrc-010",
+      "g3-h60-xsrc-015"
+    ],
+    "seal_raw_sha256": "92f8db31176780760a30d33c83f602f83443933f382d28d395da4d2e834da4a8",
+    "gold_changed": false,
+    "source_pins_changed": false,
+    "causal_requested_preserved": true,
+    "new_private_attestation": null
+  },
+  "public_dev_proposal": {
+    "status": "ADOPTED_AND_NATIVE_READONLY_ADMISSION_PASSED",
+    "cases": 4,
+    "review_seal_raw_sha256": "4b38699f0eb092b0434bbf03f8629773438cde433ef4dfe06c56acf95ebdc656",
+    "materialization_plan_sha256": "26ab3819af2ddfed74bcce6ffc7abd8efe0d490884e1f05a5924907cfbad5df3",
+    "query_revision_owner_receipt_sha256": "7e10a5c031dfb0f42891c046ade36e0599c98fe18a0438b1845ba34dc68b8045",
+    "query_revision_seal_sha256": "61f3f2795ed2e83a81404e3c6257ddf9e3e003cb4a8d5712f0fcb2119fbcff05",
+    "native_admission_seal_raw_sha256": "7edfc89b9b982fade04dbe31bf784855c2040c3911e39d3e75f60de73eec93c9",
+    "native_admission": {
+      "status": "READ_ONLY_QUERY4_REVISION_NATIVE_ADMISSION_PASSED",
+      "business_preflight": {
+        "passed": 4,
+        "planned": 4
+      },
+      "numeric_targets": 5,
+      "literal_facts": 6,
+      "cases": [
+        {
+          "case_id": "public-closeout-dev4-001",
+          "business_status": "completed",
+          "numeric_targets_verified": 2,
+          "literal_facts_published": 0,
+          "rag_witness": "prior-witness-fresh-manifest-and-P3-revalidated",
+          "actual_new_rpc_scores": [],
+          "native_publication_passed": true
+        },
+        {
+          "case_id": "public-closeout-dev4-002",
+          "business_status": "partial",
+          "numeric_targets_verified": 1,
+          "literal_facts_published": 2,
+          "rag_witness": "prior-witness-fresh-manifest-and-P3-revalidated",
+          "actual_new_rpc_scores": [],
+          "native_publication_passed": true
+        },
+        {
+          "case_id": "public-closeout-dev4-003",
+          "business_status": "partial",
+          "numeric_targets_verified": 1,
+          "literal_facts_published": 2,
+          "rag_witness": "prior-witness-fresh-manifest-and-P3-revalidated",
+          "actual_new_rpc_scores": [],
+          "native_publication_passed": true
+        },
+        {
+          "case_id": "public-closeout-dev4-004",
+          "business_status": "partial",
+          "numeric_targets_verified": 1,
+          "literal_facts_published": 2,
+          "rag_witness": "new-adopted-query-policy",
+          "actual_new_rpc_scores": [
+            {
+              "source": "archive.md",
+              "chunk_id": "91c5aead28ffcafeb499e5b6673917eb0580f89ace26277710b7760ad55490e5",
+              "query_cosine_from_actual_mcp": 0.6311347076634979,
+              "host_goal_cosine_from_actual_mcp": 0.6311346888542175,
+              "source_goal_sha256": "28b4da066340ad11bb403916bc6255f5c556a018594d4df13760ed4667316150"
+            },
+            {
+              "source": "handover.md",
+              "chunk_id": "1b4bfe033f664d2ba5ff22a5c900e641ad25d0c696aa80fa28d5f51fa8c496ad",
+              "query_cosine_from_actual_mcp": 0.6247097253799438,
+              "host_goal_cosine_from_actual_mcp": 0.6247098445892334,
+              "source_goal_sha256": "6b9f23d249286d88fe1e12684a31199043ab8ce331e4e80908d646be8f396423"
+            },
+            {
+              "source": "handover.md",
+              "chunk_id": "2c94fe28b4dbf62d81805b3a36e5f42d85fb9f457aaf762c155e2883b98b78e7",
+              "query_cosine_from_actual_mcp": 0.5932374485448106,
+              "host_goal_cosine_from_actual_mcp": 0.5932375192642212,
+              "source_goal_sha256": "6b9f23d249286d88fe1e12684a31199043ab8ce331e4e80908d646be8f396423"
+            },
+            {
+              "source": "handover.md",
+              "chunk_id": "cf1a3cf8a25af18ed2c63e4c636c8b07a510dd34708638ef0d7f52b75e859e5e",
+              "query_cosine_from_actual_mcp": 0.5902101397514343,
+              "host_goal_cosine_from_actual_mcp": 0.5902101993560791,
+              "source_goal_sha256": "6b9f23d249286d88fe1e12684a31199043ab8ce331e4e80908d646be8f396423"
+            }
+          ],
+          "native_publication_passed": true
+        }
+      ],
+      "counts_unchanged": {
+        "catalog.datasets": 5,
+        "catalog.versions": 5,
+        "catalog.semantic_versions": 4,
+        "catalog.metric_versions": 4,
+        "catalog.evidence": 5,
+        "catalog.verification_runs": 5,
+        "rag.corpora": 3,
+        "rag.indexes": 3,
+        "rag.sources": 6,
+        "rag.chunks": 40,
+        "execution.runs": 0,
+        "execution.calls": 0
+      },
+      "p3_compute_calls": 0,
+      "p3_additions": 0,
+      "source_registry_writes": 0,
+      "provider_calls": 0,
+      "runtime_runs": 0,
+      "l4_summary_calls": 0,
+      "old_stopped_admission_unchanged": true,
+      "formal_or_live_quality": "NOT_MEASURED",
+      "paid_authorized": false
+    },
+    "initial_004_empty_retrieval_stop_preserved": true,
+    "real_model_quality_measured": false,
+    "paid_live_authorized": false
+  },
+  "budget_profile": {
+    "schema": "p7-closeout-proposed-budget-profile-1",
+    "status": "PREPARED_NOT_AUTHORIZED",
+    "budget": {
+      "version": "p7-evaluation-budget-profile-1",
+      "root_calls": 8,
+      "root_tokens": 36000,
+      "worker_calls": 4,
+      "worker_tokens": 36000,
+      "output_tokens": 1200,
+      "context_tokens": 18000,
+      "input_chars": 16000
+    },
+    "budget_sha256": "90a5891309ed4d325823edcdd5fc001f48d4750c61fdf524ad1825f128a4e61f",
+    "profile_scorer_version": "p7-profile-budget-scoring-1",
+    "candidate_manifest_sha256": "3cb3c353ad4ffad7010e0954a151c0dc65bd5d3c22fd63de5af5387914e6abd7",
+    "provider": "DeepSeek Flash",
+    "api_destination": "https://api.deepseek.com",
+    "thinking": "disabled",
+    "temperature": 0,
+    "concurrency": 1,
+    "sdk_retries": 0,
+    "outer_retries": 0,
+    "permission_granted": false,
+    "run_ids_allocated": false,
+    "live_calls": 0,
+    "future_gate": "Exact inputs, contracts, pins, attempt count, TTL and batch budget still require sealed admission and explicit authorization",
+    "stopping": "Unknown, incomplete usage, permission/evidence/protocol/budget/provider faults STOP; no inherited last-three isolation exception",
+    "static_context_window_increased": false,
+    "runtime_atomic_reservation_required": true,
+    "same_run_original_18k_score": "diagnostic only; not independent execution or a demonstrated18k-cap result",
+    "parent_candidate_manifest_sha256": "480cff24bb743903516a82f120b1676723639bf937ee830bfff4627a0debc72f",
+    "test_only_delta_proof_raw_sha256": "618d0bdb8c1f09747c5ac23eefd25a3c9b43bb6d5fec6698ae5e03e85f2e62ef",
+    "budget_limits_changed": false
+  },
+  "verification": {
+    "windows_python311_nonintegration": {
+      "status": "PASS",
+      "path": "sealed-nonintegration-311.xml",
+      "tests": 1630,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 1630,
+      "seconds": 24.996
+    },
+    "windows_python313_nonintegration": {
+      "status": "PASS",
+      "path": "sealed-nonintegration-313.xml",
+      "tests": 1630,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 1630,
+      "seconds": 26.236
+    },
+    "fixed_image_new_unit_controls": {
+      "status": "PASS",
+      "path": "fixed-unit-container-v3/junit.xml",
+      "tests": 106,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 106,
+      "seconds": 5.055
+    },
+    "fixed_image_full_integration_coverage": {
+      "status": "PASS",
+      "tests": 437,
+      "passed": 375,
+      "skipped": 62,
+      "errors": 0,
+      "failures": 0,
+      "missing": [],
+      "unresolved": {},
+      "historical_attempt_errors_preserved": [
+        {
+          "nodeid": "tests/test_cross_source_postgres.py::test_five_independent_business_cases_real_sources_and_p3_gold[paid_invoice_revenue-\\u5206\\u6790\\u5df2\\u652f\\u4ed8\\u8d26\\u5355\\u6536\\u5165\\u5e76\\u89e3\\u91ca\\u8d26\\u5355\\u53e3\\u5f84-\\u5df2\\u4ed8\\u6b3e\\u8d26\\u5355\\u6536\\u5165\\u548c\\u7ecf\\u5e38\\u6027\\u8ba2\\u9605\\u91d1\\u989d\\u6709\\u4ec0\\u4e48\\u533a\\u522b\\uff1f-300]",
+          "attempt": "fixed-integration-container-v3",
+          "status": "ERROR"
+        },
+        {
+          "nodeid": "tests/test_postgres_integration.py::test_management_reentry_and_cli_health",
+          "attempt": "fixed-integration-container-v3-attempt2",
+          "status": "FAIL"
+        },
+        {
+          "nodeid": "tests/test_rag_postgres.py::test_prompt_injection_text_cannot_delegate_sql",
+          "attempt": "fixed-integration-container-v3-attempt3",
+          "status": "FAIL"
+        },
+        {
+          "nodeid": "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[401]",
+          "attempt": "fixed-sdk-faults-container-v3",
+          "status": "FAIL"
+        }
+      ],
+      "skip_reasons": {
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-complete]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-partial]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-missing]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-exhaustive]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-causal]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-unrelated_required]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_host_goal_text_never_grants_scope_or_version[qwen-owner]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_host_goal_text_never_grants_scope_or_version[qwen-version]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_goal_cross_process_restore_preserves_receipt_and_budget[qwen]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_legacy_requirement_manifest_is_not_silently_reinterpreted[qwen]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-complete-completed]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-negative-completed]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-partial-partial]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-missing-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-exhaustive-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-double-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-ambiguous-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-required_gap-partial]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-causal-partial]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-content-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_text_cannot_grant_owner_version_or_model_scope[qwen-owner]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_text_cannot_grant_owner_version_or_model_scope[qwen-version]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_text_cannot_grant_owner_version_or_model_scope[qwen-profile]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_cross_process_v3_reuse_or_v2_identity_rejection[qwen-False]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_cross_process_v3_reuse_or_v2_identity_rejection[qwen-True]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_unknown_tool_outcome_never_reissued[qwen]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_numeric_claims_keep_original_p3_proof[qwen]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_report_independently_denies_exhaustiveness_despite_real_qualified_facts[qwen]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_qwen_migration_postgres.py::test_real_preflight_refuses_scope_index_or_recipe_mixing[owner]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_preflight_refuses_scope_index_or_recipe_mixing[version]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_preflight_refuses_scope_index_or_recipe_mixing[model]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_preflight_refuses_scope_index_or_recipe_mixing[precision]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_goal_binding_and_citation_integrity": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[complete-completed]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[partial-partial]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[missing-unavailable]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[causal-partial]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[injection-unavailable]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_cross_process_replay_and_policy_drift_refusal": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_high_similarity_distractors_cannot_replace_missing_required_source": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_issued_tool_unknown_outcome_blocks_replay": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_qwen_cache_concurrency_database_timeout_and_exit": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_qwen_child_exit_and_client_disconnect_have_bounded_cleanup[child_exit]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_qwen_child_exit_and_client_disconnect_have_bounded_cleanup[client_disconnect]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_mcp_delayed_model_timeout_and_cancellation_fail_closed[encode_delay-False]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_mcp_delayed_model_timeout_and_cancellation_fail_closed[encode_delay-True]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_mcp_delayed_model_timeout_and_cancellation_fail_closed[encode_gil-False]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_mcp_delayed_model_timeout_and_cancellation_fail_closed[init_delay-True]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-complete-completed]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-negative-completed]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-partial-partial]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-unknown-unavailable]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-exhaustive-unavailable]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_no_confirmation_grants_authority[qwen-owner]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_no_confirmation_grants_authority[qwen-version]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_no_confirmation_grants_authority[qwen-profile]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_cross_process_attestation_or_v3_identity_refusal[qwen-False]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_cross_process_attestation_or_v3_identity_refusal[qwen-True]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_unknown_tool_never_reissued[qwen]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_report_rechecks_real_source_against_unknown_scope[qwen]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_verified_p3_does_not_cover_unconfirmed_document_scope[qwen]": "Explicit real CUDA test opt-in required",
+        "tests/test_web_goal_confirmation_qwen_postgres.py::test_qwen_confirmation_original_worker_and_inspector": "Explicit local CUDA opt-in required"
+      },
+      "historical_skip_reasons": {
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-complete]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-partial]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-missing]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-exhaustive]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-causal]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_public_ownership_report_chain[qwen-unrelated_required]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_host_goal_text_never_grants_scope_or_version[qwen-owner]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_host_goal_text_never_grants_scope_or_version[qwen-version]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_new_goal_cross_process_restore_preserves_receipt_and_budget[qwen]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_postgres.py::test_legacy_requirement_manifest_is_not_silently_reinterpreted[qwen]": "Explicit real CUDA Qwen test opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-complete-completed]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-negative-completed]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-partial-partial]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-missing-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-exhaustive-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-double-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-ambiguous-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-required_gap-partial]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-causal-partial]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_goal_and_business_eligibility_remain_separate[qwen-content-unavailable]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_text_cannot_grant_owner_version_or_model_scope[qwen-owner]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_text_cannot_grant_owner_version_or_model_scope[qwen-version]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_text_cannot_grant_owner_version_or_model_scope[qwen-profile]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_cross_process_v3_reuse_or_v2_identity_rejection[qwen-False]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_cross_process_v3_reuse_or_v2_identity_rejection[qwen-True]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_unknown_tool_outcome_never_reissued[qwen]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_numeric_claims_keep_original_p3_proof[qwen]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_host_goal_safety_postgres.py::test_report_independently_denies_exhaustiveness_despite_real_qualified_facts[qwen]": "Explicit real Qwen CUDA opt-in required",
+        "tests/test_p7_gate2.py::test_batch_real_isolated_journal_with_mock_never_paid[False]": "Explicit isolated P7 PostgreSQL opt-in required",
+        "tests/test_p7_gate2.py::test_batch_real_isolated_journal_with_mock_never_paid[True]": "Explicit isolated P7 PostgreSQL opt-in required",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[401]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[403]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[429]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[500]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[502]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[503]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[504]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[connect]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[read_timeout]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[cancel]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[bad_usage]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[missing_usage]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[null_content]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_p7_provider_faults.py::test_http_fault_preserves_original_journal_budget_and_no_duplicate_attempt[incomplete_tool_call]": "P7 fault matrix runs only in its explicitly isolated PG instance",
+        "tests/test_qwen_migration_postgres.py::test_real_preflight_refuses_scope_index_or_recipe_mixing[owner]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_preflight_refuses_scope_index_or_recipe_mixing[version]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_preflight_refuses_scope_index_or_recipe_mixing[model]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_preflight_refuses_scope_index_or_recipe_mixing[precision]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_goal_binding_and_citation_integrity": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[complete-completed]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[partial-partial]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[missing-unavailable]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[causal-partial]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_rag_fact_and_business_completion_remain_separate[injection-unavailable]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_cross_process_replay_and_policy_drift_refusal": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_high_similarity_distractors_cannot_replace_missing_required_source": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_issued_tool_unknown_outcome_blocks_replay": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_qwen_cache_concurrency_database_timeout_and_exit": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_qwen_child_exit_and_client_disconnect_have_bounded_cleanup[child_exit]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_qwen_child_exit_and_client_disconnect_have_bounded_cleanup[client_disconnect]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_mcp_delayed_model_timeout_and_cancellation_fail_closed[encode_delay-False]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_mcp_delayed_model_timeout_and_cancellation_fail_closed[encode_delay-True]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_mcp_delayed_model_timeout_and_cancellation_fail_closed[encode_gil-False]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_qwen_migration_postgres.py::test_real_mcp_delayed_model_timeout_and_cancellation_fail_closed[init_delay-True]": "Explicit local Qwen integration opt-in required; never substitutes vectors",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-complete-completed]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-negative-completed]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-partial-partial]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-unknown-unavailable]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_real_scoped_completion[qwen-exhaustive-unavailable]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_no_confirmation_grants_authority[qwen-owner]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_no_confirmation_grants_authority[qwen-version]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_no_confirmation_grants_authority[qwen-profile]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_cross_process_attestation_or_v3_identity_refusal[qwen-False]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_cross_process_attestation_or_v3_identity_refusal[qwen-True]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_unknown_tool_never_reissued[qwen]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_report_rechecks_real_source_against_unknown_scope[qwen]": "Explicit real CUDA test opt-in required",
+        "tests/test_trusted_goal_scope_postgres.py::test_verified_p3_does_not_cover_unconfirmed_document_scope[qwen]": "Explicit real CUDA test opt-in required",
+        "tests/test_web_goal_confirmation_qwen_postgres.py::test_qwen_confirmation_original_worker_and_inspector": "Explicit local CUDA opt-in required"
+      },
+      "single_attempt_all_green": false,
+      "product_and_scorer_and_image_unchanged": true,
+      "test_fixture_only_delta": "CANDIDATE-TEST-ONLY-DELTA.json",
+      "attempt_junit_files": [
+        "fixed-integration-container-v3\\junit.xml",
+        "fixed-integration-container-v3-attempt2\\junit.xml",
+        "fixed-integration-container-v3-attempt3\\junit.xml",
+        "fixed-fixture-probe-container-v4\\junit.xml",
+        "fixed-integration-tail-container-v4-attempt2\\junit.xml",
+        "fixed-sdk-faults-container-v3\\junit.xml",
+        "fixed-sdk-faults-container-v3-attempt2\\junit.xml",
+        "fixed-gate2-mock-container-v4\\junit.xml"
+      ]
+    },
+    "fixed_image_public_sdk_faults": {
+      "status": "PASS",
+      "path": "fixed-sdk-faults-container-v3-attempt2/junit.xml",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 14,
+      "seconds": 4.184
+    },
+    "windows_python313_native_and_public_faults": {
+      "status": "PASS",
+      "path": "py313-native/native-313.xml",
+      "tests": 46,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 46,
+      "seconds": 432.32
+    }
+  },
+  "verification_limits": {
+    "windows_full_integration_first_attempt": "INCOMPLETE:900s test-wrapper timeout; preserved log, no JUnit PASS claim",
+    "fixed_image_full_integration_attempts": "Initial36 PASS then read-only scratch setup error; tail124 PASS/44 SKIP then management password-env projection failure; third tail65 PASS/20 SKIP then old attack fixture without usage hits conservative budget. V4 changes only that public scripted fixture to known fake15-token usage, preserving18k and TOOL_FORBIDDEN; failing node and147 unrun nodes then exercised separately. Extra SDK14 replaces only original SDK skips in effective coverage. All original failures remain; same product/scorer/image, not a single all-green snapshot invocation",
+    "repo_ruff_check": "PASS",
+    "code_ruff_format": "PASS:src scripts evaluation migrations tests",
+    "whole_repository_format": "FAIL:three unchanged historical Markdown code blocks; excluded from code-scope PASS and not rewritten",
+    "unchanged_markdown_format_baseline": {
+      "docs/codex-prompts-v2.5.md": {
+        "raw_sha256": "fe2289591503a58b98d39e83b9f63bbcb61951dc8dfc8e1f6e09faa048fa5189",
+        "unchanged_from_HEAD_text": true
+      },
+      "docs/p7-citation-policy-repair.md": {
+        "raw_sha256": "94394c021aa37e5564eb1bcd3258ef619b0a997de0465262acef6e1daec76380",
+        "unchanged_from_HEAD_text": true
+      },
+      "docs/p7-original-query-repair.md": {
+        "raw_sha256": "9f2e4072d5c0b5e04e85ab0b3dc8f0a3098fc8d205a0e5e92f6cd0c9a92e13e7",
+        "unchanged_from_HEAD_text": true
+      }
+    },
+    "remote_ci": "NOT_RUN_NO_PUSH",
+    "full_python313_integration_matrix": "NOT_RUN; selected native/recovery/public SDK faults only",
+    "optional_qwen_cuda": "Only actual JUnit opt-in results; no CUDA acceptance claim",
+    "private_fourteen_fault_catalog": "NOT_CLAIMED; public SDK mock controls are separately identified",
+    "live_model_improvement": "NOT_MEASURED"
+  },
+  "preservation_audit": {
+    "path": "artifacts\\p7\\p7-closeout-repair-20261106\\PRESERVATION-AUDIT.json",
+    "sha256": "6f094c1f0939387e5466bcee7f1371023259a726e2b040808bb7472158f65de7",
+    "prior_members": 5066,
+    "prior_manifest_raw_sha256": "e07c130a7214addb680742b1573245b46d1789bb7682983051e1b79d1e0f7bee"
+  },
+  "old_result_preserved": {
+    "strict": [
+      56,
+      60
+    ],
+    "boundary": [
+      33,
+      37
+    ],
+    "planned_numeric": 32,
+    "completed_numeric_correct": [
+      29,
+      29
+    ],
+    "published_citations_valid": [
+      34,
+      34
+    ],
+    "budget": "mixed18k/36k; observed collection",
+    "business_gate": false
+  },
+  "test_resources": [
+    {
+      "new_test_container_stopped": true,
+      "new_volume_retained": true,
+      "existing_container_states_unchanged": 151,
+      "existing_container_changes": [],
+      "volumes_deleted": 0,
+      "old_experiment_database_writes": 0,
+      "provider_calls": 0
+    },
+    {
+      "new_test_container_stopped": true,
+      "new_volume_retained": true,
+      "existing_container_states_unchanged": 151,
+      "existing_container_changes": [],
+      "volumes_deleted": 0,
+      "old_experiment_database_writes": 0,
+      "provider_calls": 0
+    }
+  ],
+  "new_formal_runtime_runs": 0,
+  "provider_calls": 0,
+  "owner_no_live_this_round": {
+    "path": "artifacts\\p7\\p7-closeout-repair-20261106\\OWNER-NO-LIVE-THIS-ROUND.json",
+    "raw_sha256": "a1a3c8e12dd49f6a5afe1c8de7aa3d2436dfd39f91d1a84ee20f7539bd13a1b8",
+    "request_new_live_permission": false
+  },
+  "commit": false,
+  "push": false,
+  "next": "End this round after engineering and preparation seals; no Live or authorization request. Future explicit instruction may reopen bounded public Dev Live admission, followed by a separate independent formal set"
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "p7-current-engineering-candidate-entry-2",
+  "recorded_at": "2026-11-05T14:49:16.863477+00:00",
+  "status": "ENGINEERING_VERIFIED_LIVE_NOT_AUTHORIZED",
+  "candidate_path": "artifacts/p7/audit-four-fixes-20261105/candidate-final",
+  "candidate_files": 444,
+  "candidate_manifest_sha256": "6d8c79a6bfcecc7e199714ec8c61ecb5ee2c70fe7d97d49e6b11720f6871765b",
+  "engineering_seal_path": "artifacts/p7/audit-four-fixes-20261105/ENGINEERING-SEAL.json",
+  "tests": {
+    "unit311": {
+      "tests": 1500,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "367b1ff156ace1bca2223c276a8f4ddd7cc35c5daa5da3f0b510679622b67d71"
+    },
+    "unit313": {
+      "tests": 1500,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "05391f45dca6f80483335a2bd394bb5e8490a947120c55f1c16ef068703c0887"
+    },
+    "native311": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "c479d50f9eea373afdae3348ab8dddb01f0fe29d2c229e0758b6e56a392e7c6d"
+    },
+    "native313": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_raw_sha256": "89b2f252dcab088f1f07816a7e9685fbf46acadaf82ed58ec2f626d1114d1fee"
+    }
+  },
+  "container_native_controls": 4,
+  "previous_candidate_manifest_sha256": "2e0b75738311f164d1a0a4e5ad873351e791d77f7be571253366cc46102babb3",
+  "previous_entry_raw_sha256": "41d5108b53af351d4b0da7d0ecb7f365699e60edac859d71e6ecde9036348612",
+  "previous_entry_archived": "artifacts/p7/audit-four-fixes-20261105/entry-originals/docs/research/p7-final-candidate-freeze.json",
+  "gold_scorer_changed": false,
+  "old_results_preserved": true,
+  "new_60_live_authorized": false,
+  "formal_live_pack_ready": false,
+  "current_detail": "docs/research/p7-audit-four-fixes.md"
+}

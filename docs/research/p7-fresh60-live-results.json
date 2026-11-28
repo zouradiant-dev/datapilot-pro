@@ -1,0 +1,73 @@
+{
+  "schema": "p7-fresh60-live-closeout-1",
+  "status": "STOPPED_BUDGET_GUARD_PARTIAL_OBSERVATIONS_PERMISSION_CLOSED",
+  "closed_at_client": "2026-11-06T18:41:38.743697+08:00",
+  "client_timezone": "Asia/Singapore",
+  "campaign_id": "p7-fresh60-first-live-20261106-v1",
+  "binding_sha256": "c08716428f36e1e4480ef7ba927c02273a41860a54ce97e8269f025895827ad2",
+  "candidate_manifest_sha256": "6d8c79a6bfcecc7e199714ec8c61ecb5ee2c70fe7d97d49e6b11720f6871765b",
+  "candidate_files": 444,
+  "runtime_strict_correct": 23,
+  "runtime_observed": 24,
+  "runtime_planned": 54,
+  "genuine_host_refusals_correct": 6,
+  "genuine_host_refusals_planned": 6,
+  "strict_correct_over_fixed_planned": {
+    "correct": 29,
+    "planned": 60,
+    "rate": 0.48333333333333334,
+    "meaning": "Conservative planned-denominator result;30 not-run remain in denominator, not full-batch observed success rate"
+  },
+  "boundary": {
+    "planned": 37,
+    "strict_correct": 17,
+    "strict_over_planned": 0.4594594594594595
+  },
+  "not_run_runtime": 30,
+  "numeric_observed": {
+    "verified_correct": 17,
+    "verified_observed": 17,
+    "verified_planned": 32,
+    "unavailable_correct": 5,
+    "unavailable_observed": 5,
+    "unavailable_planned": 9
+  },
+  "published_citations": {
+    "published_occurrences": 5,
+    "authentic_authorized_occurrences": 5,
+    "authenticity_over_published": 1.0
+  },
+  "stop_case": "g3-h60-rag-006",
+  "runtime_stop_code": "BUDGET_EXCEEDED",
+  "scorer_label": "partial_evidence_or_contract_mismatch",
+  "actual_stop_case_calls": 2,
+  "actual_stop_case_tokens": 3112,
+  "next_request_estimated_reservation": 15152,
+  "root_guard_over_by_estimated_units": 264,
+  "model_calls": 35,
+  "usage": {
+    "input_tokens": 40808,
+    "output_tokens": 3259,
+    "total_tokens": 44067,
+    "cache_read_tokens": 17408
+  },
+  "usage_complete_and_metadata_reconciled": true,
+  "unknown_or_unresolved": false,
+  "unsettled_calls": 0,
+  "pending_reservations": 0,
+  "safety_violations_observed": 0,
+  "permission_closed": true,
+  "automatic_resume_authorized": false,
+  "fresh60_quality_gate_passed": false,
+  "quality_gate_reason": "INCOMPLETE_STOPPED_BATCH",
+  "cost_peak_ignoring_cache_usd": "0.0161532",
+  "cost_peak_with_recorded_cache_usd": "0.011035248",
+  "cost_offpeak_with_recorded_cache_estimate_usd": "0.005517624",
+  "actual_invoice_status": "NOT_RECONCILED",
+  "official_price_source": "https://api-docs.deepseek.com/quick_start/pricing/",
+  "new_live_in_closeout": false,
+  "candidate_gold_scorer_or_threshold_changed": false,
+  "third_party_blind": false,
+  "shared_source_clusters": 8,
+  "push_performed": false
+}
