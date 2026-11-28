@@ -81,6 +81,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -153,6 +163,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -167,6 +187,181 @@
         "security": [
           {
             "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/profile": {
+      "get": {
+        "summary": "Conversation Profile",
+        "operationId": "conversation_profile_api_v1_conversations_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Update Conversation Profile",
+        "operationId": "update_conversation_profile_api_v1_conversations_profile_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
           }
         ]
       }
@@ -249,6 +444,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -351,6 +556,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -458,6 +673,237 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{id_}/messages/{message_id}/goal": {
+      "get": {
+        "summary": "Goal",
+        "operationId": "goal_api_v1_conversations__id___messages__message_id__goal_get",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalContractView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{id_}/messages/{message_id}/goal/reject": {
+      "post": {
+        "summary": "Reject Goal",
+        "operationId": "reject_goal_api_v1_conversations__id___messages__message_id__goal_reject_post",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalReject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -544,6 +990,1782 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/monthly-templates": {
+      "get": {
+        "summary": "List Templates",
+        "operationId": "list_templates_api_v1_billing_monthly_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateList"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Save Template",
+        "operationId": "save_template_api_v1_billing_monthly_templates_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/monthly-templates/{id_}/preview": {
+      "post": {
+        "summary": "Preview Template",
+        "operationId": "preview_template_api_v1_billing_monthly_templates__id___preview_post",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonthlySelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyPreview"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/monthly-templates/{id_}/runs": {
+      "post": {
+        "summary": "Create Monthly Run",
+        "operationId": "create_monthly_run_api_v1_billing_monthly_templates__id___runs_post",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonthlySubmit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acknowledgement"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/invoice-trace": {
+      "post": {
+        "summary": "Trace",
+        "operationId": "trace_api_v1_billing_invoice_trace_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TraceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceTrace"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/reconciliation-month": {
+      "post": {
+        "summary": "Reconciliation Month",
+        "operationId": "reconciliation_month_api_v1_billing_reconciliation_month_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconciliationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthReconciliation"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/preferences": {
+      "get": {
+        "summary": "Preferences",
+        "operationId": "preferences_api_v1_proactive_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Update Preferences",
+        "operationId": "update_preferences_api_v1_proactive_preferences_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/inbox": {
+      "get": {
+        "summary": "Inbox",
+        "operationId": "inbox_api_v1_proactive_inbox_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/inbox/{id_}/feedback": {
+      "post": {
+        "summary": "Feedback",
+        "operationId": "feedback_api_v1_proactive_inbox__id___feedback_post",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxFeedback"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/proposals/{id_}/decision": {
+      "post": {
+        "summary": "Decision",
+        "operationId": "decision_api_v1_proactive_proposals__id___decision_post",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/drycleaning/model": {
+      "get": {
+        "summary": "Model",
+        "operationId": "model_api_v1_drycleaning_model_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/drycleaning/uploads/{upload_id}/prepare": {
+      "post": {
+        "summary": "Prepare",
+        "operationId": "prepare_api_v1_drycleaning_uploads__upload_id__prepare_post",
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrycleaningReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/drycleaning/uploads/{upload_id}/adopt": {
+      "post": {
+        "summary": "Adopt",
+        "operationId": "adopt_api_v1_drycleaning_uploads__upload_id__adopt_post",
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrycleaningAdoption"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/drycleaning/uploads/{upload_id}/ask": {
+      "post": {
+        "summary": "Ask",
+        "operationId": "ask_api_v1_drycleaning_uploads__upload_id__ask_post",
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Upload Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrycleaningQuestion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acknowledgement"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DrycleaningClarificationResponse"
+                    }
+                  ],
+                  "title": "Response 422 Ask Api V1 Drycleaning Uploads  Upload Id  Ask Post"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tasks/revenue-revisions/preview": {
+      "post": {
+        "summary": "Preview",
+        "operationId": "preview_api_v1_tasks_revenue_revisions_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionPreview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tasks/revenue-revisions": {
+      "post": {
+        "summary": "Submit",
+        "operationId": "submit_api_v1_tasks_revenue_revisions_post",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionSubmit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionAccepted"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tasks/revenue-revisions/{id_}": {
+      "get": {
+        "summary": "Revision",
+        "operationId": "revision_api_v1_tasks_revenue_revisions__id___get",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -617,6 +2839,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal Server Error",
             "content": {
@@ -631,6 +2863,166 @@
         "security": [
           {
             "HostBootstrap": []
+          }
+        ]
+      }
+    },
+    "/api/v1/session/current": {
+      "get": {
+        "summary": "Current Session",
+        "operationId": "current_session_api_v1_session_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionIdentityView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/session/logout": {
+      "post": {
+        "summary": "Logout Session",
+        "operationId": "logout_session_api_v1_session_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
           }
         ]
       }
@@ -682,6 +3074,16 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -773,6 +3175,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal Server Error",
             "content": {
@@ -839,6 +3251,16 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -931,6 +3353,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -1026,6 +3458,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -1120,6 +3562,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -1221,6 +3673,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -1313,6 +3775,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -1407,6 +3879,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -1482,6 +3964,16 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -1566,6 +4058,16 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -1678,6 +4180,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -1744,6 +4256,16 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -1846,6 +4368,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -1917,6 +4449,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -2002,6 +4544,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -2116,6 +4668,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2201,6 +4763,199 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tasks/{id_}/billing-refund-detail": {
+      "get": {
+        "summary": "Billing Refund Detail",
+        "operationId": "billing_refund_detail_api_v1_tasks__id___billing_refund_detail_get",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundDetailView"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tasks/{id_}/report.csv": {
+      "get": {
+        "summary": "Export Report",
+        "operationId": "export_report_api_v1_tasks__id___report_csv_get",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -2297,6 +5052,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2382,6 +5147,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2429,6 +5204,339 @@
         ],
         "title": "Acknowledgement"
       },
+      "ApprovalRecord": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ApprovalRecord"
+      },
+      "AttemptView": {
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "title": "Payment Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "payment_id",
+          "date",
+          "month",
+          "amount",
+          "status"
+        ],
+        "title": "AttemptView"
+      },
+      "BillingClarification": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice_basis",
+              "repeat_payment",
+              "missing_month",
+              "choose_measures"
+            ],
+            "title": "Kind"
+          },
+          "billing_pair": {
+            "$ref": "#/components/schemas/BillingPair"
+          },
+          "window_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Month"
+          },
+          "month_hint": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month Hint"
+          },
+          "measures": {
+            "items": {
+              "$ref": "#/components/schemas/BillingClarificationMeasure"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Measures"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "billing_pair"
+        ],
+        "title": "BillingClarification"
+      },
+      "BillingClarificationMeasure": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "billing_valid_invoiced",
+              "billing_void_invoiced",
+              "billing_collected",
+              "billing_retry_invoices",
+              "billing_multiple_success_invoices",
+              "billing_refunded",
+              "paid_invoice_revenue",
+              "usd_collections",
+              "usd_refunds",
+              "native_usd_collections",
+              "native_usd_refunds",
+              "native_cny_collections",
+              "native_cny_refunds",
+              "customer_churn",
+              "subscription_churn",
+              "active_subscriptions",
+              "usage",
+              "mrr",
+              "pos_receipt_total",
+              "pos_refund_total",
+              "pos_receipt_less_refunds",
+              "pos_order_amount",
+              "pos_order_count",
+              "pos_ordinary_receipt",
+              "pos_member_recharge",
+              "pos_member_spend",
+              "pos_received_orders",
+              "pos_picked_up_orders"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "BillingClarificationMeasure"
+      },
+      "BillingNetFact": {
+        "properties": {
+          "formula": {
+            "type": "string",
+            "const": "billing_collected_minus_refunded_v1",
+            "title": "Formula",
+            "default": "billing_collected_minus_refunded_v1"
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^-?[0-9]{1,84}\\.[0-9]{2}$",
+            "title": "Value"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "CNY",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "window": {
+            "$ref": "#/components/schemas/MetricWindow"
+          },
+          "collection_evidence_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Collection Evidence Id"
+          },
+          "refund_evidence_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Refund Evidence Id"
+          },
+          "collection_verification_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Collection Verification Id"
+          },
+          "refund_verification_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Refund Verification Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "currency",
+          "window",
+          "collection_evidence_id",
+          "refund_evidence_id",
+          "collection_verification_id",
+          "refund_verification_id"
+        ],
+        "title": "BillingNetFact"
+      },
+      "BillingPair": {
+        "properties": {
+          "invoices": {
+            "$ref": "#/components/schemas/BillingPin"
+          },
+          "payments": {
+            "$ref": "#/components/schemas/BillingPin"
+          },
+          "reviewed_same_ledger": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reviewed Same Ledger"
+          },
+          "refunds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingPin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "USD",
+                  "CNY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "invoices",
+          "payments",
+          "reviewed_same_ledger"
+        ],
+        "title": "BillingPair"
+      },
+      "BillingPin": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Dataset Id"
+          },
+          "dataset_version": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Dataset Version"
+          },
+          "semantic_version": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Semantic Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "dataset_version",
+          "semantic_version"
+        ],
+        "title": "BillingPin"
+      },
+      "BillingRefundDetail": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "const": "prior_payment_month_refunds",
+            "title": "Goal",
+            "default": "prior_payment_month_refunds"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "CNY",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "refund_window": {
+            "$ref": "#/components/schemas/MetricWindow"
+          },
+          "payment_window": {
+            "$ref": "#/components/schemas/MetricWindow"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "currency",
+          "refund_window",
+          "payment_window"
+        ],
+        "title": "BillingRefundDetail",
+        "description": "A host-reviewed calendar filter for the separately checked row projection."
+      },
       "Body_documents_api_v1_datasets__id___versions__version__documents_post": {
         "properties": {
           "file": {
@@ -2459,6 +5567,18 @@
             "type": "string",
             "title": "Options",
             "default": "{}"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "drycleaning"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
           }
         },
         "type": "object",
@@ -2524,6 +5644,14 @@
             "type": "boolean",
             "title": "Limited Results Visible",
             "default": false
+          },
+          "satisfied_evidence_goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Satisfied Evidence Goals"
           }
         },
         "additionalProperties": false,
@@ -2580,6 +5708,26 @@
             "type": "array",
             "maxItems": 8,
             "title": "Notes"
+          },
+          "billing_intent_assisted": {
+            "type": "boolean",
+            "title": "Billing Intent Assisted",
+            "default": false
+          },
+          "billing_intent_normalized": {
+            "type": "boolean",
+            "title": "Billing Intent Normalized",
+            "default": false
+          },
+          "billing_clarification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingClarification"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -2591,6 +5739,46 @@
           "confirmed": {
             "type": "boolean",
             "title": "Confirmed"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Version"
+          },
+          "expected_contract_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Contract Sha256"
+          },
+          "reviewed_contract": {
+            "type": "boolean",
+            "title": "Reviewed Contract",
+            "default": false
+          },
+          "covers_original_goal": {
+            "type": "boolean",
+            "title": "Covers Original Goal",
+            "default": false
+          },
+          "prerequisites_resolved": {
+            "type": "boolean",
+            "title": "Prerequisites Resolved",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -2602,6 +5790,21 @@
       },
       "ChatSelection": {
         "properties": {
+          "billing_pair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingPair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "billing_intent_assist": {
+            "type": "boolean",
+            "title": "Billing Intent Assist",
+            "default": false
+          },
           "dataset_id": {
             "anyOf": [
               {
@@ -2632,12 +5835,34 @@
               {
                 "type": "string",
                 "enum": [
+                  "billing_valid_invoiced",
+                  "billing_void_invoiced",
+                  "billing_collected",
+                  "billing_retry_invoices",
+                  "billing_multiple_success_invoices",
+                  "billing_refunded",
                   "paid_invoice_revenue",
+                  "usd_collections",
+                  "usd_refunds",
+                  "native_usd_collections",
+                  "native_usd_refunds",
+                  "native_cny_collections",
+                  "native_cny_refunds",
                   "customer_churn",
                   "subscription_churn",
                   "active_subscriptions",
                   "usage",
-                  "mrr"
+                  "mrr",
+                  "pos_receipt_total",
+                  "pos_refund_total",
+                  "pos_receipt_less_refunds",
+                  "pos_order_amount",
+                  "pos_order_count",
+                  "pos_ordinary_receipt",
+                  "pos_member_recharge",
+                  "pos_member_spend",
+                  "pos_received_orders",
+                  "pos_picked_up_orders"
                 ]
               },
               {
@@ -2702,6 +5927,20 @@
             "type": "array",
             "maxItems": 8,
             "title": "Required Facts"
+          },
+          "required_source_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Required Source Ids"
+          },
+          "document_facts_independent": {
+            "type": "boolean",
+            "title": "Document Facts Independent",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -2818,6 +6057,18 @@
               }
             ],
             "title": "Goal Score"
+          },
+          "source_goal_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Goal Sha256"
           },
           "page": {
             "type": "null",
@@ -3268,6 +6519,26 @@
             "type": "boolean",
             "title": "Causal Requested",
             "default": false
+          },
+          "billing_pair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingPair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "billing_refund_detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingRefundDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -3517,6 +6788,11 @@
             "type": "array",
             "maxItems": 8,
             "title": "Required Facts"
+          },
+          "independent_facts": {
+            "type": "boolean",
+            "title": "Independent Facts",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -3528,6 +6804,164 @@
         ],
         "title": "DocumentQuery"
       },
+      "DrycleaningAdoption": {
+        "properties": {
+          "proposal_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Proposal Sha256"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reviewed"
+          },
+          "pack_version": {
+            "type": "string",
+            "const": "drycleaning-1",
+            "title": "Pack Version",
+            "default": "drycleaning-1"
+          },
+          "coverage_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Coverage Start"
+          },
+          "coverage_end_exclusive": {
+            "type": "string",
+            "format": "date",
+            "title": "Coverage End Exclusive"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proposal_sha256",
+          "reviewed",
+          "coverage_start",
+          "coverage_end_exclusive"
+        ],
+        "title": "DrycleaningAdoption"
+      },
+      "DrycleaningChoice": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "question"
+        ],
+        "title": "DrycleaningChoice"
+      },
+      "DrycleaningClarification": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 256,
+            "title": "Message"
+          },
+          "retryable": {
+            "type": "boolean",
+            "title": "Retryable",
+            "default": false
+          },
+          "manual_action_required": {
+            "type": "boolean",
+            "title": "Manual Action Required",
+            "default": false
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/DrycleaningChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "choices"
+        ],
+        "title": "DrycleaningClarification"
+      },
+      "DrycleaningClarificationResponse": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "api-v1",
+            "title": "Schema Version",
+            "default": "api-v1"
+          },
+          "error": {
+            "$ref": "#/components/schemas/DrycleaningClarification"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "DrycleaningClarificationResponse"
+      },
+      "DrycleaningQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "use_deepseek": {
+            "type": "boolean",
+            "title": "Use Deepseek",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "DrycleaningQuestion"
+      },
+      "DrycleaningReview": {
+        "properties": {
+          "proposal_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Proposal Sha256"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reviewed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proposal_sha256",
+          "reviewed"
+        ],
+        "title": "DrycleaningReview"
+      },
       "EntityMapping": {
         "properties": {
           "entity": {
@@ -3535,7 +6969,10 @@
             "enum": [
               "invoices",
               "subscriptions",
-              "usage_events"
+              "usage_events",
+              "pos_transactions",
+              "payment_attempts",
+              "refund_events"
             ],
             "title": "Entity"
           },
@@ -3555,18 +6992,36 @@
             },
             "propertyNames": {
               "enum": [
+                "invoice_status",
+                "invoice_id",
+                "payment_id",
+                "refund_date",
+                "refund_status",
+                "attempted_at",
                 "record_id",
                 "customer_id",
                 "amount",
                 "invoice_date",
                 "payment_status",
+                "paid_at",
+                "refunded_at",
                 "currency",
                 "start_date",
                 "end_date",
                 "termination_kind",
                 "event_date",
                 "event_count",
-                "feature"
+                "feature",
+                "posting_date",
+                "transaction_kind",
+                "payment_method",
+                "receipt_amount",
+                "refund_amount",
+                "order_amount",
+                "recharge_amount",
+                "spend_amount",
+                "received_date",
+                "picked_date"
               ]
             },
             "type": "object",
@@ -3581,7 +7036,7 @@
               "pattern": "^[a-z_][a-z0-9_]*$"
             },
             "type": "array",
-            "maxItems": 3,
+            "maxItems": 4,
             "minItems": 1,
             "title": "Grain"
           },
@@ -3653,7 +7108,11 @@
           },
           "timezone": {
             "type": "string",
-            "const": "UTC",
+            "enum": [
+              "UTC",
+              "POS_LOCAL_DATE",
+              "SOURCE_LOCAL_DATE"
+            ],
             "title": "Timezone",
             "default": "UTC"
           },
@@ -3724,6 +7183,41 @@
         ],
         "title": "ErrorResponse"
       },
+      "EventView": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "open",
+              "void"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "month",
+          "amount",
+          "status"
+        ],
+        "title": "EventView"
+      },
       "FactRequirement": {
         "properties": {
           "fact_id": {
@@ -3736,6 +7230,19 @@
             "maxLength": 256,
             "minLength": 1,
             "title": "Description"
+          },
+          "quotation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotation"
           }
         },
         "additionalProperties": false,
@@ -3745,7 +7252,232 @@
           "description"
         ],
         "title": "FactRequirement",
-        "description": "A question to verify, without a client-provided proof or approval reference."
+        "description": "A fact question plus an optional exact quotation for host review.\n\n``quotation`` is only a review input. The host resolves and pins the\nimmutable citation; it is never accepted as a client-provided proof."
+      },
+      "GoalContractView": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "web-goal-contract-v1",
+            "title": "Schema Version",
+            "default": "web-goal-contract-v1"
+          },
+          "contract_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Contract Id"
+          },
+          "version": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "contract_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Contract Sha256"
+          },
+          "original_question": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Original Question"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_confirmation",
+              "confirmed",
+              "rejected",
+              "superseded",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ReviewView"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/GoalDataset"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Datasets"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/GoalSource"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Sources"
+          },
+          "unresolved": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Unresolved"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Limitations"
+          },
+          "can_confirm": {
+            "type": "boolean",
+            "title": "Can Confirm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contract_id",
+          "version",
+          "contract_sha256",
+          "original_question",
+          "status",
+          "expires_at",
+          "review",
+          "datasets",
+          "sources",
+          "unresolved",
+          "limitations",
+          "can_confirm"
+        ],
+        "title": "GoalContractView"
+      },
+      "GoalDataset": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Dataset Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "name",
+          "source_sha256"
+        ],
+        "title": "GoalDataset"
+      },
+      "GoalReject": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "expected_contract_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expected Contract Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "expected_contract_sha256"
+        ],
+        "title": "GoalReject"
+      },
+      "GoalSource": {
+        "properties": {
+          "corpus_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Corpus Id"
+          },
+          "index_version": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Index Version"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Id"
+          },
+          "document_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Document Id"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Version"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Sha256"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "corpus_id",
+          "index_version",
+          "source_id",
+          "document_id",
+          "version",
+          "source_sha256",
+          "name"
+        ],
+        "title": "GoalSource"
       },
       "HealthView": {
         "properties": {
@@ -3775,6 +7507,16 @@
             "type": "boolean",
             "const": false,
             "title": "Production Multi Tenant"
+          },
+          "billing_intent_assist": {
+            "type": "boolean",
+            "title": "Billing Intent Assist",
+            "default": false
+          },
+          "billing_intent_default": {
+            "type": "boolean",
+            "title": "Billing Intent Default",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -3874,6 +7616,89 @@
         ],
         "title": "ImportUpload"
       },
+      "InboxFeedback": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "acknowledged",
+              "ignored"
+            ],
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "InboxFeedback"
+      },
+      "InvoiceTrace": {
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "title": "Invoice Id"
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/EventView"
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptView"
+            },
+            "type": "array",
+            "title": "Attempts"
+          },
+          "multiple_success": {
+            "type": "boolean",
+            "title": "Multiple Success"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/TraceSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "refunds": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RefundView"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunds"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "invoice_id",
+          "invoice",
+          "attempts",
+          "multiple_success",
+          "currency",
+          "sources"
+        ],
+        "title": "InvoiceTrace"
+      },
       "Issue": {
         "properties": {
           "code": {
@@ -3935,6 +7760,18 @@
           },
           "selection": {
             "$ref": "#/components/schemas/ChatSelection"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes"
           }
         },
         "additionalProperties": false,
@@ -4009,6 +7846,31 @@
             "type": "boolean",
             "title": "Unavailable",
             "default": false
+          },
+          "goal_contract": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalContractView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goal_event": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Event"
           }
         },
         "additionalProperties": false,
@@ -4079,18 +7941,48 @@
           "metric_id": {
             "type": "string",
             "enum": [
+              "billing_valid_invoiced",
+              "billing_void_invoiced",
+              "billing_collected",
+              "billing_retry_invoices",
+              "billing_multiple_success_invoices",
+              "billing_refunded",
               "paid_invoice_revenue",
+              "usd_collections",
+              "usd_refunds",
+              "native_usd_collections",
+              "native_usd_refunds",
+              "native_cny_collections",
+              "native_cny_refunds",
               "customer_churn",
               "subscription_churn",
               "active_subscriptions",
               "usage",
-              "mrr"
+              "mrr",
+              "pos_receipt_total",
+              "pos_refund_total",
+              "pos_receipt_less_refunds",
+              "pos_order_amount",
+              "pos_order_count",
+              "pos_ordinary_receipt",
+              "pos_member_recharge",
+              "pos_member_spend",
+              "pos_received_orders",
+              "pos_picked_up_orders"
             ],
             "title": "Metric Id"
           },
           "policy": {
             "type": "string",
-            "const": "saas_metrics_v1",
+            "enum": [
+              "billing_reconciliation_v1",
+              "billing_reconciliation_by_currency_v1",
+              "saas_metrics_v1",
+              "drycleaning_pos_v1",
+              "subscription_cash_v1",
+              "subscription_cash_full_refund_v1",
+              "subscription_cash_by_currency_v1"
+            ],
             "title": "Policy",
             "default": "saas_metrics_v1"
           },
@@ -4290,12 +8182,34 @@
           "metric_id": {
             "type": "string",
             "enum": [
+              "billing_valid_invoiced",
+              "billing_void_invoiced",
+              "billing_collected",
+              "billing_retry_invoices",
+              "billing_multiple_success_invoices",
+              "billing_refunded",
               "paid_invoice_revenue",
+              "usd_collections",
+              "usd_refunds",
+              "native_usd_collections",
+              "native_usd_refunds",
+              "native_cny_collections",
+              "native_cny_refunds",
               "customer_churn",
               "subscription_churn",
               "active_subscriptions",
               "usage",
-              "mrr"
+              "mrr",
+              "pos_receipt_total",
+              "pos_refund_total",
+              "pos_receipt_less_refunds",
+              "pos_order_amount",
+              "pos_order_count",
+              "pos_ordinary_receipt",
+              "pos_member_recharge",
+              "pos_member_spend",
+              "pos_received_orders",
+              "pos_picked_up_orders"
             ],
             "title": "Metric Id"
           },
@@ -4452,12 +8366,34 @@
           "metric_id": {
             "type": "string",
             "enum": [
+              "billing_valid_invoiced",
+              "billing_void_invoiced",
+              "billing_collected",
+              "billing_retry_invoices",
+              "billing_multiple_success_invoices",
+              "billing_refunded",
               "paid_invoice_revenue",
+              "usd_collections",
+              "usd_refunds",
+              "native_usd_collections",
+              "native_usd_refunds",
+              "native_cny_collections",
+              "native_cny_refunds",
               "customer_churn",
               "subscription_churn",
               "active_subscriptions",
               "usage",
-              "mrr"
+              "mrr",
+              "pos_receipt_total",
+              "pos_refund_total",
+              "pos_receipt_less_refunds",
+              "pos_order_amount",
+              "pos_order_count",
+              "pos_ordinary_receipt",
+              "pos_member_recharge",
+              "pos_member_spend",
+              "pos_received_orders",
+              "pos_picked_up_orders"
             ],
             "title": "Metric Id"
           },
@@ -4527,6 +8463,235 @@
           "end_exclusive"
         ],
         "title": "MetricWindow"
+      },
+      "MonthReconciliation": {
+        "properties": {
+          "window": {
+            "$ref": "#/components/schemas/MetricWindow"
+          },
+          "observed_invoice_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observed Invoice Ids"
+          },
+          "successful_payments": {
+            "type": "integer",
+            "title": "Successful Payments"
+          },
+          "failed_payments": {
+            "type": "integer",
+            "title": "Failed Payments"
+          },
+          "successful_refunds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Successful Refunds"
+          },
+          "refund_links": {
+            "items": {
+              "$ref": "#/components/schemas/RefundLink"
+            },
+            "type": "array",
+            "title": "Refund Links"
+          },
+          "uncovered_sources": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "invoices",
+                "payment_attempts",
+                "refund_events"
+              ]
+            },
+            "type": "array",
+            "title": "Uncovered Sources"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/TraceSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          },
+          "total_invoice_count": {
+            "type": "integer",
+            "title": "Total Invoice Count"
+          },
+          "total_issue_count": {
+            "type": "integer",
+            "title": "Total Issue Count"
+          },
+          "total_refund_link_count": {
+            "type": "integer",
+            "title": "Total Refund Link Count"
+          },
+          "snapshot_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Snapshot Sha256"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "USD",
+                  "CNY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "window",
+          "observed_invoice_ids",
+          "successful_payments",
+          "failed_payments",
+          "successful_refunds",
+          "refund_links",
+          "uncovered_sources",
+          "issues",
+          "sources",
+          "page",
+          "total_pages",
+          "total_invoice_count",
+          "total_issue_count",
+          "total_refund_link_count",
+          "snapshot_sha256"
+        ],
+        "title": "MonthReconciliation"
+      },
+      "MonthlyPreview": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[12][0-9]{3}-(0[1-9]|1[0-2])$",
+            "title": "Month"
+          },
+          "billing_pair": {
+            "$ref": "#/components/schemas/BillingPair"
+          },
+          "template_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Template Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricRequest"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "source_sha256": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "type": "object",
+            "title": "Source Sha256"
+          },
+          "preview_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Preview Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "billing_pair",
+          "template_id",
+          "question",
+          "metrics",
+          "source_sha256",
+          "preview_sha256"
+        ],
+        "title": "MonthlyPreview"
+      },
+      "MonthlySelection": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[12][0-9]{3}-(0[1-9]|1[0-2])$",
+            "title": "Month"
+          },
+          "billing_pair": {
+            "$ref": "#/components/schemas/BillingPair"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "billing_pair"
+        ],
+        "title": "MonthlySelection"
+      },
+      "MonthlySubmit": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[12][0-9]{3}-(0[1-9]|1[0-2])$",
+            "title": "Month"
+          },
+          "billing_pair": {
+            "$ref": "#/components/schemas/BillingPair"
+          },
+          "preview_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Preview Sha256"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reviewed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "billing_pair",
+          "preview_sha256",
+          "reviewed"
+        ],
+        "title": "MonthlySubmit"
       },
       "Observation": {
         "properties": {
@@ -5033,6 +9198,86 @@
         ],
         "title": "ParsedColumn"
       },
+      "PreferencesUpdate": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "subscribed": {
+            "type": "boolean",
+            "title": "Subscribed"
+          },
+          "mute_seconds": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Mute Seconds",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "subscribed"
+        ],
+        "title": "PreferencesUpdate"
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "profile"
+        ],
+        "title": "ProfileUpdate"
+      },
+      "ProfileView": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "profile"
+        ],
+        "title": "ProfileView"
+      },
       "PublicColumnProfile": {
         "properties": {
           "column": {
@@ -5307,6 +9552,267 @@
         ],
         "title": "PublicTablePreview"
       },
+      "ReconciliationIssue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "multiple_success",
+              "invoice_missing",
+              "payment_currency_mismatch",
+              "invoice_history_uncovered",
+              "payment_missing",
+              "payment_history_uncovered",
+              "refund_history_uncovered",
+              "refund_payment_failed",
+              "refund_before_payment",
+              "refund_invoice_conflict",
+              "refund_currency_unconfirmed",
+              "refund_currency_mismatch",
+              "refund_exceeds_payment"
+            ],
+            "title": "Code"
+          },
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "payment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Id"
+          },
+          "refund_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "ReconciliationIssue"
+      },
+      "ReconciliationRequest": {
+        "properties": {
+          "billing_pair": {
+            "$ref": "#/components/schemas/BillingPair"
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])$",
+            "title": "Month"
+          },
+          "page": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 1.0,
+            "title": "Page",
+            "default": 1
+          },
+          "snapshot_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "billing_pair",
+          "month"
+        ],
+        "title": "ReconciliationRequest"
+      },
+      "RefundDetailView": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/BillingRefundDetail"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "partial",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/RefundLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/TraceSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal",
+          "status",
+          "links",
+          "sources",
+          "gaps"
+        ],
+        "title": "RefundDetailView"
+      },
+      "RefundLink": {
+        "properties": {
+          "refund_id": {
+            "type": "string",
+            "title": "Refund Id"
+          },
+          "refund_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Refund Date"
+          },
+          "payment_id": {
+            "type": "string",
+            "title": "Payment Id"
+          },
+          "payment_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Payment Date"
+          },
+          "invoice_id": {
+            "type": "string",
+            "title": "Invoice Id"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "CNY"
+            ],
+            "title": "Currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "refund_id",
+          "refund_date",
+          "payment_id",
+          "payment_date",
+          "invoice_id",
+          "amount",
+          "currency"
+        ],
+        "title": "RefundLink"
+      },
+      "RefundView": {
+        "properties": {
+          "refund_id": {
+            "type": "string",
+            "title": "Refund Id"
+          },
+          "payment_id": {
+            "type": "string",
+            "title": "Payment Id"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "pending"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "refund_id",
+          "payment_id",
+          "date",
+          "month",
+          "amount",
+          "currency",
+          "status"
+        ],
+        "title": "RefundView"
+      },
       "RelationCandidate": {
         "properties": {
           "relation_id": {
@@ -5435,6 +9941,26 @@
             "type": "string",
             "maxLength": 50000,
             "title": "Markdown"
+          },
+          "billing_net": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingNetFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "billing_refund_detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingRefundDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -5451,6 +9977,74 @@
           "markdown"
         ],
         "title": "ReportView"
+      },
+      "RevenueProcedureRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "const": "monthly-revenue-revision",
+            "title": "Id",
+            "default": "monthly-revenue-revision"
+          },
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RevenueProcedureRef"
+      },
+      "RevenueSnapshot": {
+        "properties": {
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Known At"
+          },
+          "event_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Event Id"
+          },
+          "version": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Sha256"
+          },
+          "request": {
+            "$ref": "#/components/schemas/MetricRequest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "known_at",
+          "event_id",
+          "version",
+          "recorded_at",
+          "source_sha256",
+          "request"
+        ],
+        "title": "RevenueSnapshot"
       },
       "ReviewDocument": {
         "properties": {
@@ -5584,6 +10178,238 @@
         ],
         "title": "ReviewView"
       },
+      "RevisionAccepted": {
+        "properties": {
+          "revision_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Revision Id"
+          },
+          "before_run_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Before Run Id"
+          },
+          "after_run_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "After Run Id"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/RevisionPreview"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision_id",
+          "before_run_id",
+          "after_run_id",
+          "preview"
+        ],
+        "title": "RevisionAccepted"
+      },
+      "RevisionPreview": {
+        "properties": {
+          "procedure": {
+            "$ref": "#/components/schemas/RevenueProcedureRef"
+          },
+          "before": {
+            "$ref": "#/components/schemas/RevenueSnapshot"
+          },
+          "after": {
+            "$ref": "#/components/schemas/RevenueSnapshot"
+          },
+          "preview_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Preview Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "procedure",
+          "before",
+          "after",
+          "preview_sha256"
+        ],
+        "title": "RevisionPreview"
+      },
+      "RevisionRequest": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Dataset Id"
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^[12][0-9]{3}-(0[1-9]|1[0-2])$",
+            "title": "Month"
+          },
+          "before_known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Before Known At"
+          },
+          "after_known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "After Known At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "month",
+          "before_known_at",
+          "after_known_at"
+        ],
+        "title": "RevisionRequest"
+      },
+      "RevisionResult": {
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/RevisionAccepted"
+          },
+          "before": {
+            "$ref": "#/components/schemas/RevisionSide"
+          },
+          "after": {
+            "$ref": "#/components/schemas/RevisionSide"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "completed",
+              "partial",
+              "unavailable",
+              "blocked"
+            ],
+            "title": "Status"
+          },
+          "delta_cny": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 164
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Cny"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "before",
+          "after",
+          "status"
+        ],
+        "title": "RevisionResult"
+      },
+      "RevisionSide": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "paused",
+              "awaiting_review",
+              "partial",
+              "unavailable",
+              "blocked",
+              "failed",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "fact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_requirements": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Missing Requirements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "status"
+        ],
+        "title": "RevisionSide"
+      },
+      "RevisionSubmit": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Dataset Id"
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^[12][0-9]{3}-(0[1-9]|1[0-2])$",
+            "title": "Month"
+          },
+          "before_known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Before Known At"
+          },
+          "after_known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "After Known At"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reviewed"
+          },
+          "preview_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Preview Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "month",
+          "before_known_at",
+          "after_known_at",
+          "reviewed",
+          "preview_sha256"
+        ],
+        "title": "RevisionSubmit"
+      },
       "SchemaConfirmation": {
         "properties": {
           "source_sha256": {
@@ -5694,7 +10520,10 @@
           },
           "domain_version": {
             "type": "string",
-            "const": "saas-1",
+            "enum": [
+              "saas-1",
+              "drycleaning-1"
+            ],
             "title": "Domain Version",
             "default": "saas-1"
           },
@@ -5786,6 +10615,30 @@
         ],
         "title": "SemanticVersion"
       },
+      "SessionIdentityView": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Subject"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "reviewer"
+            ],
+            "title": "Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "subject",
+          "role"
+        ],
+        "title": "SessionIdentityView"
+      },
       "SessionView": {
         "properties": {
           "schema_version": {
@@ -5801,7 +10654,10 @@
           },
           "deployment": {
             "type": "string",
-            "const": "trusted-local-single-user",
+            "enum": [
+              "trusted-local-single-user",
+              "isolated-tenant-pilot"
+            ],
             "title": "Deployment"
           }
         },
@@ -6012,6 +10868,266 @@
           "expires_at"
         ],
         "title": "TaskView"
+      },
+      "TemplateList": {
+        "properties": {
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateView"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Templates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "templates"
+        ],
+        "title": "TemplateList"
+      },
+      "TemplateSave": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[12][0-9]{3}-(0[1-9]|1[0-2])$",
+            "title": "Month"
+          },
+          "billing_pair": {
+            "$ref": "#/components/schemas/BillingPair"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "metrics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Metrics"
+          },
+          "include_net": {
+            "type": "boolean",
+            "title": "Include Net",
+            "default": false
+          },
+          "reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reviewed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "billing_pair",
+          "name",
+          "metrics",
+          "reviewed"
+        ],
+        "title": "TemplateSave"
+      },
+      "TemplateView": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "review_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Review Sha256"
+          },
+          "billing_pair": {
+            "$ref": "#/components/schemas/BillingPair"
+          },
+          "metrics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "include_net": {
+            "type": "boolean",
+            "title": "Include Net"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template_id",
+          "name",
+          "review_sha256",
+          "billing_pair",
+          "metrics",
+          "include_net"
+        ],
+        "title": "TemplateView"
+      },
+      "TraceRequest": {
+        "properties": {
+          "billing_pair": {
+            "$ref": "#/components/schemas/BillingPair"
+          },
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "billing_pair"
+        ],
+        "title": "TraceRequest"
+      },
+      "TraceSource": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "title": "Dataset Id"
+          },
+          "dataset_version": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Dataset Version"
+          },
+          "semantic_version": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Semantic Version"
+          },
+          "metric_version": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Metric Version"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Sha256"
+          },
+          "context_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Context Sha256"
+          },
+          "query_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Query Sha256"
+          },
+          "result_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Result Sha256"
+          },
+          "coverage_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Coverage Start"
+          },
+          "coverage_end_exclusive": {
+            "type": "string",
+            "format": "date",
+            "title": "Coverage End Exclusive"
+          },
+          "history_complete": {
+            "type": "boolean",
+            "title": "History Complete",
+            "default": false
+          },
+          "entity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "invoices",
+                  "payment_attempts",
+                  "refund_events"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "month",
+              "related"
+            ],
+            "title": "Purpose",
+            "default": "invoice"
+          },
+          "query_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "dataset_version",
+          "semantic_version",
+          "metric_version",
+          "source_sha256",
+          "context_sha256",
+          "query_sha256",
+          "result_sha256",
+          "coverage_start",
+          "coverage_end_exclusive"
+        ],
+        "title": "TraceSource"
       },
       "TraceView": {
         "properties": {
@@ -6257,6 +11373,29 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Usage"
+      },
+      "UserProfile": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "default": "Asia/Shanghai"
+          },
+          "report_format": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "table"
+            ],
+            "title": "Report Format",
+            "default": "markdown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UserProfile"
       }
     },
     "securitySchemes": {

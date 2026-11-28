@@ -51,9 +51,11 @@ Full diagrams (layers, dual loop, end-to-end sequence, trust boundaries, recover
 
 ## Implemented features and limits
 
-Implemented: chat-first UI and versioned `/api/v1` host; CSV/XLSX preview, confirmation and restricted ingestion; versioned dataset/semantic/metric registry; SQL MCP with SQLGlot AST whitelist, read-only roles and quotas; P3 six-layer metric verification with independent recomputation; scoped TXT/Markdown ingestion with fixed BGE embeddings and pgvector search; cross-source reports with claims, chart specs and four business-completion states; Goal v4 finite-scope confirmation and separate execution approval; durable LangGraph execution with official PostgreSQL checkpoints, journal, atomic budget ledger, artifacts and conservative unknown-outcome handling; maintenance/retention CLI.
+Implemented: chat-first UI and versioned `/api/v1` host (47 routes); CSV/XLSX preview, confirmation and restricted ingestion; versioned dataset/semantic/metric registry; SQL MCP with SQLGlot AST whitelist, read-only roles and quotas; P3 six-layer metric verification with independent recomputation; scoped TXT/Markdown ingestion with fixed BGE embeddings and pgvector search; cross-source reports with claims, chart specs and four business-completion states; Goal v4 finite-scope confirmation and separate execution approval; durable LangGraph execution with official PostgreSQL checkpoints, journal, atomic budget ledger, artifacts and conservative unknown-outcome handling; maintenance/retention CLI; 4-layer conversation memory (`0020`), monthly revenue revision reconciliation (`0021`), and SaaS billing/refund reconciliation & monthly templates (`0022`–`0023`).
 
-The formal DeepSeek business gate passed across 54 Runtime runs and six host refusals. The optional Qwen3 profile still has separate validation requirements, and BGE 512/ONNX remains the default. Multi-tenancy, RLS, production authentication, remote Langfuse, HNSW/ANN, and the P11 cache and degradation engine remain outside this delivery.
+Local post-P7 extensions & drills: P11A–D model routing, signed-rejection failover, exact & reviewed structural metric cache (default off; vector semantic cache rejected at admission) and local tier/capacity SLOs; P10A synthetic tenant-cell isolation with 43-table `FORCE RLS` and P10B local encrypted backup/PITR drills; P12–P16 local single-user proactive monitoring, deterministic signals, bounded investigation and inbox MVP (52-week synthetic replay: 11/12 precision & recall; disabled in tenant mode); and P9 synthetic/local dry-cleaning POS Q&A.
+
+The formal DeepSeek business gate passed across 54 Runtime runs and six host refusals. The optional Qwen3 profile still has separate validation requirements, and BGE 512/ONNX remains the default. Production identity providers, production KMS/offsite DR cutover, multi-node distributed quotas, commercial contractual SLAs, remote Langfuse, and HNSW/ANN remain outside this delivery.
 
 ## Verification evidence
 
@@ -90,8 +92,9 @@ Open <http://127.0.0.1:8501/> (API on `127.0.0.1:8000`). Load the synthetic SaaS
 - [Orchestration](docs/orchestration.md) · [Semantic metrics](docs/semantic-metrics.md) · [RAG pipeline](docs/rag-pipeline.md) · [Cross-source report](docs/cross-source-report.md) · [Recovery](docs/recovery.md)
 - [Chat-first UI](docs/chat-first-ui.md) · [ADR-015](docs/adr/0015-chat-first-conversation.md) · [ADR-018](docs/adr/0018-trusted-goal-scope.md) · [ADR-019](docs/adr/0019-web-goal-confirmation.md)
 - [P7 release index](docs/releases/p7-engineering-candidate-v1/README.md) · [Demo acceptance](docs/releases/p7-engineering-candidate-v1/frozen/p7-demo-acceptance.md) · [Evaluation status](docs/evaluation.md)
-- [Career showcase](docs/showcase.md) · [Engineering history](docs/engineering-history.md) · [API contract](docs/api-v1.md)
-- [Project constraints and Chinese agent guidelines](AGENTS.md) · [English agent guidelines](AGENTS.en.md)
+- [Career showcase](docs/showcase.md) · [Engineering history](docs/engineering-history.md) · [API contract](docs/api-v1.md) · [OpenAPI snapshot](docs/api-v1-openapi.json)
+- [P11 gateway/cache/SLO review](docs/p11-delivery-review.md) · [P10A tenant isolation](docs/tenant-isolation.md) · [P12–P16 proactive evaluation](docs/proactive-evaluation.md) · [P9 dry-cleaning](docs/p9-drycleaning.md)
+- [Project constraints and Chinese agent guidelines](AGENTS.md) · [English agent guidelines](AGENTS.en.md) · [Stage seal & authorization archive](docs/agents-stage-history.md)
 
 ## Development guidelines
 
@@ -103,4 +106,4 @@ The full guidelines are in [AGENTS.md](AGENTS.md) (project-specific constraints 
 
 ## Boundaries
 
-The first release targets a trusted local single user. `dataset_id` is not tenant isolation; there is no production authentication, RLS, SLA, remote Langfuse or HNSW. Model credentials live only in an ignored `.env` or the host environment; MCP subprocesses never inherit admin, owner, seed, registry or model secrets. Historical failures, STOP records, `NOT_VERIFIED` and `not_run` entries are preserved as-is.
+The default release targets a trusted local single user (`dataset_id` alone is not tenant isolation; P10A validates `FORCE RLS` across 43 application tables in isolated synthetic tenant cells, while production IdP, KMS, distributed quotas, commercial SLAs, remote Langfuse and HNSW remain unimplemented). Model credentials live only in an ignored `.env` or the host environment; MCP subprocesses never inherit admin, owner, seed, registry or model secrets. Historical failures, STOP records, `NOT_VERIFIED` and `not_run` entries are preserved as-is.

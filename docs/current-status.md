@@ -1,4 +1,18 @@
-# P7 当前候选与验收进度
+# DataPilot Pro 当前状态与阶段进度
+
+## 当前总体状态（2026-11-28 门面与契约对齐）
+
+- **P0 治理与契约同步**：已重新导出完整 47 条路径的 [api-v1-openapi.json](api-v1-openapi.json) 并同步 [api-v1.md](api-v1.md)、[architecture-overview.md](architecture-overview.md)、[README.md](../README.md) 与 [README.en.md](../README.en.md)；常驻规范 [AGENTS.md](../AGENTS.md) 与阶段封存记录 [agents-stage-history.md](agents-stage-history.md) 已完成双层拆分，所有历史快照哈希、STOP 与 `not_run` 原样保留。
+- **P9–P16 及 `0010`–`0023` 本地增量已落地**：
+  - **P11A–D（`0010`–`0014`）**：模型路由、健康与签名拒绝切换、按问法及受审阅结构精确缓存（默认关闭）、服务等级与同 PG 容量域内部 SLO 已完成本地隔离验收（[审阅清单](p11-delivery-review.md)）。
+  - **P10A / P10B（`0015`）**：双合成租户单元、43 张应用表 `FORCE RLS`、逐人登录试点以及本地 TLS/加密逻辑备份/物理 PITR/受审阅保留演练已完成本地门槛验收（[租户隔离](tenant-isolation.md) · [备份与保留](backup-retention.md)）。
+  - **P12–P16（`0016`–`0019`、`0023`）**：本地单用户监测控制面、水位与确定性信号、有界调查、站内通知及 52 周独立合成回放 MVP 已验收（保留流精确率与召回率各 11/12，租户模式下禁用投递；[评测记录](proactive-evaluation.md)）。
+  - **会话记忆、收入修订核对与账单对账（`0020`–`0022`）及 P9 干洗店**：四层会话记忆（[说明](conversation-memory.md)）、月度收入修订双快照核对（[说明](revenue-revision.md)）、发票/支付/退款混币对账与月结模板（[说明](billing-reconciliation.md)）及干洗店 POS 合成与本机问答（[说明](p9-drycleaning.md)）均已通过本地回归。
+- **未越过的明确边界**：生产外部认证（IdP）、生产 KMS 与异地切换、跨节点分布式配额、商业合同型 SLA、远程 Langfuse、HNSW/ANN 以及第三方独立人工合同语义盲审均未实现或未运行。
+
+---
+
+## P7 正式候选与验收收尾记录
 
 **2026-11-07 P7 本地交付收尾完成。** 455 文件 v4 候选按封存的 DeepSeek Flash 48k 配置完成 54 个正式 Run 和 6 项宿主拒绝。离线复验确认严格分和业务分均为 **60/60**，边界均为 **42/42**，数值及必需引文各 **36/36**。140 次调用、273,365 Token 与 DeepSeek 小时账单一致，本批实际扣费 ¥0.19409660。独立消融已暂停，Claude Code 产品对照已移出交付范围。下列记录为各轮历史状态。[正式验收与交付记录](research/p7-formal60-48k-acceptance.md)
 

@@ -16,9 +16,11 @@ Schema、业务映射、指标定义和任务审核都需要明确的人工确�
 
 | 方法 / 路径 | 输入 / 输出 | 行为 |
 |---|---|---|
-| POST `/session` | HostBootstrap → SessionView | 发放 8 小时本地会话 |
-| GET `/health` | → HealthView | 检查 Web 元数据访问，标明 fake/live 与 Durable；完整数据库健康另用 CLI |
-| POST `/uploads` | multipart file + ParseOptions JSON → UploadView | CSV/XLSX 有界解析；不返回业务原始行 |
+| POST `/session` | HostBootstrap / TenantBearer → SessionView | 发放本地单用户 8 小时会话或合成租户试点会话 |
+| GET `/session/current` | → SessionIdentityView | 仅合成租户试点模式返回当前主体与角色 |
+| POST `/session/logout` | → `204` | 仅合成租户试点模式失效当前会话并清除 Cookie |
+| GET `/health` | → HealthView | 检查 Web 元数据访问，标明 fake/live、Durable 与账单草案辅助状态；完整数据库健康另用 CLI |
+| POST `/uploads` | multipart file + ParseOptions JSON → UploadView | CSV/XLSX 有界解析（支持可选 `purpose=drycleaning`）；不返回业务原始行 |
 | POST `/samples` | → UploadView | 只读取仓库内固定合成 XLSX，仍需确认后入库 |
 | GET `/uploads/{id}` | → UploadView | owner、hash、TTL 检查后的画像与 Schema |
 | POST `/uploads/{id}/confirm` | SchemaReview → UploadView | 重读原件、验证 proposal hash 与用户覆盖 |
@@ -35,6 +37,8 @@ Schema、业务映射、指标定义和任务审核都需要明确的人工确�
 | GET `/tasks/{run}` | → TaskView | 官方 Checkpoint/预算的只读投影；不执行恢复或调用模型 |
 | POST `/tasks/{run}/{approve,resume,cancel}` | TaskAction → Acknowledgement | 可信审核/安全恢复/取消；不清除未知外部结果 |
 | GET `/tasks/{run}/report` | → ReportView | 重新验证 P3/P4/RAG 后发布聚合事实及引用 |
+| GET `/tasks/{run}/report.csv` | → `text/csv` | 经与网页报告一致的授权与证据复核后导出已核验指标 CSV |
+| GET `/tasks/{run}/billing-refund-detail` | → RefundDetailView | 读取已批准账单报告关联的跨月退款核对明细 |
 | GET `/tasks/{run}/evidence/{id}` | → MetricFact | 只能读取该已授权报告实际引用的 P3 事实 |
 | GET `/tasks/{run}/trace` | → TraceView | 脱敏关联、真实已记录 latency/usage；不返回 SQL/Prompt/原文 |
 
@@ -48,10 +52,34 @@ Schema、业务映射、指标定义和任务审核都需要明确的人工确�
 |---|---|---|
 | POST `/conversations` | ConversationCreate → ConversationView | 稳定创建键去重；最多 30 个有效会话/owner |
 | GET `/conversations` | → ConversationsView | 本 owner 未过期索引，不返回正文 |
+| GET `/conversations/profile` | → ProfileView | 读取当前主体的相对日期时区与报告展示偏好（`0020`） |
+| POST `/conversations/profile` | ProfileUpdate → ProfileView | 校验 `expected_revision` 后更新或重置会话偏好档案 |
 | POST `/conversations/{id}/messages` | MessageCreate → MessageView | 问题或已授权 upload_id；2000 字符，200 条/会话；键绑定完整输入 |
 | GET `/conversations/{id}/messages?before=201` | → MessagesView | 最近 20 条；next_before 查看前页；失效引用脱敏 |
+| GET `/conversations/{id}/messages/{message}/goal` | → GoalContractView | 重核当前数据、定义与宿主策略后返回 Goal v4 有限合同视图 |
+| POST `/conversations/{id}/messages/{message}/goal/reject` | GoalReject → MessageView | 拒绝或撤回有限合同；已关联 Run 时同事务登记取消 |
 | POST `/conversations/{id}/messages/{message}/launch` | ChatLaunch → Acknowledgement | confirmed=true；以 message 固定键原子创建/关联原 Run，重复只返回原 Run |
 | GET `/tasks/{run}/review` | → ReviewView | 当前授权和冻结问题、定义/版本、文档、模型/预算/费用提示；纯读取 |
+
+### 扩展业务与本地主动工作区路由
+
+以下路由沿用同一套 `Host`、`Origin`、`Session`、`CSRF`、`BodyLimit` 与安全错误投影，全部机器契约已同步收录于 [api-v1-openapi.json](api-v1-openapi.json)：
+
+| 领域 | 方法 / 路径 | 输入 / 输出 | 说明 |
+|---|---|---|---|
+| 月度收入修订核对（[说明](revenue-revision.md)） | POST `/tasks/revenue-revisions/preview` | RevisionRequest → RevisionPreview | 按两个带时区知识截点解析同一 Dataset 发布快照并预览口径 |
+| 月度收入修订核对 | POST `/tasks/revenue-revisions` | RevisionSubmit + `Idempotency-Key` → RevisionAccepted | 校验 `preview_sha256` 后同事务创建早晚一对待审批 Run |
+| 月度收入修订核对 | GET `/tasks/revenue-revisions/{id}` | → RevisionResult | 重核两侧授权与 P3 证据后返回精确 CNY 差额 |
+| 发票与收款对账（[说明](billing-reconciliation.md)） | POST `/billing/invoice-trace` | TraceRequest → InvoiceTrace | 经 scoped MCP 单票追溯开票、支付尝试与退款关联哈希 |
+| 发票与收款对账 | POST `/billing/reconciliation-month` | ReconciliationRequest → MonthReconciliation | 按月分页核对差异、多次成功付款、跨币种或超额退款 |
+| 月结模板 | GET / POST `/billing/monthly-templates` | TemplateSave → TemplateList / TemplateView | 查询或幂等保存同一账套已审阅来源角色的月结模板（`0022`） |
+| 月结模板 | POST `/billing/monthly-templates/{id}/{preview,runs}` | MonthlySelection / MonthlySubmit → MonthlyPreview / Acknowledgement | 预览指定月份快照覆盖并创建标准待审批 Run |
+| 站内通知（[说明](proactive-delivery.md)） | GET / POST `/proactive/preferences` | PreferencesUpdate → dict | 本机单用户读取/更新主动通知偏好（租户模式禁用） |
+| 站内通知 | GET `/proactive/inbox` | → dict | 读取已通过验证投递的本机站内通知列表 |
+| 站内通知 | POST `/proactive/inbox/{id}/feedback` | InboxFeedback → dict | 记录通知阅读或有用性反馈 |
+| 站内通知 | POST `/proactive/proposals/{id}/decision` | ApprovalRecord → dict | 对主动提案登记显式审批回执 |
+| 干洗店问答（[说明](p9-drycleaning.md)） | GET `/drycleaning/model` | → dict | 仅本机单用户返回干洗店 DeepSeek 辅助与 Planner 模式状态 |
+| 干洗店问答 | POST `/drycleaning/uploads/{upload_id}/{prepare,adopt,ask}` | DrycleaningReview / DrycleaningAdoption / DrycleaningQuestion | 审阅原格式 POS XLSX（≤1000 行）、采用 `drycleaning-1` 口径并创建原 Durable Run |
 
 会话/消息 `schema_version=chat-v1`，原 Run/Report 保持 `api-v1`。TTL 沿用宿主，不因读取延长；过期创建键不能重建替代会话。消息/hash 追加后 API 不可修改，唯一可填充字段为 run_id。补充条件追加消息，不改旧目标；launch 强制 require_review，真正审批仍用原 tasks/approve。
 

@@ -84,10 +84,15 @@ flowchart LR
 | Goal v4 有限范围确认 + 独立执行审批 | ✅ 已实现 | 确认 ≠ 批准执行 |
 | Durable / Checkpoint / Journal / Ledger / 恢复 | ✅ 已实现 | unknown-outcome 阻断重发 |
 | 维护与保留 CLI | ✅ 已实现 | 默认 dry-run、整 Run 原子清理 |
+| 四层会话记忆、月度收入修订核对、发票与退款对账 | ✅ 本地已验收 | 迁移 `0020`–`0022`；复用同一套 P3 验证、授权世代与恢复链 |
+| 模型路由、健康切换、精确/受审阅结构缓存与容量 SLO（P11A–D） | ✅ 本地已验收 | 结构精确缓存默认关闭；向量语义缓存未通过准入；真实备用供应商为 `not_run` |
+| 隔离租户单元 `FORCE RLS`（P10A）与加密备份/PITR（P10B） | 🟡 本地合成演练通过 | 覆盖 43 张应用表；生产 IdP、KMS、异地切换与分布式配额未实现 |
+| 本地主动监测、确定性信号、有界调查与站内通知（P12–P16） | 🟡 本机单用户 MVP 已验收 | 52 周独立合成回放精确率/召回率各 11/12；租户模式禁用，真实供应商 `not_run` |
+| 干洗店 POS 合成领域包与本机问答（P9） | 🟡 合成与本机已验证 | 复用原 P3/Durable；真实门店报表与 POS 在线连接待确认 |
 | Qwen3 Embedding | 🟡 可选 opt-in | 默认仍是 BGE 512/ONNX；CUDA/生产切换未验收 |
 | 真实 DeepSeek 业务质量 | ✅ 正式 Gate 通过 | Flash 48k，宿主审阅的有限范围 |
 | 正式 60 条独立合成业务题 | ✅ 已完成 | 54 个 Runtime、6 项宿主拒绝，未运行 0 |
-| 多租户 / RLS / 生产认证 / 远程 Langfuse / HNSW | ❌ 未实现 | 明确不在这版范围 |
+| 生产 IdP / KMS / 分布式配额 / 商业 SLA / 远程 Langfuse / HNSW | ❌ 未实现 | 明确不在当前交付范围 |
 
 ## 验收与工程证据
 
@@ -173,9 +178,12 @@ uv run --locked datapilot rag model-fetch            # 仅使用 RAG 时需要�
 | [day1-delivery.md](docs/day1-delivery.md) | Day 1 历史验收记录 |
 | [showcase.md](docs/showcase.md) | 求职展示：亮点、难点、演示脚本、限制 |
 | [engineering-history.md](docs/engineering-history.md) | 分阶段实现、复现命令与历史验收（原 README 详版） |
-| [api-v1.md](docs/api-v1.md) · [api-v1-openapi.json](docs/api-v1-openapi.json) | 版本化 HTTP 契约 |
+| [api-v1.md](docs/api-v1.md) · [api-v1-openapi.json](docs/api-v1-openapi.json) | 版本化 HTTP 契约（47 条路径） |
+| [conversation-memory.md](docs/conversation-memory.md) · [revenue-revision.md](docs/revenue-revision.md) · [billing-reconciliation.md](docs/billing-reconciliation.md) | 四层会话记忆、月度收入修订核对、发票与支付退款对账 |
+| [p11-delivery-review.md](docs/p11-delivery-review.md) · [tenant-isolation.md](docs/tenant-isolation.md) · [backup-retention.md](docs/backup-retention.md) | P11 网关/缓存/容量审阅、P10A 租户隔离、P10B 备份与保留 |
+| [proactive-evaluation.md](docs/proactive-evaluation.md) · [p9-drycleaning.md](docs/p9-drycleaning.md) | P12–P16 主动监测评测、P9 干洗店报表问答 |
 | [product-demo.md](docs/product-demo.md) | Windows/Docker 部署、实际操作与验收 |
-| [AGENTS.md](AGENTS.md) · [AGENTS.en.md](AGENTS.en.md) | 项目开发约束、阶段边界与智能体协作规范 |
+| [AGENTS.md](AGENTS.md) · [AGENTS.en.md](AGENTS.en.md) · [agents-stage-history.md](docs/agents-stage-history.md) | 常驻开发约束、英文协作规范与阶段封存归档 |
 
 ## 开发协作约定
 
@@ -210,7 +218,7 @@ uv run --locked ruff format --check .
 - 业务数据库唯一入口是 MCP：SaaS 会话只有 `datapilot_reader`，上传会话只有 `datapilot_upload_reader`，RAG 只有 `rag_reader`；模型拿不到管理员、Owner、Seed、Ingest、Registry 或维护凭据。
 - AST 白名单与数据库授权**互相独立**：即使 AST 被绕过，Reader grants 仍拒绝写入；即使角色配置漂移，AST 仍限制语句、表、函数与 schema。
 - 运行期业务访问与执行元数据分开：Checkpoint/预算元数据是独立的非模型基础设施通道，不能借此直连业务表。
-- 首版是本地单用户/可信演示：`dataset_id` 不是生产租户隔离；认证、租户传播、RLS、远程 Langfuse、HNSW 与生产 SLA 均未实现。
+- 首版默认是本地单用户/可信演示：`dataset_id` 不是租户隔离；P10A 在独立合成单元中验证了 43 张应用表的 `FORCE RLS`，但生产外部认证、KMS、分布式配额、商业 SLA、远程 Langfuse 与 HNSW 均未实现。
 - `.env` 只在本机、已被忽略；不提交数据库、缓存、模型权重或原始业务数据。`docker compose stop` 只暂停数据库，`docker compose start` 恢复；**不要**执行带 `-v` 的 down 或自动清库脚本。
 - 更完整的约束见 [AGENTS.md](AGENTS.md) 与 [ADR 目录](docs/adr/)；早期架构决策见 [双层 Runtime](docs/adr/0001-runtime-harness.md)、[导入权限](docs/adr/0002-ingestion-permissions.md)、[单用户边界](docs/adr/0003-local-single-user.md)、[指标/证据](docs/adr/0004-metrics-evidence-domain.md)。
 

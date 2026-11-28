@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "datapilot-pro"
 version = "0.1.0"
-description = "Evidence-driven SaaS analysis agents, Day 1 SQL vertical slice"
+description = "Evidence-driven business analytics agents with MCP isolation, P3 verification, and durable recovery"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [

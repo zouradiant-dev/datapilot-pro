@@ -197,26 +197,26 @@ flowchart TB
 
 | 层 | 目录/模块 | 职责 | 边界 |
 |---|---|---|---|
-| 交互 | `web/ui.py`、`web/ui_chat.py`、`web/ui_management.py`、`web/ui_components.py` | Chat-first 工作台与管理页；只渲染 HTTP 结果 | 不导入 Runtime/MCP/Repository |
-| Host/API | `web/app.py`、`web/chat_routes.py`、`web/body_limit.py` | 版本化 `/api/v1`；Host/Origin/Session/CSRF；请求体限制 | 只回环监听；无模型工具可调用的维护端点 |
-| 会话与确认 | `web/chat.py`、`web/chat_contracts.py`、`web/goal_confirmation.py`、`web/intent.py` | 有界候选、Goal v4 确认事件、追问新 Run | 消息不存业务原始行/文档正文/Prompt |
-| 派发 | `web/store.py`、`web/worker.py` | PG Outbox、幂等、宿主进程槽、看门狗 | 不实现第二套 Scheduler/Checkpoint |
-| 编排 | `orchestration/coordinator.py`、`orchestration/loop.py`、`orchestration/contracts.py` | StateGraph、Send、Verifier、有界 Replan | 模型只产出 Plan 数据 |
+| 交互 | `web/ui.py`、`web/ui_chat.py`、`web/ui_management.py`、`web/ui_billing.py`、`web/ui_revenue_revision.py`、`web/ui_delivery.py`、`web/ui_drycleaning.py` | Chat-first 工作台、管理页、对账/修订核对、站内通知与干洗店页；只渲染 HTTP 结果 | 不导入 Runtime/MCP/Repository |
+| Host/API | `web/app.py`、`web/chat_routes.py`、`web/billing_templates.py`、`web/billing_trace.py`、`web/revenue_revision_routes.py`、`web/delivery_routes.py`、`web/drycleaning_routes.py`、`web/body_limit.py` | 版本化 `/api/v1`（47 条路径）；Host/Origin/Session/CSRF；请求体与速率限制 | 只回环监听；无模型工具可调用的维护端点 |
+| 会话与确认 | `web/chat.py`、`web/conversation_memory.py`、`web/goal_confirmation.py`、`web/intent.py`、`web/billing_intent.py`、`web/cash_intent.py` | 四层会话记忆、有界候选、脱敏账单草案辅助、Goal v4 确认事件、追问新 Run | 消息不存业务原始行/文档正文/Prompt |
+| 派发、缓存与容量 | `web/store.py`、`web/worker.py`、`web/metric_cache.py`、`web/service_policy.py`、`web/service_quota.py`、`web/slo.py` | PG Outbox、幂等、进程槽、按问法/受审阅结构精确缓存（P11C）、服务等级与内部容量 SLO（P11D） | 不实现第二套 Scheduler/Checkpoint；结构缓存默认关闭 |
+| 编排 | `orchestration/coordinator.py`、`orchestration/loop.py`、`orchestration/context.py`、`orchestration/contracts.py` | StateGraph、Send、Verifier、L0–L4 视图压缩、有界 Replan | 模型只产出 Plan 数据 |
 | Worker | `agents/sql.py`、`orchestration/tools.py`、`reporting/adapter.py` | SQL/RAG/Analysis/Report 任务与工具注册表 | 能力最小化，空能力即空 |
 | 工具网关 | `runtime/mcp_server.py`、`runtime/mcp_client.py`、`tools/sql.py` | 真实 MCP、AST、白名单、只读事务、配额 | 模型无 DSN、无 DDL、无文件/Shell 工具 |
-| 指标 | `semantics/service.py`、`semantics/recipes.py`、`semantics/recompute.py`、`harness/metric_verification.py` | 封闭配方、独立复算、六层验证 | 不训练模型；不猜 MRR 或账单口径 |
-| RAG | `rag/parsing.py`、`rag/models.py`、`rag/storage.py`、`rag/mcp.py` | 授权 TXT/MD、固定 BGE ONNX、pgvector 精确检索 | 不自动下载模型；不接受任意路径/URL |
-| 报告 | `reporting/service.py`、`reporting/contracts.py`、`reporting/adapter.py` | MetricBridge、claims、图表、跨来源状态 | 只投影已验证证据 |
-| 持久化 | `persistence/session.py`、`persistence/journal.py`、`persistence/backend.py`、`persistence/management.py` | 官方 Checkpoint、Journal、Ledger、Artifact | 元数据通道不向模型暴露 |
-| 模型 | `llm/provider.py`、`llm/client.py`、`orchestration/model.py`、`llm/fake.py` | 异步 NativeTransport、profile 工厂、Fake 决策 | Fake 不返回业务结果 |
-| 数据 | `db/schema.py`、`db/catalog.py`、`db/management.py`、`ingestion/service.py` | 固定结构与受限上传入库 | 上传 DDL 只由 ingest 服务执行 |
+| 指标与领域 | `semantics/service.py`、`semantics/recipes.py`、`semantics/recompute.py`、`semantics/billing.py`、`semantics/pos.py`、`harness/metric_verification.py` | 封闭配方（SaaS / Cash / Billing / 干洗店 POS）、独立复算、六层验证 | 不训练模型；不猜 MRR 或账单口径 |
+| RAG | `rag/parsing.py`、`rag/models.py`、`rag/storage.py`、`rag/mcp.py`、`rag/qwen.py` | 授权 TXT/MD、固定 BGE ONNX（及显式 opt-in Qwen 1024）、pgvector 精确检索 | 不自动下载模型；不接受任意路径/URL |
+| 报告 | `reporting/service.py`、`reporting/contracts.py`、`reporting/billing.py`、`reporting/opaque_planner.py` | MetricBridge、claims、图表、账单净额与跨来源四态完成 | 只投影已验证证据 |
+| 持久化与运维 | `persistence/session.py`、`persistence/journal.py`、`persistence/backend.py`、`db/tenant_cell.py`、`operations/{backup,lifecycle,monitoring,signals,investigation,delivery}.py` | 官方 Checkpoint、Journal、Ledger、P10A 租户单元 RLS、P10B 备份恢复、P12–P16 本地主动监测与通知 | 元数据与监测通道均不向模型暴露业务写权限 |
+| 模型网关 | `llm/provider.py`、`llm/routing.py`、`llm/failover.py`、`llm/egress.py`、`orchestration/model.py`、`llm/fake.py` | 异步 NativeTransport、路由（P11A）、健康与签名拒绝切换（P11B）、出站白名单、Fake 决策 | Fake 不返回业务结果 |
+| 数据 | `db/schema.py`、`db/catalog.py`、`db/management.py`、`ingestion/service.py` | 固定结构（迁移 `0001`–`0023`）与受限上传入库 | 上传 DDL 只由 ingest 服务执行 |
 
-## 明确不存在的组件
+## 未实现或限于本地合成演练的边界
 
-以下能力未实现，不得在文档、演示或面试中描述为已有：
+以下边界在文档、演示或面试中须按实际验收范围准确表述，不得夸大为生产就绪能力：
 
-- 远程 Langfuse 集成（仅有默认关闭的本地 OTel 投影，且不含 Prompt/SQL/业务行）。
-- HNSW/ANN 近似检索、独立向量服务（FAISS/Qdrant）；当前是同实例 pgvector 精确 cosine。
-- 生产多租户、RLS、KMS、跨主机认证或生产级 SLA。
-- 主动 Agent、通用 Scheduler 或第二套恢复引擎、P11 缓存/降级引擎。
-- Qwen3 Embedding 的 CUDA/生产切换验收；默认仍是 BGE 512/ONNX。
+- **远程可观测平台未实现**：无远程 Langfuse 导出（仅有默认关闭的本地 OTel 脱敏投影，不含 Prompt/SQL/业务行）。
+- **向量近似索引与外部向量库未实现**：无 HNSW/ANN 索引、无 FAISS/Qdrant 独立向量服务，以及无向量语义缓存（P11C 向量语义候选未通过准入，仅实现按问法精确缓存与默认关闭的受审阅结构精确缓存）；RAG 当前为同实例 pgvector 精确 cosine。
+- **生产级多租户基础设施与商业 SLA 未实现**：P10A（合成租户单元 + 43 张应用表 `FORCE RLS`）、P10B（本地 TLS/加密备份/PITR 演练）与 P11D（同 PG 容量域排队与内部 SLO）均在本地合成环境通过验收；外部生产 IdP、生产 KMS、异地归档正式切换、跨节点分布式配额及商业合同型 SLA 均未实现。
+- **无自由自治主动 Agent**：P12–P16 是在本地单用户模式下受监测水位、固定宿主菜单与 P3/P6B 验证约束的监测—调查—站内通知 MVP（52 周合成回放已验收，租户模式下站内投递关闭），不是无边界后台自治智能体。
+- **可选 Qwen3 与真实门店试点边界**：Qwen3 Embedding 的 CUDA/生产默认切换未验收（默认仍是 BGE 512/ONNX）；P9 干洗店已完成合成报表与本机 POS 问答验证，真实门店 POS 在线接入待确认。
