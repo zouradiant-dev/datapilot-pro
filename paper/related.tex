@@ -1,0 +1,10 @@
+\section{Related Work}
+\label{sec:related}
+
+Zhong, Yu, and Klein evaluate text-to-SQL predictions by running each query on several databases selected to exercise a reference query~\cite{zhong2020testsuite}. Two queries can agree on one dataset and disagree when its contents change. This observation helps delimit what recomputation establishes for DataPilot Pro. An SQL aggregate and a Python calculation that agree on a fixed invoice dataset provide evidence for the reported amount. If both calculations use the same erroneous field mapping, agreement can survive that error. The approved mapping and metric definition therefore matter to anyone interpreting the figure.
+
+FinQA pairs questions about financial reports with expert-written reasoning programs~\cite{chen2021finqa}. Those programs expose the arithmetic behind an answer and allow evaluation against an annotated derivation. For an operating metric, a previous decision may determine which arithmetic applies. A request for \emph{revenue} could refer to paid invoices or to recurring subscription revenue. DataPilot Pro records the selected metric version and reporting window so a reader can determine which question the calculation answered.
+
+The ALCE benchmark evaluates answers that retrieve sources and cite them, measuring answer correctness alongside the quality of citation support~\cite{gao2023alce}. For a report that combines an invoice total with a passage about a price change, reproducing the total and locating the passage answer two distinct questions. Both checks can succeed while the causal link between the price change and the total remains unestablished.
+
+InfiAgent-DABench evaluates agents that inspect files and use an execution environment to answer closed-form data-analysis questions~\cite{hu2024infiagent}. Its answer format supports automated scoring across files and models. The unit of evaluation here is a business request with a defined scope and evidence requirements. Depending on the request, completing an analysis, reporting insufficient evidence, or declining execution can satisfy the expected outcome.

@@ -12,7 +12,31 @@ from datapilot.datasets.contracts import DatasetId, Version
 from datapilot.ingestion.contracts import DTO, Digest, Name
 from datapilot.semantics.contracts import DecimalText, MetricValue, MetricWindow
 
-Metric = Literal["paid_invoice_revenue", "subscription_churn"]
+POS_SIGNAL_METRICS = (
+    "pos_receipt_total",
+    "pos_refund_total",
+    "pos_receipt_less_refunds",
+    "pos_member_recharge",
+    "pos_member_spend",
+)
+BILLING_SIGNAL_METRICS = (
+    "billing_collected",
+    "billing_refunded",
+    "billing_valid_invoiced",
+)
+CURRENCY_METRICS = frozenset({"paid_invoice_revenue", *POS_SIGNAL_METRICS, *BILLING_SIGNAL_METRICS})
+Metric = Literal[
+    "paid_invoice_revenue",
+    "subscription_churn",
+    "pos_receipt_total",
+    "pos_refund_total",
+    "pos_receipt_less_refunds",
+    "pos_member_recharge",
+    "pos_member_spend",
+    "billing_collected",
+    "billing_refunded",
+    "billing_valid_invoiced",
+]
 Severity = Literal["warning", "critical"]
 ALGORITHM = "median-28d-v1"
 PARAMETERS = "p13-thresholds-v1"
@@ -99,9 +123,11 @@ class SignalPolicy(DTO):
 
     @model_validator(mode="after")
     def coherent_receipt(self):
-        if self.watermark < self.complete_from or (
-            (self.metric_id == "paid_invoice_revenue") != (self.amount_storage is not None)
-        ):
+        if self.watermark < self.complete_from:
+            raise ValueError("Invalid coverage or storage-unit receipt")
+        if self.metric_id == "paid_invoice_revenue" and self.amount_storage is None:
+            raise ValueError("Invalid coverage or storage-unit receipt")
+        if self.metric_id == "subscription_churn" and self.amount_storage is not None:
             raise ValueError("Invalid coverage or storage-unit receipt")
         if len(set(self.excluded_days)) != len(self.excluded_days):
             raise ValueError("Excluded calendar dates must be unique")
@@ -120,7 +146,7 @@ class WindowReference(EvidenceLink):
 
 
 class Comparison(DTO):
-    unit: Literal["CNY", "ratio"]
+    unit: Literal["CNY", "USD", "ratio"]
     baseline: DecimalText
     current: DecimalText
     delta: DecimalText
@@ -186,10 +212,15 @@ def compare(
     cfg = params or DEFAULT_P13_PARAMS
     if len(values) != 4 or any(value.value is None or value.window_days != 28 for value in values):
         raise Held("insufficient", "missing_window")
-    currency = metric == "paid_invoice_revenue"
-    unit = "CNY" if currency else "ratio"
-    if any(value.unit != unit for value in values):
-        raise Held("unavailable", "unit_mismatch")
+    currency = metric in CURRENCY_METRICS
+    if currency:
+        unit = values[0].unit
+        if unit not in ("CNY", "USD") or any(value.unit != unit for value in values):
+            raise Held("unavailable", "unit_mismatch")
+    else:
+        unit = "ratio"
+        if any(value.unit != unit for value in values):
+            raise Held("unavailable", "unit_mismatch")
     with localcontext() as context:
         # Leave room for exact threshold arithmetic on bounded P3 fixed-point values.
         context.prec = 100

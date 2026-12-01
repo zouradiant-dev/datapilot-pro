@@ -1,0 +1,34 @@
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  x=1cm,y=1cm,font=\small,align=left,
+  stage/.style={rectangle,rounded corners=2pt,draw=ink,line width=.55pt,
+    fill=white,text width=6.55cm,inner xsep=6pt,inner ysep=5pt},
+  alternate/.style={stage,draw=black!65,fill=black!4,text width=4.10cm},
+  system/.style={stage,fill=wash},
+  mainpath/.style={-{Stealth[length=2mm]},line width=.7pt,draw=ink},
+  sidepath/.style={-{Stealth[length=1.8mm]},dashed,line width=.7pt,draw=black!70}]
+  \node[stage] (import) at (-2.55,0)
+    {\textbf{Register source data}\\Import files and confirm field mappings, metric definitions and document access.};
+  \node[system,below=3.8mm of import] (scope)
+    {\textbf{Bind the question to a scope}\\The host fixes dataset versions, time window and permitted documents. The user confirms the goal.};
+  \node[alternate,right=9mm of scope] (reject)
+    {\textbf{Outside authorized scope}\\Reject the request before a model call.};
+  \node[stage,below=3.8mm of scope] (approve)
+    {\textbf{Approve execution}\\The run awaits the user's separate approval.};
+  \node[system,below=3.8mm of approve] (plan)
+    {\textbf{Plan and schedule}\\A coordinator validates task dependencies. Workers propose bounded tool calls.};
+  \node[system,below=3.8mm of plan] (tools)
+    {\textbf{Retrieve the evidence}\\The host dispatches permitted calls to SQL or document tools and journals their outcomes.};
+  \node[alternate,right=9mm of tools] (unknown)
+    {\textbf{External call outcome unknown}\\Pause until the outcome can be confirmed.};
+  \node[stage,below=3.8mm of tools] (verify)
+    {\textbf{Verify and publish}\\Check the requested claims and their references. Return a complete, partial or unavailable result.};
+  \foreach \a/\b in {import/scope,scope/approve,approve/plan,plan/tools,tools/verify}
+    \draw[mainpath] (\a.south) -- (\b.north);
+  \draw[sidepath] (scope.east) -- (reject.west);
+  \draw[sidepath] (tools.east) -- (unknown.west);
+\end{tikzpicture}
+\caption{End-to-end workflow for a question about registered data. Solid arrows follow an admitted request. Dashed arrows show two ways execution can stop. The published result depends on how much of the approved goal the evidence supports.}
+\label{fig:workflow}
+\end{figure}

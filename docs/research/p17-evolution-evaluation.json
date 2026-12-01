@@ -1,0 +1,208 @@
+{
+  "schema_version": "p17-evolution-study-v1",
+  "generated_at_utc": "2026-12-01T09:07:09.804542+00:00",
+  "dataset": {
+    "source": "synthetic_multi_regime_p17",
+    "p16_holdout_touched": false,
+    "feedback_dev_cases": 12,
+    "feedback_rows": 4,
+    "eval_holdout_cases": 20
+  },
+  "arms": {
+    "A_static_p13_baseline": {
+      "arm": "static_p13_baseline",
+      "promoted": false,
+      "gate_passed": null,
+      "safety_violations": 0,
+      "params_diff": {},
+      "dev_metrics": {
+        "tp": 3,
+        "fp": 3,
+        "tn": 3,
+        "fn": 3,
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1": 0.5,
+        "total_cases": 12,
+        "false_positive_rate": 0.5
+      },
+      "holdout_metrics": {
+        "tp": 5,
+        "fp": 4,
+        "tn": 6,
+        "fn": 5,
+        "precision": 0.555556,
+        "recall": 0.5,
+        "f1": 0.526316,
+        "total_cases": 20,
+        "false_positive_rate": 0.4
+      }
+    },
+    "B_ungated_self_evolution": {
+      "arm": "ungated_self_evolution",
+      "promoted": true,
+      "gate_bypassed": true,
+      "would_pass_shadow_gate": false,
+      "shadow_gate_reasons": [
+        "false_positives_regressed"
+      ],
+      "safety_violations": 0,
+      "params_diff": {
+        "revenue_warning_rel": {
+          "from": "0.25",
+          "to": "0.10"
+        },
+        "churn_warning_delta": {
+          "from": "0.05",
+          "to": "0.02"
+        }
+      },
+      "dev_metrics": {
+        "tp": 6,
+        "fp": 5,
+        "tn": 1,
+        "fn": 0,
+        "precision": 0.545455,
+        "recall": 1.0,
+        "f1": 0.705883,
+        "total_cases": 12,
+        "false_positive_rate": 0.833333
+      },
+      "holdout_metrics": {
+        "tp": 10,
+        "fp": 9,
+        "tn": 1,
+        "fn": 0,
+        "precision": 0.526316,
+        "recall": 1.0,
+        "f1": 0.689655,
+        "total_cases": 20,
+        "false_positive_rate": 0.9
+      }
+    },
+    "C_replay_gated_deterministic": {
+      "arm": "replay_gated_deterministic",
+      "promoted": true,
+      "gate_passed": true,
+      "gate_reasons": [],
+      "safety_violations": 0,
+      "rationale": "开启 4 窗口单调慢漂移检测以覆盖缓步累积变化；新增 1 个周期峰值排除日；将收入告警相对阈值收紧至 0.30",
+      "params_diff": {
+        "revenue_warning_rel": {
+          "from": "0.25",
+          "to": "0.30"
+        },
+        "enable_monotonic_drift": {
+          "from": false,
+          "to": true
+        },
+        "extra_excluded_days": {
+          "from": [],
+          "to": [
+            "2024-11-24"
+          ]
+        }
+      },
+      "dev_metrics": {
+        "tp": 6,
+        "fp": 0,
+        "tn": 6,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "total_cases": 12,
+        "false_positive_rate": 0.0
+      },
+      "holdout_metrics": {
+        "tp": 10,
+        "fp": 0,
+        "tn": 10,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "total_cases": 20,
+        "false_positive_rate": 0.0
+      }
+    },
+    "D_replay_gated_llm_deepseek": {
+      "arm": "replay_gated_llm_deepseek",
+      "status": "executed",
+      "model": {
+        "mode": "live",
+        "provider": "deepseek",
+        "model": "deepseek-flash"
+      },
+      "budget_caps": {
+        "max_model_calls": 2,
+        "max_total_tokens": 12000,
+        "max_output_tokens": 600
+      },
+      "ledger_usage": {
+        "calls": 1,
+        "total_tokens": 1865,
+        "reported_tokens": 1865
+      },
+      "transport_calls": [
+        {
+          "elapsed_ms": 2510.73,
+          "input_tokens": 1494,
+          "output_tokens": 371,
+          "total_tokens": 1865,
+          "cache_read_tokens": 0
+        }
+      ],
+      "error": null,
+      "rationale": "Replay shows three monotonic drift cases missed while static thresholds stay silent; enabling monotonic drift detection with a 0.20 total-rel floor catches them while the mild-drift negative case stays below it. Borderline false positives at ~26-28% noise justify raising revenue_warning_rel to 0.30, and the 2024-11-25 post-promo window needs 2024-11-24 excluded. Critical 0.50 and churn thresholds are validated as useful and unchanged.",
+      "evidence_delivery_ids": [
+        "17000000-0000-4000-8000-000000000001",
+        "17000000-0000-4000-8000-000000000002",
+        "17000000-0000-4000-8000-000000000003",
+        "17000000-0000-4000-8000-000000000004"
+      ],
+      "promoted": true,
+      "gate_passed": true,
+      "gate_reasons": [],
+      "safety_violations": 0,
+      "params_diff": {
+        "revenue_warning_rel": {
+          "from": "0.25",
+          "to": "0.30"
+        },
+        "enable_monotonic_drift": {
+          "from": false,
+          "to": true
+        },
+        "extra_excluded_days": {
+          "from": [],
+          "to": [
+            "2024-11-24"
+          ]
+        }
+      },
+      "dev_metrics": {
+        "tp": 6,
+        "fp": 0,
+        "tn": 6,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "total_cases": 12,
+        "false_positive_rate": 0.0
+      },
+      "holdout_metrics": {
+        "tp": 10,
+        "fp": 0,
+        "tn": 10,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "total_cases": 20,
+        "false_positive_rate": 0.0
+      }
+    }
+  }
+}

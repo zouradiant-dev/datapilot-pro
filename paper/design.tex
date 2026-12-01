@@ -1,0 +1,30 @@
+\section{System Design}
+\label{sec:design}
+
+\subsection{From a question to an approved scope}
+Consider an analyst asking, \emph{How much revenue did we earn in October?} A database may contain invoice dates, payment dates, contract start dates and several monetary amounts. Each supports a plausible interpretation of the question. DataPilot records the operator's field mapping and metric definition as versioned objects. For paid-invoice revenue, the definition identifies the invoice grain, date field, qualifying payment states, currency and unit. The request then specifies the intended time window and dataset version. A subsequent change to the definition creates a new version. Earlier reports retain the definition against which their figures were checked~\cite{dpmetric}.
+
+In the browser workflow, the host presents the proposed scope for confirmation. It binds metric requests and document access to that scope and separately asks the user to approve execution. A LangGraph coordinator checks the task graph for valid dependencies and dispatches ready tasks. A worker can request a tool and inspect its response. The host resolves the tool against the capabilities assigned to that worker. Business data passes through Model Context Protocol (MCP) services with scoped database credentials. The worker can return references to artifacts it obtained during the run. The reporting stage resolves those references before admitting the associated claims~\cite{dparch}.
+
+Figure~\ref{fig:paths} traces the numeric and documentary parts of a request from authorization to the published report.
+\input{evidence-figure}
+
+\subsection{Checking a number twice}
+For a confirmed metric the system executes a query against PostgreSQL. The query must reference permitted tables, have the expected result shape, and match the reviewed metric recipe after parsing and normalization. A mathematically equivalent query can therefore require review if it has a different syntax tree. The query result, source version, metric version and request identity become an evidence record. Verification has a separate record so that an auditor can inspect a candidate value even when a check failed~\cite{dpmetric}.
+
+The second computation reads the required source columns in a separate read-only, repeatable-read transaction. A Python implementation evaluates the eligibility rules and computes the aggregate from those rows. It checks the projected row count against the dataset metadata and compares the value and unit with the query result. For a ratio it also compares the numerator and denominator, since two different cohorts can produce the same rate. The implementation bounds this pass at 20,000 source rows, 256 pages and 8~MiB of projected data. An incomplete projection cannot yield a verified number. The numerical check forms one of six checks covering query safety, result shape, metric semantics, recomputation, evidence references and coverage of the requested goals~\cite{dpmetric,dpsource}.
+
+The calculations share the same source and field definitions. Agreement can catch inconsistent implementations of a rule, but both paths can faithfully compute the wrong business quantity if the operator confirmed the wrong mapping. The separate database transactions also give each calculation its own snapshot. For a mutable source, a disagreement can reflect a change between reads.
+
+\subsection{Checking a citation and publishing a report}
+When a question also asks what a policy document says, the host supplies the authorized document set and index version. The retrieval service searches indexed passages and records each candidate's source, location and content hash. Before publication, the system checks the cited span against the pinned source and checks whether the evidence meets the document goal. A valid location establishes where a passage appears. Establishing that the passage answers the question is a separate judgment, and even a relevant passage may offer no evidence for a causal explanation~\cite{dparch,dpsource}.
+
+The report assembles the admitted claims and records business completion separately from execution status. This allows a run to finish with a verified figure and an explicit gap in the requested explanation. For a required but unavailable source, the reader can see which part of the question remains open~\cite{dparch}.
+
+\subsection{Recovering an interrupted call}
+A graph checkpoint identifies the next computational step. A separate journal records the state of external calls, since a provider may receive a request just before the process stops. A model call reserves a budget before dispatch. On recovery the host checks the run identity and scope, reuses a matching committed response and retains its accounting. If the call was issued and its outcome is unknown, recovery stops for reconciliation. The same issue arises when metric evidence has reached the registry but the corresponding journal entry has yet to commit. Automatically repeating that step could create a second evidence record for the same request~\cite{dprecovery}.
+
+\subsection{Worked example}
+In the public invoice fixture, three paid CNY invoices dated in October 2025 have amounts of 10,000, 20,000 and zero in minor currency units. An unpaid October invoice of 50,000 fails the status condition. A paid invoice of 99,900 dated November~1 falls outside the half-open October window. The accepted rows therefore give $(10{,}000+20{,}000+0)/100=300$~CNY. The paid invoice on September~30 gives 400~CNY for September~\cite{dpmetric,dpsource}.
+
+In the recorded browser session, a follow-up asking for the September comparison created a second run. Its report displayed both amounts alongside one another and preserved the original October report. A further request for a causal explanation produced a partial report. The October amount passed verification, while retrieval supplied insufficient supporting evidence. These observations come from a scripted decision path operating on the synthetic workbook and the local database~\cite{dpchat}.

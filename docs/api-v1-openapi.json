@@ -9994,7 +9994,15 @@
             "type": "string",
             "enum": [
               "paid_invoice_revenue",
-              "subscription_churn"
+              "subscription_churn",
+              "pos_receipt_total",
+              "pos_refund_total",
+              "pos_receipt_less_refunds",
+              "pos_member_recharge",
+              "pos_member_spend",
+              "billing_collected",
+              "billing_refunded",
+              "billing_valid_invoiced"
             ],
             "title": "Metric Id"
           },
@@ -10022,7 +10030,15 @@
               "type": "string",
               "enum": [
                 "paid_invoice_revenue",
-                "subscription_churn"
+                "subscription_churn",
+                "pos_receipt_total",
+                "pos_refund_total",
+                "pos_receipt_less_refunds",
+                "pos_member_recharge",
+                "pos_member_spend",
+                "billing_collected",
+                "billing_refunded",
+                "billing_valid_invoiced"
               ]
             },
             "type": "array",
@@ -10819,7 +10835,15 @@
             "type": "string",
             "enum": [
               "paid_invoice_revenue",
-              "subscription_churn"
+              "subscription_churn",
+              "pos_receipt_total",
+              "pos_refund_total",
+              "pos_receipt_less_refunds",
+              "pos_member_recharge",
+              "pos_member_spend",
+              "billing_collected",
+              "billing_refunded",
+              "billing_valid_invoiced"
             ],
             "title": "Metric Id"
           },
@@ -10836,6 +10860,15 @@
             "maxItems": 4,
             "minItems": 4,
             "title": "Values"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "CNY",
+              "USD"
+            ],
+            "title": "Unit",
+            "default": "CNY"
           },
           "denominator": {
             "anyOf": [

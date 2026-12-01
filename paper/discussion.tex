@@ -1,0 +1,69 @@
+\section{From Verified Reports to Useful Alerts}
+\label{sec:monitor}
+Verification answers whether a fact is supported. A monitoring system must also decide whether that fact is worth bringing to an operator's attention. DataPilot's monitoring extension compares operating metrics over time, applies explicit delivery limits and can issue an internal notification. We used the public replay code and its frozen event specifications to repeat the development and holdout streams for this paper. Both use a virtual 52-week clock. The decision logic processes events locally and compares its decisions with the released labels~\cite{dpmonitor}. Table~\ref{tab:monitor} reports our replay.
+
+\begin{table}[!htbp]
+\centering
+\caption{Offline replay of the monitoring extension. Precision and recall count eligible incident decisions. Usefulness counts displayed notifications. Each stream covers a simulated year.}
+\label{tab:monitor}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Stream & Events & Eligible decisions & Signal precision & Signal recall & Useful notifications\\
+\midrule
+Development & 9 & 6 & 4/4 & 4/5 & 3/3\\
+Holdout & 22 & 15 & 11/12 & 11/12 & 8/9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fifteen of the 22 holdout events were eligible for incident scoring. The detector produced 11 true positives, two true negatives, one false positive and one false negative. The two errors reflect different operational assumptions. A recurring peak lacked a calendar exclusion and triggered a false alert. A slowly rising series met the labeled incident criterion over several windows but stayed below the detector's threshold for the final window. A reviewer could reproduce the underlying measurements in both cases. Neither arithmetic check would determine how much seasonal variation is normal or how quickly the operator wants to learn about drift. The holdout is a synthetic event stream with nine visible notices. Its label-based usefulness measure does not establish the value of the notifications to a human operator~\cite{dpmonitor}.
+
+\subsection{Replay-gated policy evolution}
+\label{sec:evolution}
+The two monitoring errors above illustrate why static thresholds degrade across changing business regimes: recurring promotional peaks require calendar exclusions, while gradual multi-window drifts escape single-window thresholds. Rather than allowing an agent to edit code, SQL, or permissions, DataPilot Pro restricts post-deployment adaptation to two versioned, strictly schema-validated artifacts: bounded detector parameters (thresholds, a four-window monotonic drift flag, and excluded calendar dates) and non-executable investigation playbooks bound solely to registered metrics~\cite{dpevolution}. Typed operator feedback on delivered alerts feeds either a deterministic reflector or a bounded model reflector routed through the same call gateway and token budget. Every candidate must pass an offline shadow-replay gate enforcing strict false-positive non-regression ($\mathrm{FP}_{\text{cand}} \le \mathrm{FP}_{\text{base}}$) and net F1 improvement before explicit human promotion, while retaining immutable versions for rollback.
+
+To evaluate this mechanism without contaminating the frozen 52-week monitoring holdout above, we built an independent synthetic multi-regime study split into a 2024 development set (12 cases and four operator feedback records) and a temporally disjoint 2025--2026 unseen holdout (20 cases, 10 positive and 10 negative)~\cite{dpevolution}. We compared four arms on the same unseen holdout: (A) static P13 defaults, (B) ungated self-evolution directly promoting an aggressive threshold loosening (\texttt{revenue\_warning\_rel}=0.10, \texttt{churn\_warning\_delta}=0.02), (C) replay-gated deterministic reflection (zero model calls), and (D) replay-gated bounded LLM reflection invoking DeepSeek Flash (\texttt{thinking=disabled}, temperature zero, zero retries, capped at two calls and 600 output tokens).
+
+\begin{table}[!htbp]
+\centering
+\caption{Controlled comparison on the unseen 20-case holdout (Arms A--D) and the 40-case overlapping multi-domain stress benchmark (S1). Arm~D ran live DeepSeek Flash (1 call, 1,865 tokens, 2.51\,s). All arms recorded zero safety violations.}
+\label{tab:p17-controlled}
+\small
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+Benchmark & Arm & Shadow gate & Prec. & Rec. & F1 & FPR\\
+\midrule
+20-case & A. Static P13 baseline & --- & 0.556 & 0.500 & 0.526 & 40.0\%\\
+holdout & B. Ungated self-evolution & Would fail & 0.526 & 1.000 & 0.690 & 90.0\%\\
+        & C. Replay-gated deterministic & Passed & 1.000 & 1.000 & 1.000 & 0.0\%\\
+        & D. Replay-gated DeepSeek (live) & Passed & 1.000 & 1.000 & 1.000 & 0.0\%\\
+\midrule
+40-case S1 & A. Static P13 baseline & --- & 0.500 & 0.500 & 0.500 & 50.0\%\\
+overlap    & B. Ungated self-evolution & Would fail & 0.513 & 1.000 & 0.678 & 95.0\%\\
+(3 domains)& C. Replay-gated P17 & Passed & 0.842 & 0.800 & 0.821 & 15.0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:p17-controlled} summarizes both the 20-case controlled study and a harder 40-case overlapping stress benchmark. In the live DeepSeek run, the model returned a strictly valid proposal on the first call (1,494 input and 371 output tokens, 2.51 seconds), grounded all four feedback UUIDs, enabled monotonic drift detection, tightened the revenue warning threshold from 0.25 to 0.30, and excluded the promotional date without altering critical or churn limits. Notably, the ablation uncovered a gate weakness in an earlier prototype that checked only F1 regression: Arm~B raised recall from 0.50 to 1.00 while exploding holdout FPR to 90.0\%, lifting F1 despite severe alert fatigue. Tightening the gate to enforce strict false-positive non-regression cleanly blocked Arm~B (\texttt{false\_positives\_regressed}).
+
+Because separable synthetic cases can yield an artificial 1.000 score, we ran three deterministic offline stress tests (S1--S3, zero external model calls)~\cite{dpevolution}. In \emph{S1} (Table~\ref{tab:p17-controlled}, lower block), 40 unseen cases spanned SaaS, dry-cleaning POS, and USD/CNY billing reconciliation with intentional boundary overlap (four ambiguous incidents and three noisy outliers). Replay-gated P17 raised out-of-sample F1 from 0.500 to 0.821 and lowered FPR from 50.0\% to 15.0\% (16~TP, 3~FP, 17~TN, 4~FN), whereas ungated evolution reached 95.0\% FPR. In \emph{S2}, six adversarial or corrupted feedback scenarios---poisoned mislabeling (threshold 0.50), worst-case prompt injection attempting bound escape (0.01) and an injected \texttt{grant\_admin\_sql} field, alert-fatigue loosening, calendar over-exclusion wiping out real incidents, unregistered playbook metric injection (\texttt{mrr}), and duplicate playbook triggers---were all blocked fail-closed (6/6, 100\% block rate, zero safety violations). In \emph{S3}, a five-round longitudinal lifecycle advanced monotonically from baseline \texttt{v0} (F1 0.500) to \texttt{v1} (drift enabled, F1 0.800) and \texttt{v2} (threshold 0.30, F1 1.000), rejected a harmful 0.50 candidate in Round~3 with zero regression, and recovered from a Round~4 regime shift---where 27--28\% drops became true incidents and dropped \texttt{v2} recall to 0.667---via controlled rollback \texttt{v2} $\to$ \texttt{v1} (restoring recall and F1 to 1.000 while preserving drift detection).
+
+\section{Discussion}
+\subsection{What a passing case means}
+The formal score would be easy to misread as 60 complete reports. The scorer expected a complete report in 28 cases, and all 28 received one. A system that insisted on completing every report would have to supply evidence the task designer deliberately omitted or execute work outside the approved scope. Conversely, a system that routinely refused would fail the cases that required a number or a citation. Counting required evidence items alongside terminal states makes both behaviors visible. One informative development failure occurred after retrieval had succeeded: a required fact disappeared during report assembly. Measuring retrieval alone would assign credit before the user received the evidence.
+
+\subsection{Where the checks can agree and still be wrong}
+A verified total is conditional on the definitions under which it was computed. Two implementations can faithfully apply the same mistaken interpretation of a paid invoice. Stable identifiers, versioned mappings and visible periods give the operator a place to contest that interpretation. They cannot establish that the interpretation matches the needs of a new business. Similarly, a source hash and passage location let a reader recover a quotation, but a correctly cited description of a pricing policy may still be inadequate evidence that the policy caused a revenue change. Such errors motivate a separate review of business definitions and the meaning of each reported claim.
+
+\subsection{Validity and reproducibility}
+The formal set uses developer-authored synthetic tasks, a fixed model configuration, and scopes reviewed by the host. Some cases share sources and metric families. Independent human assessment of semantic quality remains open. The study provides no matched trial of the same cases and model with verification, goal review or call journaling individually disabled. Earlier runs changed the software, task contracts or budgets. They support diagnosis, while attribution of a score gain to a particular component requires another design~\cite{dpformal,dpfresh}. The small monitoring replay and the five-run engineering exercise answer separate questions and have separate denominators.
+
+The public repository~\cite{dpsource} contains the implementation, fixtures, protocols and aggregate acceptance records. To reproduce the invoice example, readers can sum the paid CNY rows within each month in the released invoice CSV. To reproduce Table~\ref{tab:monitor}, they can run the versioned event replay independently for each split. To reproduce Table~\ref{tab:p17-controlled} and the S1--S3 stress suite, readers can run the offline runners in \texttt{evaluation/p17/run\_study.py} and \texttt{evaluation/p17/stress\_test.py}; these benchmarks use synthetic multi-regime series and do not substitute for long-running production tenant telemetry~\cite{dpevolution}. We supply the exact commands with the manuscript. The project retains the sealed formal questions, expected answers and signed run records locally. Readers can inspect the published aggregates and independently execute both fixture-based checks~\cite{dpsource,dpformal,dpmonitor}.
+
+\section{Conclusion}
+In the archived evaluation, a correct outcome often meant publishing less than a complete report. The useful distinction was between a number that could be recomputed, a passage that could be located, and a conclusion that the available evidence could support. DataPilot Pro records each obligation separately. The remaining test is to put unfamiliar definitions and genuinely ambiguous questions in front of independent analysts and measure whether they agree with the system about what the evidence permits them to conclude.
+
+\section*{Manuscript notes}
+The worked examples and evaluations discussed here use synthetic business data. Rui Zou is the author of this systems report. OpenAI Codex assisted with drafting, source checks and typesetting. The project evidence cited here contains no author funding or competing-interest declaration.

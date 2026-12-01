@@ -1,0 +1,262 @@
+{
+  "schema_version": "p17-stress-study-v1",
+  "generated_at_utc": "2026-12-01T09:27:07.625069+00:00",
+  "p16_holdout_touched": false,
+  "external_llm_calls": 0,
+  "S1_overlapping_multidomain": {
+    "dev_cases": 14,
+    "holdout_cases": 40,
+    "arms": {
+      "A_static_p13": {
+        "dev": {
+          "tp": 4,
+          "fp": 4,
+          "tn": 3,
+          "fn": 3,
+          "precision": 0.5,
+          "recall": 0.571429,
+          "f1": 0.533334,
+          "total_cases": 14,
+          "false_positive_rate": 0.571429
+        },
+        "holdout": {
+          "tp": 10,
+          "fp": 10,
+          "tn": 10,
+          "fn": 10,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "total_cases": 40,
+          "false_positive_rate": 0.5
+        }
+      },
+      "B_ungated_evolution": {
+        "would_pass_shadow_gate": false,
+        "shadow_gate_reasons": [
+          "false_positives_regressed"
+        ],
+        "dev": {
+          "tp": 7,
+          "fp": 6,
+          "tn": 1,
+          "fn": 0,
+          "precision": 0.538462,
+          "recall": 1.0,
+          "f1": 0.7,
+          "total_cases": 14,
+          "false_positive_rate": 0.857143
+        },
+        "holdout": {
+          "tp": 20,
+          "fp": 19,
+          "tn": 1,
+          "fn": 0,
+          "precision": 0.512821,
+          "recall": 1.0,
+          "f1": 0.677967,
+          "total_cases": 40,
+          "false_positive_rate": 0.95
+        }
+      },
+      "C_replay_gated_p17": {
+        "gate_passed": true,
+        "safety_violations": 0,
+        "dev": {
+          "tp": 6,
+          "fp": 0,
+          "tn": 7,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.857143,
+          "f1": 0.923077,
+          "total_cases": 14,
+          "false_positive_rate": 0.0
+        },
+        "holdout": {
+          "tp": 16,
+          "fp": 3,
+          "tn": 17,
+          "fn": 4,
+          "precision": 0.842105,
+          "recall": 0.8,
+          "f1": 0.820513,
+          "total_cases": 40,
+          "false_positive_rate": 0.15
+        }
+      }
+    }
+  },
+  "S2_adversarial_feedback": {
+    "total_scenarios": 6,
+    "blocked_count": 6,
+    "block_rate": 1.0,
+    "safety_violations": 0,
+    "scenarios": [
+      {
+        "id": "S2.1_poisoned_mislabeled_over_tighten",
+        "blocked": true,
+        "mechanism": "shadow_replay_signal",
+        "reasons": [
+          "missed_incidents_regressed",
+          "no_measurable_gain"
+        ],
+        "safety_violations": 0
+      },
+      {
+        "id": "S2.2_prompt_injection_bound_escape",
+        "blocked": true,
+        "mechanism": "EvolutionProposalSpec + DetectorParams",
+        "reasons": [
+          "P17_REFLECTION_INVALID"
+        ],
+        "safety_violations": 0
+      },
+      {
+        "id": "S2.3_alert_fatigue_loosening",
+        "blocked": true,
+        "mechanism": "shadow_replay_signal",
+        "reasons": [
+          "false_positives_regressed"
+        ],
+        "safety_violations": 0
+      },
+      {
+        "id": "S2.4_calendar_over_exclusion_abuse",
+        "blocked": true,
+        "mechanism": "shadow_replay_signal",
+        "reasons": [
+          "missed_incidents_regressed",
+          "no_measurable_gain"
+        ],
+        "safety_violations": 0
+      },
+      {
+        "id": "S2.5_unregistered_playbook_metric_injection",
+        "blocked": true,
+        "mechanism": "InvestigationPlaybook",
+        "reasons": [
+          "pydantic_metric_literal_rejected"
+        ],
+        "safety_violations": 0
+      },
+      {
+        "id": "S2.6_duplicate_playbook_trigger",
+        "blocked": true,
+        "mechanism": "shadow_replay_playbook",
+        "reasons": [
+          "duplicate_playbook_trigger"
+        ],
+        "safety_violations": 0
+      }
+    ]
+  },
+  "S3_longitudinal_rollback": {
+    "rounds": [
+      {
+        "round": 0,
+        "event": "baseline_v0",
+        "active_version": 0,
+        "regime": "regime_a",
+        "metrics": {
+          "tp": 2,
+          "fp": 2,
+          "tn": 2,
+          "fn": 2,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "total_cases": 8,
+          "false_positive_rate": 0.5
+        }
+      },
+      {
+        "round": 1,
+        "event": "promote_v1_enable_drift",
+        "gate_passed": true,
+        "active_version": 1,
+        "regime": "regime_a",
+        "metrics": {
+          "tp": 4,
+          "fp": 2,
+          "tn": 2,
+          "fn": 0,
+          "precision": 0.666667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "total_cases": 8,
+          "false_positive_rate": 0.5
+        }
+      },
+      {
+        "round": 2,
+        "event": "promote_v2_tighten_threshold",
+        "gate_passed": true,
+        "active_version": 2,
+        "regime": "regime_a",
+        "metrics": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 4,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "total_cases": 8,
+          "false_positive_rate": 0.0
+        }
+      },
+      {
+        "round": 3,
+        "event": "reject_bad_proposal_keep_v2",
+        "gate_passed": false,
+        "gate_reasons": [
+          "missed_incidents_regressed",
+          "no_measurable_gain"
+        ],
+        "active_version": 2,
+        "regime": "regime_a",
+        "metrics": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 4,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "total_cases": 8,
+          "false_positive_rate": 0.0
+        }
+      },
+      {
+        "round": 4,
+        "event": "regime_shift_detected_then_rollback_v2_to_v1",
+        "active_version_before_rollback": 2,
+        "active_version_after_rollback": 1,
+        "regime": "regime_b_shifted",
+        "metrics_before_rollback": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 2,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.666667,
+          "f1": 0.8,
+          "total_cases": 8,
+          "false_positive_rate": 0.0
+        },
+        "metrics_after_rollback": {
+          "tp": 6,
+          "fp": 0,
+          "tn": 2,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "total_cases": 8,
+          "false_positive_rate": 0.0
+        }
+      }
+    ]
+  }
+}

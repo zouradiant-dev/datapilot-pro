@@ -1,0 +1,19 @@
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\small, x=1cm,y=1cm,
+ box/.style={draw=ink,rounded corners=2pt,align=center,inner xsep=5pt,inner ysep=5pt,
+   text width=5.7cm,minimum height=.95cm},
+ wide/.style={box,text width=10.6cm},
+ flow/.style={-{Stealth[length=2mm]},draw=ink,semithick}]
+ \node[wide,fill=wash] (scope) at (0,0) {\textbf{Operator confirms scope, then approves execution}\\Host binds dataset version, metric definition, time window and permitted sources};
+ \node[box] (numeric) at (-3.25,-1.8) {\textbf{Numeric evidence}\\Read-only SQL aggregate and a separate Python computation on source columns};
+ \node[box] (document) at (3.25,-1.8) {\textbf{Document evidence}\\Retrieve from authorized sources and bind a passage to its version and location};
+ \node[wide,fill=wash] (publish) at (0,-3.6) {\textbf{Report verifies claims against the approved goals}\\Publish supported claims with their references and record any evidence gaps};
+ \draw[flow] (scope.south) -- ++(0,-.24) -| (numeric.north);
+ \draw[flow] (scope.south) -- ++(0,-.24) -| (document.north);
+ \draw[flow] (numeric.south) -- ++(0,-.25) -| ([xshift=-1.7cm]publish.north);
+ \draw[flow] (document.south) -- ++(0,-.25) -| ([xshift=1.7cm]publish.north);
+\end{tikzpicture}
+\caption{Evidence paths for a request that needs both data and documents. A SQL-only request can use the left path alone. The host may decline a request before either path starts. The journal records external calls so that completed work can be identified during recovery.}
+\label{fig:paths}
+\end{figure}
