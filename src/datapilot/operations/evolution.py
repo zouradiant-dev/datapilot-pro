@@ -21,6 +21,12 @@ from datapilot.operations.delivery import (
     db_now,
     state_reason,
 )
+from datapilot.operations.dq_rag_evolution import (
+    DEFAULT_DQ_POLICY,
+    DEFAULT_RETRIEVAL_STRATEGY,
+    DataQualityPolicy,
+    RetrievalStrategy,
+)
 from datapilot.operations.investigation import (
     InvestigationPlaybook,
     InvestigationStep,
@@ -55,6 +61,8 @@ EvolutionKind = Literal[
     "investigation_playbook",
     "delivery_policy",
     "metric_alias_ranking",
+    "data_quality_policy",
+    "retrieval_strategy",
 ]
 
 
@@ -70,7 +78,7 @@ class ReplayCase(DTO):
     metric_id: Metric
     end: date
     values: list[str] = Field(min_length=4, max_length=4)
-    unit: Literal["CNY", "USD"] = "CNY"
+    unit: Literal["CNY", "USD", "GBP"] = "CNY"
     denominator: int | None = Field(default=None, ge=1)
     expected_incident: bool
     calendar_event: bool = False
@@ -215,6 +223,8 @@ class EvolutionProposalSpec(DTO):
     playbook: InvestigationPlaybook | None = None
     delivery_policy: DeliveryPolicyParams | None = None
     alias_ranking: MetricAliasRanking | None = None
+    dq_policy: DataQualityPolicy | None = None
+    retrieval_strategy: RetrievalStrategy | None = None
 
     @model_validator(mode="after")
     def match_kind_payload(self):
@@ -223,6 +233,8 @@ class EvolutionProposalSpec(DTO):
             "investigation_playbook": self.playbook,
             "delivery_policy": self.delivery_policy,
             "metric_alias_ranking": self.alias_ranking,
+            "data_quality_policy": self.dq_policy,
+            "retrieval_strategy": self.retrieval_strategy,
         }
         if payloads[self.kind] is None or any(
             v is not None for k, v in payloads.items() if k != self.kind
@@ -238,6 +250,8 @@ class ProposeRequest(DTO):
     candidate_playbook: InvestigationPlaybook | None = None
     candidate_delivery_policy: DeliveryPolicyParams | None = None
     candidate_alias_ranking: MetricAliasRanking | None = None
+    candidate_dq_policy: DataQualityPolicy | None = None
+    candidate_retrieval_strategy: RetrievalStrategy | None = None
 
 
 class PromoteDecision(DTO):
@@ -1259,6 +1273,44 @@ def load_active_alias_ranking(conn, owner: str) -> tuple[int, MetricAliasRanking
     return int(row["version"]), MetricAliasRanking.model_validate_json(json_value(row["spec"]))
 
 
+def load_active_dq_policy(conn, owner: str) -> tuple[int, DataQualityPolicy]:
+    """Fail-closed runtime loader for active P17 DataQualityPolicy."""
+    row = (
+        execute(
+            conn,
+            "SELECT version,spec,spec_sha256 FROM execution.p17_policy_versions "
+            "WHERE owner=:owner AND kind='data_quality_policy' AND status='active'",
+            owner=owner,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        return 0, DEFAULT_DQ_POLICY
+    if digest(row["spec"]) != row["spec_sha256"]:
+        deny("P17_CORRUPT", "Stored active data quality policy hash differs")
+    return int(row["version"]), DataQualityPolicy.model_validate_json(json_value(row["spec"]))
+
+
+def load_active_retrieval_strategy(conn, owner: str) -> tuple[int, RetrievalStrategy]:
+    """Fail-closed runtime loader for active P17 RetrievalStrategy."""
+    row = (
+        execute(
+            conn,
+            "SELECT version,spec,spec_sha256 FROM execution.p17_policy_versions "
+            "WHERE owner=:owner AND kind='retrieval_strategy' AND status='active'",
+            owner=owner,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        return 0, DEFAULT_RETRIEVAL_STRATEGY
+    if digest(row["spec"]) != row["spec_sha256"]:
+        deny("P17_CORRUPT", "Stored active retrieval strategy hash differs")
+    return int(row["version"]), RetrievalStrategy.model_validate_json(json_value(row["spec"]))
+
+
 def synthesize_replay_cases(conn, owner: str) -> list[ReplayCase]:
     """Build labeled offline replay cases directly from observed P13 signals + P17 feedback."""
     rows = (
@@ -1825,6 +1877,8 @@ class EvolutionService:
                 "investigation_playbook": spec.playbook,
                 "delivery_policy": spec.delivery_policy,
                 "metric_alias_ranking": spec.alias_ranking,
+                "data_quality_policy": spec.dq_policy,
+                "retrieval_strategy": spec.retrieval_strategy,
             }[kind]
             payload = payload_obj.model_dump(mode="json")
             max_version = execute(

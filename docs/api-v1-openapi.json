@@ -6195,7 +6195,8 @@
                 "type": "string",
                 "enum": [
                   "USD",
-                  "CNY"
+                  "CNY",
+                  "GBP"
                 ]
               },
               {
@@ -7288,6 +7289,50 @@
         ],
         "title": "CreateTask",
         "description": "SQL: confirmed metrics; combined: associated documents; documents-only: no\nmetrics, nonempty authorized corpora, unchanged full question and mandatory review.\nCross-field conditions are enforced by the host, including after candidate replay."
+      },
+      "DataQualityPolicy": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "p17-dq-policy-v1",
+            "title": "Schema Version",
+            "default": "p17-dq-policy-v1"
+          },
+          "check_payment_replay": {
+            "type": "boolean",
+            "title": "Check Payment Replay",
+            "default": false
+          },
+          "check_multiple_success": {
+            "type": "boolean",
+            "title": "Check Multiple Success",
+            "default": false
+          },
+          "check_refund_integrity": {
+            "type": "boolean",
+            "title": "Check Refund Integrity",
+            "default": false
+          },
+          "check_currency_integrity": {
+            "type": "boolean",
+            "title": "Check Currency Integrity",
+            "default": false
+          },
+          "check_late_revision": {
+            "type": "boolean",
+            "title": "Check Late Revision",
+            "default": false
+          },
+          "check_window_coverage": {
+            "type": "boolean",
+            "title": "Check Window Coverage",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DataQualityPolicy",
+        "description": "Versioned, bounded pre-flight data-quality checks. Never modifies SQL or permissions."
       },
       "DatasetColumn": {
         "properties": {
@@ -9731,7 +9776,8 @@
                 "type": "string",
                 "enum": [
                   "USD",
-                  "CNY"
+                  "CNY",
+                  "GBP"
                 ]
               },
               {
@@ -10583,7 +10629,9 @@
               "signal_policy",
               "investigation_playbook",
               "delivery_policy",
-              "metric_alias_ranking"
+              "metric_alias_ranking",
+              "data_quality_policy",
+              "retrieval_strategy"
             ],
             "title": "Kind",
             "default": "signal_policy"
@@ -10630,6 +10678,26 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/MetricAliasRanking"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidate_dq_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidate_retrieval_strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetrievalStrategy"
               },
               {
                 "type": "null"
@@ -11284,7 +11352,8 @@
             "type": "string",
             "enum": [
               "CNY",
-              "USD"
+              "USD",
+              "GBP"
             ],
             "title": "Unit",
             "default": "CNY"
@@ -11422,6 +11491,51 @@
           "markdown"
         ],
         "title": "ReportView"
+      },
+      "RetrievalStrategy": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "p17-retrieval-strategy-v1",
+            "title": "Schema Version",
+            "default": "p17-retrieval-strategy-v1"
+          },
+          "score_threshold": {
+            "type": "number",
+            "maximum": 0.75,
+            "minimum": 0.45,
+            "title": "Score Threshold",
+            "default": 0.55
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 5
+          },
+          "max_queries": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 1.0,
+            "title": "Max Queries",
+            "default": 1
+          },
+          "retry_on_empty": {
+            "type": "boolean",
+            "title": "Retry On Empty",
+            "default": false
+          },
+          "retry_on_partial": {
+            "type": "boolean",
+            "title": "Retry On Partial",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RetrievalStrategy",
+        "description": "Versioned, bounded two-stage RAG retrieval policy. Max 2 queries, authorized docs only."
       },
       "RevenueProcedureRef": {
         "properties": {
@@ -11863,7 +11977,9 @@
               "signal_policy",
               "investigation_playbook",
               "delivery_policy",
-              "metric_alias_ranking"
+              "metric_alias_ranking",
+              "data_quality_policy",
+              "retrieval_strategy"
             ],
             "title": "Kind"
           },

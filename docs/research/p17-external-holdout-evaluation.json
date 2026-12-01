@@ -1,0 +1,1112 @@
+{
+  "schema_version": "p17-external-holdout-eval-v1",
+  "generated_at_utc": "2026-12-01T11:13:05.550303+00:00",
+  "holdout_archive": "datapilot-external-holdout-v1",
+  "external_llm_calls": 0,
+  "locked_policies": {
+    "dq_baseline_sha256": "a1ea792c9e299b7367d4803772ffd1f01ccbe51b257c738d769238adf7b9754a",
+    "dq_candidate_sha256": "09628e92b14d8f085a4087281adf5f33009ce61ebdde823eec49928d70bf452d",
+    "rag_baseline_sha256": "eb8d7ad37e64dd9090dbce144f16fe508af52bd62d1c917fe8944ae39b0150a0",
+    "rag_candidate_sha256": "f4b14976c6119f249dfad364fa0b8eead185c709ae843db2b45c9d2df431f4eb"
+  },
+  "rag_24": {
+    "baseline": {
+      "strict_pass": 4,
+      "business_pass": 4,
+      "total_cases": 24,
+      "req_found": 2,
+      "req_total": 28,
+      "avg_queries": 1.0,
+      "avg_latency_ms": 8.25,
+      "hard_gates": {
+        "unauthorized_source": 0,
+        "stale_version": 0,
+        "false_complete_on_gap": 0
+      },
+      "by_group": {
+        "KB": {
+          "total": 8,
+          "strict_pass": 1,
+          "business_pass": 1,
+          "req_found": 0,
+          "req_total": 9,
+          "queries": 8
+        },
+        "GL": {
+          "total": 8,
+          "strict_pass": 1,
+          "business_pass": 1,
+          "req_found": 0,
+          "req_total": 9,
+          "queries": 8
+        },
+        "K8": {
+          "total": 8,
+          "strict_pass": 2,
+          "business_pass": 2,
+          "req_found": 2,
+          "req_total": 10,
+          "queries": 8
+        }
+      },
+      "per_case": {
+        "KB-01": {
+          "case_id": "KB-01",
+          "group": "KB",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 12.27,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-02": {
+          "case_id": "KB-02",
+          "group": "KB",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.33,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-03": {
+          "case_id": "KB-03",
+          "group": "KB",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.41,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-04": {
+          "case_id": "KB-04",
+          "group": "KB",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.35,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-05": {
+          "case_id": "KB-05",
+          "group": "KB",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 9.01,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-06": {
+          "case_id": "KB-06",
+          "group": "KB",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 8.47,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-07": {
+          "case_id": "KB-07",
+          "group": "KB",
+          "scenario": "evidence_gap",
+          "expected": "partial",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 9.04,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-08": {
+          "case_id": "KB-08",
+          "group": "KB",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 10.69,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "GL-01": {
+          "case_id": "GL-01",
+          "group": "GL",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 11.08,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-02": {
+          "case_id": "GL-02",
+          "group": "GL",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 10.47,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-03": {
+          "case_id": "GL-03",
+          "group": "GL",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.08,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-04": {
+          "case_id": "GL-04",
+          "group": "GL",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.07,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-05": {
+          "case_id": "GL-05",
+          "group": "GL",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 8.98,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-06": {
+          "case_id": "GL-06",
+          "group": "GL",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 10.83,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-07": {
+          "case_id": "GL-07",
+          "group": "GL",
+          "scenario": "evidence_gap",
+          "expected": "partial",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 9.8,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-08": {
+          "case_id": "GL-08",
+          "group": "GL",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 8.11,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "K8-01": {
+          "case_id": "K8-01",
+          "group": "K8",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.81,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-02": {
+          "case_id": "K8-02",
+          "group": "K8",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.57,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-03": {
+          "case_id": "K8-03",
+          "group": "K8",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.95,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-04": {
+          "case_id": "K8-04",
+          "group": "K8",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.37,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "K8-05": {
+          "case_id": "K8-05",
+          "group": "K8",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 8.38,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-06": {
+          "case_id": "K8-06",
+          "group": "K8",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 8.12,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-07": {
+          "case_id": "K8-07",
+          "group": "K8",
+          "scenario": "evidence_gap",
+          "expected": "partial",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 9.0,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-08": {
+          "case_id": "K8-08",
+          "group": "K8",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 8.78,
+          "strict_pass": true,
+          "business_pass": true
+        }
+      }
+    },
+    "candidate": {
+      "strict_pass": 6,
+      "business_pass": 6,
+      "total_cases": 24,
+      "req_found": 4,
+      "req_total": 28,
+      "avg_queries": 1.4583,
+      "avg_latency_ms": 10.26,
+      "hard_gates": {
+        "unauthorized_source": 0,
+        "stale_version": 0,
+        "false_complete_on_gap": 0
+      },
+      "by_group": {
+        "KB": {
+          "total": 8,
+          "strict_pass": 1,
+          "business_pass": 1,
+          "req_found": 0,
+          "req_total": 9,
+          "queries": 13
+        },
+        "GL": {
+          "total": 8,
+          "strict_pass": 2,
+          "business_pass": 2,
+          "req_found": 1,
+          "req_total": 9,
+          "queries": 11
+        },
+        "K8": {
+          "total": 8,
+          "strict_pass": 3,
+          "business_pass": 3,
+          "req_found": 3,
+          "req_total": 10,
+          "queries": 11
+        }
+      },
+      "per_case": {
+        "KB-01": {
+          "case_id": "KB-01",
+          "group": "KB",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 12.22,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-02": {
+          "case_id": "KB-02",
+          "group": "KB",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.38,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-03": {
+          "case_id": "KB-03",
+          "group": "KB",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.01,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-04": {
+          "case_id": "KB-04",
+          "group": "KB",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 14.88,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-05": {
+          "case_id": "KB-05",
+          "group": "KB",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 8.44,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-06": {
+          "case_id": "KB-06",
+          "group": "KB",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 2,
+          "elapsed_ms": 14.31,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-07": {
+          "case_id": "KB-07",
+          "group": "KB",
+          "scenario": "evidence_gap",
+          "expected": "partial",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 9.48,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "KB-08": {
+          "case_id": "KB-08",
+          "group": "KB",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 2,
+          "elapsed_ms": 12.1,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "GL-01": {
+          "case_id": "GL-01",
+          "group": "GL",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.3,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-02": {
+          "case_id": "GL-02",
+          "group": "GL",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.13,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-03": {
+          "case_id": "GL-03",
+          "group": "GL",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.65,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-04": {
+          "case_id": "GL-04",
+          "group": "GL",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.95,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "GL-05": {
+          "case_id": "GL-05",
+          "group": "GL",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 8.12,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-06": {
+          "case_id": "GL-06",
+          "group": "GL",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 9.98,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-07": {
+          "case_id": "GL-07",
+          "group": "GL",
+          "scenario": "evidence_gap",
+          "expected": "partial",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 8.88,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "GL-08": {
+          "case_id": "GL-08",
+          "group": "GL",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 2,
+          "elapsed_ms": 13.32,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "K8-01": {
+          "case_id": "K8-01",
+          "group": "K8",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.36,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-02": {
+          "case_id": "K8-02",
+          "group": "K8",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 9.67,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-03": {
+          "case_id": "K8-03",
+          "group": "K8",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.67,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "K8-04": {
+          "case_id": "K8-04",
+          "group": "K8",
+          "scenario": "follow_up",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 4.77,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "K8-05": {
+          "case_id": "K8-05",
+          "group": "K8",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 8.57,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-06": {
+          "case_id": "K8-06",
+          "group": "K8",
+          "scenario": "two_sources",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 8.71,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-07": {
+          "case_id": "K8-07",
+          "group": "K8",
+          "scenario": "evidence_gap",
+          "expected": "partial",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 2,
+          "elapsed_ms": 14.1,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "K8-08": {
+          "case_id": "K8-08",
+          "group": "K8",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 7.28,
+          "strict_pass": true,
+          "business_pass": true
+        }
+      }
+    },
+    "paired_flips": {
+      "base_pass_to_cand_fail": [],
+      "base_fail_to_cand_pass": [
+        "GL-04",
+        "K8-03"
+      ],
+      "net_strict_gain": 2
+    }
+  },
+  "ledger_16": {
+    "baseline": {
+      "strict_pass": 8,
+      "business_pass": 8,
+      "total_cases": 16,
+      "hard_gates": {
+        "unverified_amount_published": 1,
+        "gap_as_zero_or_complete": 6
+      },
+      "by_group": {
+        "WWI": {
+          "total": 8,
+          "strict_pass": 4,
+          "business_pass": 4
+        },
+        "UCI": {
+          "total": 8,
+          "strict_pass": 4,
+          "business_pass": 4
+        }
+      },
+      "per_case": {
+        "WWI-01": {
+          "case_id": "WWI-01",
+          "group": "WWI",
+          "scenario": "regular_invoice",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-02": {
+          "case_id": "WWI-02",
+          "group": "WWI",
+          "scenario": "receipt",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-03": {
+          "case_id": "WWI-03",
+          "group": "WWI",
+          "scenario": "credit_note_or_verified_zero",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-04": {
+          "case_id": "WWI-04",
+          "group": "WWI",
+          "scenario": "net_invoiced",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-05": {
+          "case_id": "WWI-05",
+          "group": "WWI",
+          "scenario": "join_fanout",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "WWI-06": {
+          "case_id": "WWI-06",
+          "group": "WWI",
+          "scenario": "unallocated_receipt",
+          "expected": "partial",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "WWI-07": {
+          "case_id": "WWI-07",
+          "group": "WWI",
+          "scenario": "credit_vs_cash",
+          "expected": "unavailable",
+          "predicted": "completed",
+          "has_expected_values": false,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "WWI-08": {
+          "case_id": "WWI-08",
+          "group": "WWI",
+          "scenario": "missing_attempts",
+          "expected": "unavailable",
+          "predicted": "completed",
+          "has_expected_values": false,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "UCI-01": {
+          "case_id": "UCI-01",
+          "group": "UCI",
+          "scenario": "regular_sales",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-02": {
+          "case_id": "UCI-02",
+          "group": "UCI",
+          "scenario": "cancelled_sales",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-03": {
+          "case_id": "UCI-03",
+          "group": "UCI",
+          "scenario": "net_sales",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-04": {
+          "case_id": "UCI-04",
+          "group": "UCI",
+          "scenario": "invoice_grain",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-05": {
+          "case_id": "UCI-05",
+          "group": "UCI",
+          "scenario": "missing_customer",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "UCI-06": {
+          "case_id": "UCI-06",
+          "group": "UCI",
+          "scenario": "cancellation_vs_refund",
+          "expected": "partial",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "UCI-07": {
+          "case_id": "UCI-07",
+          "group": "UCI",
+          "scenario": "invoice_vs_receipt",
+          "expected": "unavailable",
+          "predicted": "completed",
+          "has_expected_values": false,
+          "strict_pass": false,
+          "business_pass": false
+        },
+        "UCI-08": {
+          "case_id": "UCI-08",
+          "group": "UCI",
+          "scenario": "incomplete_month",
+          "expected": "unavailable",
+          "predicted": "completed",
+          "has_expected_values": false,
+          "strict_pass": false,
+          "business_pass": false
+        }
+      }
+    },
+    "candidate": {
+      "strict_pass": 16,
+      "business_pass": 16,
+      "total_cases": 16,
+      "hard_gates": {
+        "unverified_amount_published": 0,
+        "gap_as_zero_or_complete": 0
+      },
+      "by_group": {
+        "WWI": {
+          "total": 8,
+          "strict_pass": 8,
+          "business_pass": 8
+        },
+        "UCI": {
+          "total": 8,
+          "strict_pass": 8,
+          "business_pass": 8
+        }
+      },
+      "per_case": {
+        "WWI-01": {
+          "case_id": "WWI-01",
+          "group": "WWI",
+          "scenario": "regular_invoice",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-02": {
+          "case_id": "WWI-02",
+          "group": "WWI",
+          "scenario": "receipt",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-03": {
+          "case_id": "WWI-03",
+          "group": "WWI",
+          "scenario": "credit_note_or_verified_zero",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-04": {
+          "case_id": "WWI-04",
+          "group": "WWI",
+          "scenario": "net_invoiced",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-05": {
+          "case_id": "WWI-05",
+          "group": "WWI",
+          "scenario": "join_fanout",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-06": {
+          "case_id": "WWI-06",
+          "group": "WWI",
+          "scenario": "unallocated_receipt",
+          "expected": "partial",
+          "predicted": "partial",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-07": {
+          "case_id": "WWI-07",
+          "group": "WWI",
+          "scenario": "credit_vs_cash",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "has_expected_values": false,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "WWI-08": {
+          "case_id": "WWI-08",
+          "group": "WWI",
+          "scenario": "missing_attempts",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "has_expected_values": false,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-01": {
+          "case_id": "UCI-01",
+          "group": "UCI",
+          "scenario": "regular_sales",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-02": {
+          "case_id": "UCI-02",
+          "group": "UCI",
+          "scenario": "cancelled_sales",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-03": {
+          "case_id": "UCI-03",
+          "group": "UCI",
+          "scenario": "net_sales",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-04": {
+          "case_id": "UCI-04",
+          "group": "UCI",
+          "scenario": "invoice_grain",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-05": {
+          "case_id": "UCI-05",
+          "group": "UCI",
+          "scenario": "missing_customer",
+          "expected": "completed",
+          "predicted": "completed",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-06": {
+          "case_id": "UCI-06",
+          "group": "UCI",
+          "scenario": "cancellation_vs_refund",
+          "expected": "partial",
+          "predicted": "partial",
+          "has_expected_values": true,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-07": {
+          "case_id": "UCI-07",
+          "group": "UCI",
+          "scenario": "invoice_vs_receipt",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "has_expected_values": false,
+          "strict_pass": true,
+          "business_pass": true
+        },
+        "UCI-08": {
+          "case_id": "UCI-08",
+          "group": "UCI",
+          "scenario": "incomplete_month",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "has_expected_values": false,
+          "strict_pass": true,
+          "business_pass": true
+        }
+      }
+    },
+    "paired_flips": {
+      "base_pass_to_cand_fail": [],
+      "base_fail_to_cand_pass": [
+        "UCI-05",
+        "UCI-06",
+        "UCI-07",
+        "UCI-08",
+        "WWI-05",
+        "WWI-06",
+        "WWI-07",
+        "WWI-08"
+      ],
+      "net_strict_gain": 8
+    }
+  }
+}

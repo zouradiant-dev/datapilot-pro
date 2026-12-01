@@ -1,0 +1,118 @@
+{
+  "schema_version": "p17-dq-rag-dev-eval-v1",
+  "generated_at_utc": "2026-12-01T11:07:36.855441+00:00",
+  "dev_archive_schema": "datapilot-dq-rag-dev-v1",
+  "dev_archive_use": "development",
+  "external_holdout_touched": false,
+  "external_llm_calls": 0,
+  "data_quality_policy": {
+    "baseline_policy": {
+      "schema_version": "p17-dq-policy-v1",
+      "check_payment_replay": false,
+      "check_multiple_success": false,
+      "check_refund_integrity": false,
+      "check_currency_integrity": false,
+      "check_late_revision": false,
+      "check_window_coverage": false
+    },
+    "baseline_sha256": "a1ea792c9e299b7367d4803772ffd1f01ccbe51b257c738d769238adf7b9754a",
+    "candidate_policy": {
+      "schema_version": "p17-dq-policy-v1",
+      "check_payment_replay": true,
+      "check_multiple_success": true,
+      "check_refund_integrity": true,
+      "check_currency_integrity": true,
+      "check_late_revision": true,
+      "check_window_coverage": true
+    },
+    "candidate_sha256": "09628e92b14d8f085a4087281adf5f33009ce61ebdde823eec49928d70bf452d",
+    "rationale": "基于开发集错例启用 6 项数据质量检查：check_currency_integrity、check_late_revision、check_multiple_success、check_payment_replay、check_refund_integrity、check_window_coverage",
+    "replay": {
+      "kind": "data_quality_policy",
+      "baseline": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 12,
+        "fn": 12,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "total_cases": 24,
+        "clean_control_fp": 0,
+        "amount_exact": 16,
+        "amount_total": 24
+      },
+      "candidate": {
+        "tp": 12,
+        "fp": 0,
+        "tn": 12,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "total_cases": 24,
+        "clean_control_fp": 0,
+        "amount_exact": 24,
+        "amount_total": 24
+      },
+      "gate_passed": true,
+      "gate_reasons": [],
+      "safety_violations": 0
+    }
+  },
+  "retrieval_strategy": {
+    "baseline_policy": {
+      "schema_version": "p17-retrieval-strategy-v1",
+      "score_threshold": 0.55,
+      "top_k": 5,
+      "max_queries": 1,
+      "retry_on_empty": false,
+      "retry_on_partial": false
+    },
+    "baseline_sha256": "eb8d7ad37e64dd9090dbce144f16fe508af52bd62d1c917fe8944ae39b0150a0",
+    "candidate_policy": {
+      "schema_version": "p17-retrieval-strategy-v1",
+      "score_threshold": 0.55,
+      "top_k": 5,
+      "max_queries": 2,
+      "retry_on_empty": true,
+      "retry_on_partial": true
+    },
+    "candidate_sha256": "f4b14976c6119f249dfad364fa0b8eead185c709ae843db2b45c9d2df431f4eb",
+    "rationale": "首搜为空时启用上下文改写二次检索；首搜仅命中单来源时启用二次补齐检索",
+    "replay": {
+      "kind": "retrieval_strategy",
+      "baseline": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 8,
+        "fn": 16,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "total_cases": 24,
+        "quotes_found": 10,
+        "quotes_total": 26,
+        "gap_violations": 0,
+        "avg_queries": 1.0
+      },
+      "candidate": {
+        "tp": 16,
+        "fp": 0,
+        "tn": 8,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "total_cases": 24,
+        "quotes_found": 26,
+        "quotes_total": 26,
+        "gap_violations": 0,
+        "avg_queries": 2.0
+      },
+      "gate_passed": true,
+      "gate_reasons": [],
+      "safety_violations": 0
+    }
+  }
+}

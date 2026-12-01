@@ -53,9 +53,9 @@ def billing_records(rows, entity, currency, *, currency_column=False, native=Fal
                 "缺少退款事件或关联标识" if refund else "缺少发票或支付尝试的唯一标识",
             )
         event_currency = row.get("currency", None if currency_column else currency)
-        if native and (not currency_column or event_currency not in ("USD", "CNY")):
+        if native and (not currency_column or event_currency not in ("USD", "CNY", "GBP")):
             raise BillingDataUnavailable(
-                "currency_unconfirmed", "每笔账务记录须明确标注原币 USD 或 CNY"
+                "currency_unconfirmed", "每笔账务记录须明确标注原币 USD、CNY 或 GBP"
             )
         if not native and event_currency != currency:
             raise BillingDataUnavailable("currency_unconfirmed", "流水币种与确认的单一来源单位不符")

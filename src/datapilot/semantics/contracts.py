@@ -20,7 +20,7 @@ Entity = Literal[
 BILLING_POLICY = "billing_reconciliation_v1"
 BILLING_NATIVE_POLICY = "billing_reconciliation_by_currency_v1"
 BILLING_POLICIES = (BILLING_POLICY, BILLING_NATIVE_POLICY)
-BillingCurrency = Literal["USD", "CNY"]
+BillingCurrency = Literal["USD", "CNY", "GBP"]
 BILLING_INVOICE_IDS = ("billing_valid_invoiced", "billing_void_invoiced")
 BILLING_COUNT_IDS = ("billing_retry_invoices", "billing_multiple_success_invoices")
 BILLING_REFUND_ID = "billing_refunded"
@@ -253,7 +253,9 @@ class MetricDraft(DTO):
         if (self.metric_id in BILLING_METRIC_IDS) != (self.policy in BILLING_POLICIES):
             raise ValueError("Billing metrics require their matching reconciliation policy")
         billing_units = (
-            ("USD", "CNY") if self.policy == BILLING_NATIVE_POLICY else ("USD", "CNY", "XXX")
+            ("USD", "CNY", "GBP")
+            if self.policy == BILLING_NATIVE_POLICY
+            else ("USD", "CNY", "GBP", "XXX")
         )
         if self.policy in BILLING_POLICIES and (
             "currency" not in self.model_fields_set

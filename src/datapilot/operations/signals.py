@@ -146,7 +146,7 @@ class WindowReference(EvidenceLink):
 
 
 class Comparison(DTO):
-    unit: Literal["CNY", "USD", "ratio"]
+    unit: Literal["CNY", "USD", "GBP", "ratio"]
     baseline: DecimalText
     current: DecimalText
     delta: DecimalText
@@ -217,7 +217,7 @@ def compare(
     currency = metric in CURRENCY_METRICS
     if currency:
         unit = values[0].unit
-        if unit not in ("CNY", "USD") or any(value.unit != unit for value in values):
+        if unit not in ("CNY", "USD", "GBP") or any(value.unit != unit for value in values):
             raise Held("unavailable", "unit_mismatch")
     else:
         unit = "ratio"
