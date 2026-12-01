@@ -18,6 +18,59 @@ ALGORITHM = "median-28d-v1"
 PARAMETERS = "p13-thresholds-v1"
 
 
+class DetectorParams(DTO):
+    """Bounded, versioned detector thresholds. Model proposals cannot escape these hard limits."""
+
+    schema_version: Literal["p17-detector-params-v1"] = "p17-detector-params-v1"
+    revenue_baseline_min: Decimal = Field(
+        default=Decimal("100"), ge=Decimal("10"), le=Decimal("10000")
+    )
+    revenue_spread_max_rel: Decimal = Field(
+        default=Decimal("0.20"), ge=Decimal("0.05"), le=Decimal("0.50")
+    )
+    revenue_warning_abs: Decimal = Field(
+        default=Decimal("50"), ge=Decimal("10"), le=Decimal("10000")
+    )
+    revenue_warning_rel: Decimal = Field(
+        default=Decimal("0.25"), ge=Decimal("0.10"), le=Decimal("0.50")
+    )
+    revenue_critical_abs: Decimal = Field(
+        default=Decimal("100"), ge=Decimal("25"), le=Decimal("50000")
+    )
+    revenue_critical_rel: Decimal = Field(
+        default=Decimal("0.50"), ge=Decimal("0.25"), le=Decimal("0.80")
+    )
+    churn_spread_max: Decimal = Field(
+        default=Decimal("0.04"), ge=Decimal("0.01"), le=Decimal("0.15")
+    )
+    churn_warning_delta: Decimal = Field(
+        default=Decimal("0.05"), ge=Decimal("0.02"), le=Decimal("0.20")
+    )
+    churn_critical_delta: Decimal = Field(
+        default=Decimal("0.10"), ge=Decimal("0.05"), le=Decimal("0.35")
+    )
+    enable_monotonic_drift: bool = False
+    drift_min_total_rel: Decimal = Field(
+        default=Decimal("0.20"), ge=Decimal("0.10"), le=Decimal("0.50")
+    )
+    extra_excluded_days: list[date] = Field(default_factory=list, max_length=366)
+
+    @model_validator(mode="after")
+    def ordered_thresholds(self):
+        if (
+            self.revenue_critical_abs < self.revenue_warning_abs
+            or self.revenue_critical_rel < self.revenue_warning_rel
+            or self.churn_critical_delta < self.churn_warning_delta
+        ):
+            raise ValueError("Critical thresholds must be at least warning thresholds")
+        if len(set(self.extra_excluded_days)) != len(self.extra_excluded_days):
+            raise ValueError("Extra excluded calendar dates must be unique")
+        return self
+
+
+DEFAULT_P13_PARAMS = DetectorParams()
+
+
 class Held(Exception):
     """Safe, bounded reason for a result without business numbers."""
 
@@ -104,7 +157,9 @@ class Detection(DTO):
     signal_id: Digest | None = None
 
 
-def windows(policy: SignalPolicy, end: date, today: date) -> list[MetricWindow]:
+def windows(
+    policy: SignalPolicy, end: date, today: date, *, params: DetectorParams | None = None
+) -> list[MetricWindow]:
     if end.weekday() != 0 or end.year < 1901 or end > today:
         raise Held("insufficient", "incomparable_window")
     first = end - timedelta(days=112)
@@ -112,7 +167,10 @@ def windows(policy: SignalPolicy, end: date, today: date) -> list[MetricWindow]:
         raise Held("insufficient", "incomplete_coverage")
     if policy.watermark < end or policy.watermark > today:
         raise Held("insufficient", "watermark_not_ready")
-    if not policy.calendar_comparable or any(first <= day < end for day in policy.excluded_days):
+    excluded = (
+        [*policy.excluded_days, *params.extra_excluded_days] if params else policy.excluded_days
+    )
+    if not policy.calendar_comparable or any(first <= day < end for day in excluded):
         raise Held("insufficient", "calendar_exclusion")
     return [
         MetricWindow(
@@ -122,7 +180,10 @@ def windows(policy: SignalPolicy, end: date, today: date) -> list[MetricWindow]:
     ]
 
 
-def compare(metric: Metric, values: list[MetricValue]) -> Comparison:
+def compare(
+    metric: Metric, values: list[MetricValue], *, params: DetectorParams | None = None
+) -> Comparison:
+    cfg = params or DEFAULT_P13_PARAMS
     if len(values) != 4 or any(value.value is None or value.window_days != 28 for value in values):
         raise Held("insufficient", "missing_window")
     currency = metric == "paid_invoice_revenue"
@@ -146,20 +207,43 @@ def compare(metric: Metric, values: list[MetricValue]) -> Comparison:
         baseline = median(reference)
         delta = samples[3] - baseline
         spread = max(reference) - min(reference)
-        if currency and baseline < 100:
+        if currency and baseline < cfg.revenue_baseline_min:
             raise Held("insufficient", "baseline_too_small")
-        if spread > (baseline * Decimal("0.20") if currency else Fraction(1, 25)):
+        spread_limit = (
+            baseline * cfg.revenue_spread_max_rel if currency else Fraction(cfg.churn_spread_max)
+        )
+        if spread > spread_limit:
             raise Held("insufficient", "unstable_baseline")
         severity = None
         if currency:
-            if abs(delta) >= 100 and abs(delta) >= baseline * Decimal("0.50"):
+            if (
+                abs(delta) >= cfg.revenue_critical_abs
+                and abs(delta) >= baseline * cfg.revenue_critical_rel
+            ):
                 severity = "critical"
-            elif abs(delta) >= 50 and abs(delta) >= baseline * Decimal("0.25"):
+            elif (
+                abs(delta) >= cfg.revenue_warning_abs
+                and abs(delta) >= baseline * cfg.revenue_warning_rel
+            ):
                 severity = "warning"
-        elif abs(delta) >= Fraction(1, 10):
+        elif abs(delta) >= Fraction(cfg.churn_critical_delta):
             severity = "critical"
-        elif abs(delta) >= Fraction(1, 20):
+        elif abs(delta) >= Fraction(cfg.churn_warning_delta):
             severity = "warning"
+        if severity is None and cfg.enable_monotonic_drift:
+            increasing = all(samples[i] < samples[i + 1] for i in range(3))
+            decreasing = all(samples[i] > samples[i + 1] for i in range(3))
+            if increasing or decreasing:
+                total_change = abs(samples[3] - samples[0])
+                if currency:
+                    if (
+                        samples[0] > 0
+                        and total_change >= cfg.revenue_warning_abs
+                        and total_change >= samples[0] * cfg.drift_min_total_rel
+                    ):
+                        severity = "warning"
+                elif total_change >= Fraction(cfg.churn_warning_delta):
+                    severity = "warning"
 
         def display(value):
             if isinstance(value, Fraction):

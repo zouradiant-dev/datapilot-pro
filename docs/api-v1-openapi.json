@@ -2075,6 +2075,595 @@
         ]
       }
     },
+    "/api/v1/proactive/inbox/{id_}/label": {
+      "post": {
+        "summary": "Label Signal",
+        "operationId": "label_signal_api_v1_proactive_inbox__id___label_post",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalFeedbackInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/evolution/proposals": {
+      "get": {
+        "summary": "Evolution Proposals",
+        "operationId": "evolution_proposals_api_v1_proactive_evolution_proposals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/evolution/propose": {
+      "post": {
+        "summary": "Evolution Propose",
+        "operationId": "evolution_propose_api_v1_proactive_evolution_propose_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/evolution/proposals/{id_}/promote": {
+      "post": {
+        "summary": "Evolution Promote",
+        "operationId": "evolution_promote_api_v1_proactive_evolution_proposals__id___promote_post",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoteDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/evolution/proposals/{id_}/reject": {
+      "post": {
+        "summary": "Evolution Reject",
+        "operationId": "evolution_reject_api_v1_proactive_evolution_proposals__id___reject_post",
+        "parameters": [
+          {
+            "name": "id_",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id "
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoteDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v1/proactive/evolution/rollback": {
+      "post": {
+        "summary": "Evolution Rollback",
+        "operationId": "evolution_rollback_api_v1_proactive_evolution_rollback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSession": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
     "/api/v1/drycleaning/model": {
       "get": {
         "summary": "Model",
@@ -6688,6 +7277,174 @@
         ],
         "title": "DatasetViews"
       },
+      "DetectorParams": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "p17-detector-params-v1",
+            "title": "Schema Version",
+            "default": "p17-detector-params-v1"
+          },
+          "revenue_baseline_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Revenue Baseline Min",
+            "default": "100"
+          },
+          "revenue_spread_max_rel": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.5,
+                "minimum": 0.05
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Revenue Spread Max Rel",
+            "default": "0.20"
+          },
+          "revenue_warning_abs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Revenue Warning Abs",
+            "default": "50"
+          },
+          "revenue_warning_rel": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.5,
+                "minimum": 0.1
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Revenue Warning Rel",
+            "default": "0.25"
+          },
+          "revenue_critical_abs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50000.0,
+                "minimum": 25.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Revenue Critical Abs",
+            "default": "100"
+          },
+          "revenue_critical_rel": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.8,
+                "minimum": 0.25
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Revenue Critical Rel",
+            "default": "0.50"
+          },
+          "churn_spread_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.15,
+                "minimum": 0.01
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Churn Spread Max",
+            "default": "0.04"
+          },
+          "churn_warning_delta": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.2,
+                "minimum": 0.02
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Churn Warning Delta",
+            "default": "0.05"
+          },
+          "churn_critical_delta": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.35,
+                "minimum": 0.05
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Churn Critical Delta",
+            "default": "0.10"
+          },
+          "enable_monotonic_drift": {
+            "type": "boolean",
+            "title": "Enable Monotonic Drift",
+            "default": false
+          },
+          "drift_min_total_rel": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.5,
+                "minimum": 0.1
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Drift Min Total Rel",
+            "default": "0.20"
+          },
+          "extra_excluded_days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "maxItems": 366,
+            "title": "Extra Excluded Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DetectorParams",
+        "description": "Bounded, versioned detector thresholds. Model proposals cannot escape these hard limits."
+      },
       "DocumentIngested": {
         "properties": {
           "corpus_id": {
@@ -7633,6 +8390,39 @@
           "state"
         ],
         "title": "InboxFeedback"
+      },
+      "InvestigationPlaybook": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "p17-investigation-playbook-v1",
+            "title": "Schema Version",
+            "default": "p17-investigation-playbook-v1"
+          },
+          "playbook_id": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "pattern": "^[a-z_][a-z0-9_]*$",
+            "title": "Playbook Id"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/PlaybookRule"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Rules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "playbook_id",
+          "rules"
+        ],
+        "title": "InvestigationPlaybook"
       },
       "InvoiceTrace": {
         "properties": {
@@ -9198,6 +9988,72 @@
         ],
         "title": "ParsedColumn"
       },
+      "PlaybookRule": {
+        "properties": {
+          "metric_id": {
+            "type": "string",
+            "enum": [
+              "paid_invoice_revenue",
+              "subscription_churn"
+            ],
+            "title": "Metric Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "increase",
+              "decrease",
+              "any"
+            ],
+            "title": "Direction",
+            "default": "any"
+          },
+          "min_severity": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "critical"
+            ],
+            "title": "Min Severity",
+            "default": "warning"
+          },
+          "follow_up_metrics": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "paid_invoice_revenue",
+                "subscription_churn"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Follow Up Metrics"
+          },
+          "background_question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "metric_id",
+          "follow_up_metrics"
+        ],
+        "title": "PlaybookRule",
+        "description": "Non-executable, versioned follow-up checklist bound to registered P3 metrics only."
+      },
       "PreferencesUpdate": {
         "properties": {
           "expected_version": {
@@ -9277,6 +10133,78 @@
           "profile"
         ],
         "title": "ProfileView"
+      },
+      "PromoteDecision": {
+        "properties": {
+          "expected_active_version": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Expected Active Version"
+          },
+          "expected_proposal_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expected Proposal Sha256"
+          },
+          "expected_replay_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Expected Replay Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_active_version",
+          "expected_proposal_sha256",
+          "expected_replay_sha256"
+        ],
+        "title": "PromoteDecision"
+      },
+      "ProposeRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "signal_policy",
+              "investigation_playbook"
+            ],
+            "title": "Kind",
+            "default": "signal_policy"
+          },
+          "replay_cases": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayCase"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Replay Cases"
+          },
+          "candidate_params": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DetectorParams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidate_playbook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InvestigationPlaybook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProposeRequest"
       },
       "PublicColumnProfile": {
         "properties": {
@@ -9878,6 +10806,71 @@
         ],
         "title": "RelationCandidate"
       },
+      "ReplayCase": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Case Id"
+          },
+          "metric_id": {
+            "type": "string",
+            "enum": [
+              "paid_invoice_revenue",
+              "subscription_churn"
+            ],
+            "title": "Metric Id"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Values"
+          },
+          "denominator": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denominator"
+          },
+          "expected_incident": {
+            "type": "boolean",
+            "title": "Expected Incident"
+          },
+          "calendar_event": {
+            "type": "boolean",
+            "title": "Calendar Event",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "case_id",
+          "metric_id",
+          "end",
+          "values",
+          "expected_incident"
+        ],
+        "title": "ReplayCase",
+        "description": "Labeled historical window case for offline shadow replay. Never reads sealed P16 holdout."
+      },
       "ReportView": {
         "properties": {
           "schema_version": {
@@ -10410,6 +11403,31 @@
         ],
         "title": "RevisionSubmit"
       },
+      "RollbackRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "signal_policy",
+              "investigation_playbook"
+            ],
+            "title": "Kind"
+          },
+          "expected_active_version": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Expected Active Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "expected_active_version"
+        ],
+        "title": "RollbackRequest"
+      },
       "SchemaConfirmation": {
         "properties": {
           "source_sha256": {
@@ -10668,6 +11686,33 @@
           "deployment"
         ],
         "title": "SessionView"
+      },
+      "SignalFeedbackInput": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "enum": [
+              "useful_incident",
+              "false_positive_threshold",
+              "false_positive_calendar",
+              "missed_drift",
+              "insufficient_context"
+            ],
+            "title": "Label"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 256,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "SignalFeedbackInput"
       },
       "TaskAction": {
         "properties": {

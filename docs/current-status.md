@@ -7,6 +7,7 @@
   - **P11A–D（`0010`–`0014`）**：模型路由、健康与签名拒绝切换、按问法及受审阅结构精确缓存（默认关闭）、服务等级与同 PG 容量域内部 SLO 已完成本地隔离验收（[审阅清单](p11-delivery-review.md)）。
   - **P10A / P10B（`0015`）**：双合成租户单元、43 张应用表 `FORCE RLS`、逐人登录试点以及本地 TLS/加密逻辑备份/物理 PITR/受审阅保留演练已完成本地门槛验收（[租户隔离](tenant-isolation.md) · [备份与保留](backup-retention.md)）。
   - **P12–P16（`0016`–`0019`、`0023`）**：本地单用户监测控制面、水位与确定性信号、有界调查、站内通知及 52 周独立合成回放 MVP 已验收（保留流精确率与召回率各 11/12，租户模式下禁用投递；[评测记录](proactive-evaluation.md)）。
+  - **P17 受控自进化主动闭环（`0024`）**：已落地结构化告警标注、参数化 `DetectorParams`（含单调慢漂移检测与周期排除）、版本化 `InvestigationPlaybook`（含 `follow_up_metrics` 联合展开）、周期自驱反思与可选受限 LLM 反思器、离线 Shadow Replay 门禁、单事务审批晋升/一键回滚以及运行期自动加载。隔离 PostgreSQL 17.11／`pgvector 0.8.6`／真实 MCP 上 `0024` 迁移与 `tests/test_p17_evolution_postgres.py` 端到端闭环通过，全量非集成 2,183 项与 53 路径 OpenAPI 契约测试通过（Fake／Mock 反思器，外部付费调用为 0，租户单元经 `FORCE RLS` 隔离关闭）。
   - **会话记忆、收入修订核对与账单对账（`0020`–`0022`）及 P9 干洗店**：四层会话记忆（[说明](conversation-memory.md)）、月度收入修订双快照核对（[说明](revenue-revision.md)）、发票/支付/退款混币对账与月结模板（[说明](billing-reconciliation.md)）及干洗店 POS 合成与本机问答（[说明](p9-drycleaning.md)）均已通过本地回归。
 - **未越过的明确边界**：生产外部认证（IdP）、生产 KMS 与异地切换、跨节点分布式配额、商业合同型 SLA、远程 Langfuse、HNSW/ANN 以及第三方独立人工合同语义盲审均未实现或未运行。
 

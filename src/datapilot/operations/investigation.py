@@ -18,9 +18,9 @@ from datapilot.datasets.contracts import DatasetBinding, DatasetScope
 from datapilot.db.management import management_url
 from datapilot.harness.metric_verification import equal_value
 from datapilot.ingestion.common import digest, read_file
-from datapilot.ingestion.contracts import DTO, ParseFailure
+from datapilot.ingestion.contracts import DTO, Name, ParseFailure
 from datapilot.operations.signal_host import SnapshotResolver, _verified_window, build_signal
-from datapilot.operations.signals import Held, SignalEvent, SignalPolicy, compare
+from datapilot.operations.signals import Held, Metric, Severity, SignalEvent, SignalPolicy, compare
 from datapilot.persistence.backend import Backend, execute
 from datapilot.persistence.inspection import inspect_run
 from datapilot.persistence.session import run_async, run_durable
@@ -31,9 +31,10 @@ from datapilot.reporting.contracts import (
     ReportScope,
     confirm_finite_scope,
 )
+from datapilot.semantics.contracts import MetricRequest
 from datapilot.web.config import load_policy
 from datapilot.web.service_quota import ServiceQuota
-from datapilot.web.store import WebStore
+from datapilot.web.store import WebStore, dataset_payload
 
 QUESTION = "Compare the confirmed metric for the signal window and the preceding comparable window."
 
@@ -41,6 +42,76 @@ QUESTION = "Compare the confirmed metric for the signal window and the preceding
 class Background(DTO):
     corpus: CorpusPin
     question: str = Field(min_length=1, max_length=256, pattern=r"\S")
+
+
+class PlaybookRule(DTO):
+    """Non-executable, versioned follow-up checklist bound to registered P3 metrics only."""
+
+    metric_id: Metric
+    direction: Literal["increase", "decrease", "any"] = "any"
+    min_severity: Severity = "warning"
+    follow_up_metrics: list[Metric] = Field(min_length=1, max_length=2)
+    background_question: str | None = Field(
+        default=None, min_length=1, max_length=256, pattern=r"\S"
+    )
+
+
+class InvestigationPlaybook(DTO):
+    schema_version: Literal["p17-investigation-playbook-v1"] = "p17-investigation-playbook-v1"
+    playbook_id: Name
+    rules: list[PlaybookRule] = Field(min_length=1, max_length=8)
+
+
+def match_playbook(playbook: InvestigationPlaybook, event: SignalEvent) -> PlaybookRule | None:
+    rank = {"warning": 1, "critical": 2}
+    for rule in playbook.rules:
+        if (
+            rule.metric_id == event.metric_id
+            and rule.direction in {"any", event.direction}
+            and rank[event.severity] >= rank[rule.min_severity]
+        ):
+            return rule
+    return None
+
+
+def resolve_followup_metrics(
+    grant_payload: dict,
+    primary_requests: list[MetricRequest],
+    rule: PlaybookRule | None,
+) -> list[MetricRequest]:
+    """Expand confirmed secondary metrics from a matched playbook rule."""
+    if rule is None or not primary_requests:
+        return []
+    primary = primary_requests[-1]
+    semantics = {s["semantic_version"]: s for s in grant_payload.get("semantics", [])}
+    extras: list[MetricRequest] = []
+    seen = {primary.metric_id}
+    for metric_id in rule.follow_up_metrics:
+        if metric_id in seen:
+            continue
+        candidates = [
+            m
+            for m in grant_payload.get("metrics", [])
+            if m.get("metric_id") == metric_id and m.get("semantic_version") in semantics
+        ]
+        if not candidates:
+            continue
+        latest = max(candidates, key=lambda m: (m["metric_version"], m["semantic_version"]))
+        extras.append(
+            MetricRequest(
+                goal_id=f"p17_followup_{metric_id}_{primary.window.end_exclusive:%Y%m%d}",
+                dataset_id=primary.dataset_id,
+                dataset_version=primary.dataset_version,
+                semantic_version=latest["semantic_version"],
+                metric_id=metric_id,
+                metric_version=latest["metric_version"],
+                window=primary.window,
+            )
+        )
+        seen.add(metric_id)
+        if len(primary_requests) + len(extras) >= 4:
+            break
+    return extras
 
 
 class InvestigationPolicy(DTO):
@@ -214,8 +285,14 @@ class InvestigationHost:
         )
 
     async def _dispatch(self, signal_id, *, resume, transport, interrupt_after, publication):
+        from datapilot.operations.evolution import load_active_playbook
+
         with self.store.transaction() as conn:
             event = self.signal(conn, signal_id)
+            playbook_version, active_playbook = load_active_playbook(conn, self.owner)
+            grant_row = self.resolver._grant(conn, event.dataset_id)
+            grant_payload = dataset_payload(grant_row) if grant_row is not None else {}
+        matched_rule = match_playbook(active_playbook, event) if active_playbook else None
         signal_policy = self.policy.signal
         async with self.resolver.resolve(
             signal_policy, event.references[-1].window.end_exclusive
@@ -225,7 +302,9 @@ class InvestigationHost:
                 for request, link in zip(snapshot.requests, event.references, strict=True)
             ]
             values, references = zip(*pairs, strict=True)
-            comparison = compare(signal_policy.metric_id, list(values))
+            comparison = compare(
+                signal_policy.metric_id, list(values), params=snapshot.detector_params
+            )
             if (
                 comparison.severity is None
                 or build_signal(self.owner, signal_policy, snapshot, comparison, list(references))
@@ -235,13 +314,19 @@ class InvestigationHost:
         scope = DatasetScope(
             bindings=[DatasetBinding(dataset_id=event.dataset_id, version=event.dataset_version)]
         )
-        metrics = list(snapshot.requests[-2:])
+        primary_metrics = list(snapshot.requests[-2:])
+        followup_metrics = resolve_followup_metrics(grant_payload, primary_metrics, matched_rule)
+        metrics = [*primary_metrics, *followup_metrics]
         background = self.policy.background
         document, rag = None, None
         if background:
             document = DocumentGoal(
                 goal_id="background",
-                question=background.question,
+                question=(
+                    matched_rule.background_question
+                    if matched_rule and matched_rule.background_question
+                    else background.question
+                ),
                 purpose="locate",
                 metric_goals=[r.goal_id for r in metrics],
             )
@@ -251,17 +336,21 @@ class InvestigationHost:
                 datasets=scope,
                 embedding_profile=self.store.policy.rag_embedding_profile,
             )
-        admission = digest(
-            {
-                "signal": digest(event),
-                "policy": digest(self.policy),
-                "grant": snapshot.grant_hash,
-                "generation": snapshot.generation,
-                "settings": self.settings.execution_policy(),
-                "runtime": self.runtime_sha256,
-                "rag": rag.model_dump(mode="json") if rag else None,
+        admission_input = {
+            "signal": digest(event),
+            "policy": digest(self.policy),
+            "grant": snapshot.grant_hash,
+            "generation": snapshot.generation,
+            "settings": self.settings.execution_policy(),
+            "runtime": self.runtime_sha256,
+            "rag": rag.model_dump(mode="json") if rag else None,
+        }
+        if playbook_version > 0 and active_playbook is not None:
+            admission_input["playbook"] = {
+                "version": playbook_version,
+                "sha256": digest(active_playbook),
             }
-        )
+        admission = digest(admission_input)
         report_scope = ReportScope(
             owner=self.owner,
             question=QUESTION,
@@ -399,14 +488,25 @@ def project(result, run_id, event, scope, expected_values, *, reused):
         }
     if report.authorization_scope != scope:
         return {"status": "stale", "reason": "REPORT_SCOPE_CHANGED", **base}
-    expected = dict(zip((r.goal_id for r in scope.metrics), expected_values, strict=True))
+    expected = dict(
+        zip(
+            (r.goal_id for r in scope.metrics[: len(expected_values)]),
+            expected_values,
+            strict=True,
+        )
+    )
     facts = [c.metric for c in report.claims if c.kind == "metric"]
     if not facts or any(
         fact.source_sha256 != event.source_sha256
         or fact.context is None
-        or fact.context.metric_sha256 != event.metric_sha256
-        or fact.context.semantic_sha256 != event.semantic_sha256
-        or not equal_value(fact.value, expected.get(fact.request.goal_id))
+        or (
+            fact.request.goal_id in expected
+            and (
+                fact.context.metric_sha256 != event.metric_sha256
+                or fact.context.semantic_sha256 != event.semantic_sha256
+                or not equal_value(fact.value, expected.get(fact.request.goal_id))
+            )
+        )
         for fact in facts
     ):
         return {"status": "stale", "reason": "P3_REPORT_MISMATCH", **base}

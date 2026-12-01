@@ -4,7 +4,7 @@ import argparse
 import asyncio
 import json
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
@@ -23,6 +23,7 @@ from datapilot.operations.signals import (
     ALGORITHM,
     PARAMETERS,
     Detection,
+    DetectorParams,
     EvidenceLink,
     Held,
     SignalEvent,
@@ -43,6 +44,8 @@ class Snapshot:
     grant_hash: str
     generation: str
     requests: tuple[MetricRequest, ...]
+    detector_params: DetectorParams = field(default_factory=DetectorParams)
+    detector_version: int = 0
 
 
 class SnapshotResolver:
@@ -65,7 +68,11 @@ class SnapshotResolver:
         )
 
     @asynccontextmanager
-    async def resolve(self, policy: SignalPolicy, end: date):
+    async def resolve(
+        self, policy: SignalPolicy, end: date, *, params: DetectorParams | None = None
+    ):
+        from datapilot.operations.evolution import load_active_signal_params
+
         with self.store.transaction() as conn:
             grant = self._grant(conn, policy.dataset_id)
             if grant is None:
@@ -107,6 +114,12 @@ class SnapshotResolver:
                 "SELECT (clock_timestamp() AT TIME ZONE 'UTC')::date"
             ).scalar_one()
             grant_hash, generation = grant["payload_hash"], str(grant["cache_generation"])
+            if params is None:
+                detector_version, active_params = load_active_signal_params(
+                    conn, self.store.policy.owner
+                )
+            else:
+                detector_version, active_params = 0, params
         requests = tuple(
             MetricRequest(
                 goal_id=f"p13_{policy.metric_id}_{window.end_exclusive:%Y%m%d}",
@@ -117,7 +130,7 @@ class SnapshotResolver:
                 metric_version=policy.metric_version,
                 window=window,
             )
-            for window in windows(policy, end, today)
+            for window in windows(policy, end, today, params=active_params)
         )
         scope = DatasetScope(
             bindings=[DatasetBinding(dataset_id=policy.dataset_id, version=policy.dataset_version)]
@@ -149,7 +162,13 @@ class SnapshotResolver:
                 raise Held("unavailable", "unit_mismatch")
             if not context.table.row_count:
                 raise Held("insufficient", "empty_source")
-            snapshot = Snapshot(grant_hash, generation, requests)
+            snapshot = Snapshot(
+                grant_hash,
+                generation,
+                requests,
+                detector_params=active_params,
+                detector_version=detector_version,
+            )
             with self.store.transaction() as conn:
                 self.recheck(conn, policy, snapshot)
             yield snapshot, context, tools
@@ -284,7 +303,7 @@ async def detect(resolver, policy, end, links):
                 for request, link in zip(snapshot.requests, links, strict=True)
             ]
         values, references = zip(*pairs, strict=True)
-        comparison = compare(policy.metric_id, list(values))
+        comparison = compare(policy.metric_id, list(values), params=snapshot.detector_params)
         with resolver.store.transaction() as conn:
             resolver.recheck(conn, policy, snapshot)
             if comparison.severity is None:

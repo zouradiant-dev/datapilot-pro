@@ -213,6 +213,7 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
                 "WEB_IDEMPOTENCY_CONFLICT",
                 "SCHEMA_STALE",
                 "P15_VERSION_CONFLICT",
+                "P17_VERSION_CONFLICT",
                 "CHAT_MEMORY_CONFLICT",
                 "REVISION_REVIEW_CHANGED",
                 "BILLING_TEMPLATE_REVIEW_CHANGED",

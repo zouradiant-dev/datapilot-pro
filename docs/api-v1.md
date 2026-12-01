@@ -78,6 +78,11 @@ Schema、业务映射、指标定义和任务审核都需要明确的人工确�
 | 站内通知 | GET `/proactive/inbox` | → dict | 读取已通过验证投递的本机站内通知列表 |
 | 站内通知 | POST `/proactive/inbox/{id}/feedback` | InboxFeedback → dict | 记录通知阅读或有用性反馈 |
 | 站内通知 | POST `/proactive/proposals/{id}/decision` | ApprovalRecord → dict | 对主动提案登记显式审批回执 |
+| 受控自进化（P17） | POST `/proactive/inbox/{id}/label` | SignalFeedbackInput → dict | 为站内告警打结构化归因标签（误报/漏报/日历噪声/有效） |
+| 受控自进化（P17） | GET `/proactive/evolution/proposals` | → dict | 查看当前激活策略版本、待审提案及离线回放对比证据 |
+| 受控自进化（P17） | POST `/proactive/evolution/propose` | ProposeRequest + `Idempotency-Key` → dict | 触发一次有界反思并执行离线 Shadow Replay 门禁 |
+| 受控自进化（P17） | POST `/proactive/evolution/proposals/{id}/{promote,reject}` | PromoteDecision → dict | 校验哈希与乐观锁后晋升新策略版本或拒绝提案 |
+| 受控自进化（P17） | POST `/proactive/evolution/rollback` | RollbackRequest → dict | 将已晋升的监测参数或调查剧本一键回滚至上一版本 |
 | 干洗店问答（[说明](p9-drycleaning.md)） | GET `/drycleaning/model` | → dict | 仅本机单用户返回干洗店 DeepSeek 辅助与 Planner 模式状态 |
 | 干洗店问答 | POST `/drycleaning/uploads/{upload_id}/{prepare,adopt,ask}` | DrycleaningReview / DrycleaningAdoption / DrycleaningQuestion | 审阅原格式 POS XLSX（≤1000 行）、采用 `drycleaning-1` 口径并创建原 Durable Run |
 

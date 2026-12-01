@@ -1,6 +1,16 @@
-"""Local inbox controls through the existing HTTP client."""
+"""Local inbox and P17 controlled evolution controls through the existing HTTP client."""
+
+from uuid import uuid4
 
 import streamlit as st
+
+_FEEDBACK_LABELS = {
+    "useful_incident": "有效异常",
+    "false_positive_threshold": "阈值误报",
+    "false_positive_calendar": "周期/节日误报",
+    "missed_drift": "慢漂移漏检",
+    "insufficient_context": "调查背景不足",
+}
 
 
 def render_delivery(api):
@@ -49,3 +59,67 @@ def render_delivery(api):
                     if st.button(label, key=f"{id_}-{decision}"):
                         api.post(f"/proactive/proposals/{id_}/decision", {"decision": decision})
                         st.rerun()
+        with st.expander("信号质量标注（供策略自进化复盘）"):
+            with st.form(f"label-{id_}"):
+                chosen = st.selectbox(
+                    "归因标签",
+                    list(_FEEDBACK_LABELS),
+                    format_func=lambda k: _FEEDBACK_LABELS[k],
+                )
+                note = st.text_input("备注（可选，最多 256 字）", max_chars=256)
+                if st.form_submit_button("提交质量标注"):
+                    api.post(f"/proactive/inbox/{id_}/label", {"label": chosen, "note": note})
+                    st.rerun()
+
+    evo = api.get("/proactive/evolution/proposals")
+    if isinstance(evo, dict) and "proposals" in evo and "active_versions" in evo:
+        st.divider()
+        st.subheader("受控策略自进化审阅")
+        st.caption("提案必须先通过离线回放门禁，再由人工批准晋升；所有版本均可一键回滚。")
+        active = evo["active_versions"]
+        col_sig, col_pb = st.columns(2)
+        for col, kind, title in (
+            (col_sig, "signal_policy", "信号检测策略"),
+            (col_pb, "investigation_playbook", "调查剧本"),
+        ):
+            v = active[kind]["version"]
+            col.text(f"{title}：当前 v{v}")
+            if col.button(f"基于反馈反思{title}", key=f"propose-{kind}-{v}"):
+                api.post(
+                    "/proactive/evolution/propose",
+                    {"kind": kind},
+                    key=f"evo-{kind}-{uuid4().hex[:16]}",
+                )
+                st.rerun()
+            if v > 0 and col.button(f"回滚{title}上一版本", key=f"rollback-{kind}-{v}"):
+                api.post(
+                    "/proactive/evolution/rollback",
+                    {"kind": kind, "expected_active_version": v},
+                )
+                st.rerun()
+        for prop in evo["proposals"]:
+            pid = prop["proposal_id"]
+            rep = prop["replay_report"]
+            base, cand = rep["baseline"], rep["candidate"]
+            st.markdown(
+                f"**{prop['kind']}** · `{prop['status']}` · 门禁："
+                f"{'通过' if prop['gate_passed'] else '拦截'}"
+            )
+            st.caption(prop["proposal"].get("rationale", ""))
+            st.text(
+                f"回放基线 F1={base['f1']} (FP={base['fp']}, FN={base['fn']}) → "
+                f"候选 F1={cand['f1']} (FP={cand['fp']}, FN={cand['fn']})"
+            )
+            if prop["status"] == "pending_review" and prop["gate_passed"]:
+                body = {
+                    "expected_active_version": active[prop["kind"]]["version"],
+                    "expected_proposal_sha256": prop["proposal_sha256"],
+                    "expected_replay_sha256": prop["replay_sha256"],
+                }
+                c1, c2 = st.columns(2)
+                if c1.button("批准晋升", key=f"promote-{pid}"):
+                    api.post(f"/proactive/evolution/proposals/{pid}/promote", body)
+                    st.rerun()
+                if c2.button("拒绝提案", key=f"reject-{pid}"):
+                    api.post(f"/proactive/evolution/proposals/{pid}/reject", body)
+                    st.rerun()
