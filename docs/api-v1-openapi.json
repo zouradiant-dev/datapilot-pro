@@ -11530,6 +11530,20 @@
             "type": "boolean",
             "title": "Retry On Partial",
             "default": false
+          },
+          "lexical_weight": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Lexical Weight",
+            "default": 0.0
+          },
+          "min_lexical_score": {
+            "type": "number",
+            "maximum": 0.9,
+            "minimum": 0.2,
+            "title": "Min Lexical Score",
+            "default": 0.45
           }
         },
         "additionalProperties": false,

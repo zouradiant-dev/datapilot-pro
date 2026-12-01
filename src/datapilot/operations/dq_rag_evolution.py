@@ -1,5 +1,6 @@
 """P17 bounded data-quality and two-stage RAG retrieval policy evolution."""
 
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -36,9 +37,78 @@ class RetrievalStrategy(DTO):
     max_queries: int = Field(default=1, ge=1, le=2)
     retry_on_empty: bool = False
     retry_on_partial: bool = False
+    lexical_weight: float = Field(default=0.0, ge=0.0, le=0.50)
+    min_lexical_score: float = Field(default=0.45, ge=0.20, le=0.90)
 
 
 DEFAULT_RETRIEVAL_STRATEGY = RetrievalStrategy()
+
+_ASCII_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_./-]{1,63}")
+_CAMEL_SPLIT_RE = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)|\d+")
+_CJK_RUN_RE = re.compile(r"[\u4e00-\u9fff]{2,}")
+
+
+def _extract_terms(text: str) -> tuple[set[str], set[str]]:
+    """Return (ascii_terms, cjk_bigrams) for deterministic bilingual lexical scoring."""
+    ascii_terms: set[str] = set()
+    for raw in _ASCII_TOKEN_RE.findall(text):
+        low = raw.lower()
+        ascii_terms.add(low)
+        for part in _CAMEL_SPLIT_RE.findall(raw):
+            if len(part) >= 3:
+                ascii_terms.add(part.lower())
+    cjk_bigrams: set[str] = set()
+    for run in _CJK_RUN_RE.findall(text):
+        for i in range(len(run) - 1):
+            cjk_bigrams.add(run[i : i + 2])
+    return ascii_terms, cjk_bigrams
+
+
+def lexical_score(query: str, text: str) -> float:
+    """Deterministic bilingual lexical overlap in [0.0, 1.0] with exact identifier precision."""
+    if not query or not text:
+        return 0.0
+    q_ascii, q_cjk = _extract_terms(query)
+    t_ascii, t_cjk = _extract_terms(text)
+    if not q_ascii and not q_cjk:
+        return 0.0
+    scores: list[float] = []
+    if q_ascii:
+        ascii_hit = len(q_ascii & t_ascii) / len(q_ascii)
+        scores.append(ascii_hit)
+    if q_cjk:
+        cjk_hit = len(q_cjk & t_cjk) / len(q_cjk)
+        scores.append(cjk_hit)
+    # Cross-lingual queries (e.g. Chinese question + English technical identifier) match via max
+    return round(max(scores), 6)
+
+
+def hybrid_rank_chunks(
+    query: str,
+    candidates: list[dict],
+    strategy: RetrievalStrategy,
+    *,
+    auth_docs: set[tuple[str, int]] | None = None,
+) -> list[dict]:
+    """Rank authorized chunks using bounded Hybrid Dense + Lexical fusion."""
+    w = strategy.lexical_weight
+    scored: list[tuple[float, dict]] = []
+    for cand in candidates:
+        if auth_docs is not None and (cand["source_id"], cand["version"]) not in auth_docs:
+            continue
+        dense = float(cand["cosine"])
+        text = cand.get("text")
+        lex = lexical_score(query, text) if (w > 0.0 and isinstance(text, str) and text) else 0.0
+        hybrid = (1.0 - w) * dense + w * lex
+        admitted = (dense >= strategy.score_threshold) or (
+            w > 0.0 and lex >= strategy.min_lexical_score and hybrid >= strategy.score_threshold
+        )
+        if admitted:
+            scored.append(
+                (hybrid, {**cand, "lexical_score": lex, "hybrid_score": round(hybrid, 6)})
+            )
+    scored.sort(key=lambda item: -item[0])
+    return [item[1] for item in scored[: strategy.top_k]]
 
 
 def _in_window(day_str: str | None, start: date, end_exclusive: date) -> bool:
@@ -360,20 +430,19 @@ def reflect_dq_policy(
 def evaluate_retrieval_dataset(
     cases: list[dict], observations: list[dict], strategy: RetrievalStrategy
 ) -> dict:
-    """Evaluate RetrievalStrategy against real BGE per-query cosine observations."""
+    """Evaluate RetrievalStrategy against real BGE per-query cosine (+ optional lexical) obs."""
     obs_by_id = {o["id"]: o for o in observations}
 
-    def _hits(obs: dict, auth_docs: set[tuple[str, int]], q_idx: int) -> set[tuple[str, int]]:
+    def _hits(
+        case: dict, obs: dict, auth_docs: set[tuple[str, int]], q_idx: int
+    ) -> set[tuple[str, int]]:
         if q_idx >= len(obs["queries"]):
             return set()
         cands = obs["queries"][q_idx].get("authorized_candidates") or []
-        ranked = sorted(cands, key=lambda c: -float(c["cosine"]))[: strategy.top_k]
-        return {
-            (c["source_id"], c["version"])
-            for c in ranked
-            if float(c["cosine"]) >= strategy.score_threshold
-            and (c["source_id"], c["version"]) in auth_docs
-        }
+        queries = case.get("queries") or [case.get("question", "")]
+        q_text = queries[q_idx] if q_idx < len(queries) else queries[-1]
+        ranked = hybrid_rank_chunks(q_text, cands, strategy, auth_docs=auth_docs)
+        return {(c["source_id"], c["version"]) for c in ranked}
 
     tp = fp = tn = fn = gap_violations = quotes_found = quotes_total = total_queries = 0
     for case in cases:
@@ -386,13 +455,13 @@ def evaluate_retrieval_dataset(
             if d.get("authorized")
         }
 
-        found = _hits(obs, auth_docs, 0)
+        found = _hits(case, obs, auth_docs, 0)
         q_used = 1
         need_retry = (not found and strategy.retry_on_empty) or (
             len(found) == 1 and len(case.get("queries") or []) > 1 and strategy.retry_on_partial
         )
         if strategy.max_queries >= 2 and need_retry and len(obs["queries"]) >= 2:
-            found |= _hits(obs, auth_docs, 1)
+            found |= _hits(case, obs, auth_docs, 1)
             q_used = 2
         total_queries += q_used
         matched_req = found & req_sources
@@ -477,7 +546,7 @@ def shadow_replay_retrieval(
 def reflect_retrieval_strategy(
     cases: list[dict], observations: list[dict], current: RetrievalStrategy
 ) -> tuple[RetrievalStrategy, str]:
-    """Enable bounded 2nd-stage retry on empty/partial when Dev observations show missed quotes."""
+    """Enable bounded 2nd-stage retry and hybrid lexical fusion when Dev obs show missed quotes."""
     updates: dict = {}
     notes: list[str] = []
     groups = {c.get("group") for c in cases}
@@ -489,6 +558,19 @@ def reflect_retrieval_strategy(
         updates["retry_on_partial"] = True
         updates["max_queries"] = 2
         notes.append("首搜仅命中单来源时启用二次补齐检索")
+    has_text_obs = any(
+        any(
+            isinstance(cand.get("text"), str) and cand.get("text")
+            for q in o.get("queries") or []
+            for cand in q.get("authorized_candidates") or []
+        )
+        for o in observations
+    )
+    if has_text_obs and current.lexical_weight == 0.0:
+        base_metrics = evaluate_retrieval_dataset(cases, observations, current)
+        if base_metrics["fn"] > 0:
+            updates["lexical_weight"] = 0.35
+            notes.append("启用 Dense+词法混合检索（lexical_weight=0.35）补齐专有名词与跨语言召回")
     cand = current.model_copy(update=updates) if updates else current
     rationale = "；".join(notes) if notes else "当前检索策略已覆盖二段补查场景"
     return cand, rationale

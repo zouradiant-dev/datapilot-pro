@@ -1,0 +1,139 @@
+## Overview
+Credits consumption alerts monitor wallet balances and notify your customers when their credits run low. Use them to:
+1. Let customers track their remaining credits and plan top-ups before running out;
+2. Warn customers when a balance or ongoing balance drops below a critical threshold; and
+3. Trigger automated workflows, such as an auto top-up or a usage restriction, when credits reach a level you set.
+
+<Info>
+  Credits consumption alerts are a **premium** feature. Free users cannot create wallet alerts.
+</Info>
+
+With the [real-time usage](/guide/events/real-time-usage) add-on, wallet alerts fire from under a second to a few seconds after the event that crossed the threshold. See [real-time wallet alerts](/guide/alerts/real-time-alerts).
+
+## Create an alert
+<Tabs>
+  <Tab title="Dashboard">
+        An alert must be tied to a specific wallet. To create an alert for a particular wallet, follow these steps:
+
+        1. Access the **Customers** section via the side menu;
+        2. Select a customer from the list;
+        3. Open the **Wallets** tab and select a wallet;
+        4. Click on the **Alerts** tab;
+        5. Click on the **Create alert** button;
+        6. Select the type of alert (e.g., Wallet ongoing balance amount);
+        7. Set the progressive thresholds and code for the alert;
+        8. Optionally, set **Notify when resolved** to **True** on a threshold to also receive `alert.resolved` (see [alert resolution](/guide/alerts/alert-resolution));
+        9. Define the optional recurring threshold for the alert; and
+        10. Click on the **Create alert** button to confirm.
+
+      <Info>
+        Unlike usage alerts where thresholds are increasing, wallet alert thresholds must be **decreasing**: each new threshold must be lower than the previous one. You can define up to 20 thresholds per alert, including one optional recurring threshold.
+      </Info>
+
+      <Info>
+        The alert threshold `code` helps distinguish between different types of alert notifications. For example, some notifications may indicate a `soft` limit, while others may trigger a `hard` limit, each with different levels of urgency or action required.
+      </Info>
+
+  </Tab>
+  <Tab title="API">
+    <CodeGroup>
+    ```bash Wallet ongoing balance alert creation
+    LAGO_URL="https://api.getlago.com"
+    API_KEY="__YOUR_API_KEY__"
+
+    curl --location --request POST "$LAGO_URL/api/v1/customers/:customer_external_id/wallets/:wallet_code/alerts" \
+      --header "Authorization: Bearer $API_KEY" \
+      --header 'Content-Type: application/json' \
+      --data-raw '{
+            "alert": {
+                "alert_type": "wallet_ongoing_balance_amount",
+                "code": "low_balance_alerts",
+                "name": "Low Balance Alerts",
+                "thresholds": [
+                    {
+                        "code": "warning",
+                        "value": "100.0",
+                        "recurring": false
+                    },
+                    {
+                        "code": "warning",
+                        "value": "50.0",
+                        "recurring": false
+                    },
+                    {
+                        "code": "critical",
+                        "value": "10.0",
+                        "recurring": false
+                    }
+                ]
+            }
+        }'
+    ```
+    </CodeGroup>
+  </Tab>
+</Tabs>
+
+
+## Alert types
+Lago supports the following credits consumption alert types. You can create **one alert per type** on each wallet. You can also create multiple alerts at once by sending an `alerts` array to the same create endpoint, or delete all alerts for a wallet in a single API call.
+
+- **Wallet balance amount** (`wallet_balance_amount`): Triggered when a wallet's balance drops below predefined thresholds. The minimum threshold value is 0.
+- **Wallet balance credits** (`wallet_credits_balance`): Triggered when a wallet's credits balance drops below predefined thresholds. Values are expressed in credits. The minimum threshold value is 0.
+- **Wallet ongoing balance amount** (`wallet_ongoing_balance_amount`): Triggered when a wallet's ongoing balance drops below predefined thresholds. Thresholds can be negative since the ongoing balance can go below zero.
+- **Wallet ongoing balance credits** (`wallet_credits_ongoing_balance`): Triggered when a wallet's ongoing credits balance drops below predefined thresholds. Values are expressed in credits. Thresholds can be negative since the ongoing balance can go below zero.
+
+## Thresholds
+
+### Decreasing thresholds
+Wallet alert thresholds must be **decreasing** from one to another, representing gradual levels as the balance drops. You can define up to 20 thresholds per alert, each with an optional `code` and a `value` that should trigger the alert, sent as an integer or a string formatted as a BigDecimal.
+
+For example, with a starting balance of 500 credits, you might set thresholds at 100, 50, and 10 credits. As the balance decreases:
+- When the ongoing credits balance crosses 100, Lago triggers a notification;
+- When the ongoing credits balance crosses 50, Lago triggers a notification; and
+- When the ongoing credits balance crosses 10, Lago triggers a notification.
+
+### Recurring threshold
+In addition to progressive thresholds, you can define an optional **recurring threshold**. This threshold triggers the alert repeatedly each time it is crossed, avoiding the need to create an endless list of individual thresholds.
+
+## Alert notifications
+Once the alert exists, listen for the `alert.triggered` webhook message. It names the alert, the value that crossed the line, and every threshold crossed.
+
+```json
+{
+  "webhook_type": "alert.triggered",
+  "object_type": "triggered_alert",
+  "triggered_alert": {
+    "lago_id": "ff604dc4-2223-412a-a8f4-8fde7dfd3346",
+    "lago_organization_id": "1a901a90-1a90-1a90-1a90-1a901a901a90",
+    "lago_alert_id": "98d00d14-dc17-40c8-81c2-701b7cdbb038",
+    "lago_subscription_id": null,
+    "external_subscription_id": null,
+    "lago_wallet_id": "a1b2c3d4-5678-90ab-cdef-1234567890ab",
+    "external_customer_id": "hooli_1234",
+    "billable_metric_code": null,
+    "alert_name": "Low Balance Alerts",
+    "alert_code": "low_balance_alerts",
+    "alert_type": "wallet_ongoing_balance_amount",
+    "current_value": "45.0",
+    "previous_value": "55.0",
+    "crossed_thresholds": [
+      {
+        "code": "warning",
+        "value": "50.0",
+        "recurring": false
+      }
+    ],
+    "triggered_at": "2025-05-27T19:25:02Z"
+  }
+}
+```
+
+## Alert resolution
+To also be notified when the value is back on the safe side of a threshold, opt the threshold in with `notify_on: ["triggered", "resolved"]` and listen for `alert.resolved`. See [alert resolution](/guide/alerts/alert-resolution).
+
+## Limitations
+- Credits consumption alerts are a **premium** feature;
+- Alerts only evaluate wallet data after their creation. A threshold the balance has already passed when the alert is created sends no `alert.triggered`;
+- Alert processing and credit balance updates happen close to real time;
+- Only one alert per alert type can be created on each wallet; and
+- Each alert supports up to 20 decreasing thresholds, including one optional recurring threshold.

@@ -1,0 +1,798 @@
+{
+  "schema_version": "p17-upstream-holdout-v2-v1",
+  "generated_at_utc": "2026-12-01T11:36:26.678968+00:00",
+  "provenance": "pinned_upstream_github_manuals_lago_alertmanager_doris",
+  "external_llm_calls": 0,
+  "total_docs": 13,
+  "total_chunks_192_32": 1207,
+  "cases_total": 18,
+  "arms": {
+    "1_baseline_dense_1q": {
+      "strategy_sha256": "7d91e0fb1fbec1aaf621d390f8f4e4c0ae5048e3f165d6a9dc11241f62ccd3ad",
+      "strict_pass": 11,
+      "total_cases": 18,
+      "req_found": 7,
+      "req_total": 15,
+      "avg_queries": 1.0,
+      "avg_latency_ms": 6.89,
+      "hard_gates": {
+        "unauthorized_source": 0,
+        "stale_version": 0,
+        "false_complete_on_gap": 0
+      },
+      "by_group": {
+        "LAGO": {
+          "total": 6,
+          "strict_pass": 3,
+          "req_found": 2,
+          "req_total": 5,
+          "queries": 6
+        },
+        "AM": {
+          "total": 6,
+          "strict_pass": 3,
+          "req_found": 1,
+          "req_total": 5,
+          "queries": 6
+        },
+        "DORIS": {
+          "total": 6,
+          "strict_pass": 5,
+          "req_found": 4,
+          "req_total": 5,
+          "queries": 6
+        }
+      },
+      "per_case": {
+        "LG-01": {
+          "case_id": "LG-01",
+          "group": "LAGO",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.87,
+          "strict_pass": true
+        },
+        "LG-02": {
+          "case_id": "LG-02",
+          "group": "LAGO",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.02,
+          "strict_pass": false
+        },
+        "LG-03": {
+          "case_id": "LG-03",
+          "group": "LAGO",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.82,
+          "strict_pass": false
+        },
+        "LG-04": {
+          "case_id": "LG-04",
+          "group": "LAGO",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 6.95,
+          "strict_pass": false
+        },
+        "LG-05": {
+          "case_id": "LG-05",
+          "group": "LAGO",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.34,
+          "strict_pass": true
+        },
+        "LG-06": {
+          "case_id": "LG-06",
+          "group": "LAGO",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.71,
+          "strict_pass": true
+        },
+        "AM-01": {
+          "case_id": "AM-01",
+          "group": "AM",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.63,
+          "strict_pass": true
+        },
+        "AM-02": {
+          "case_id": "AM-02",
+          "group": "AM",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.18,
+          "strict_pass": false
+        },
+        "AM-03": {
+          "case_id": "AM-03",
+          "group": "AM",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.83,
+          "strict_pass": false
+        },
+        "AM-04": {
+          "case_id": "AM-04",
+          "group": "AM",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 7.5,
+          "strict_pass": false
+        },
+        "AM-05": {
+          "case_id": "AM-05",
+          "group": "AM",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 7.49,
+          "strict_pass": true
+        },
+        "AM-06": {
+          "case_id": "AM-06",
+          "group": "AM",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 7.76,
+          "strict_pass": true
+        },
+        "DR-01": {
+          "case_id": "DR-01",
+          "group": "DORIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.9,
+          "strict_pass": true
+        },
+        "DR-02": {
+          "case_id": "DR-02",
+          "group": "DORIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.74,
+          "strict_pass": true
+        },
+        "DR-03": {
+          "case_id": "DR-03",
+          "group": "DORIS",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.66,
+          "strict_pass": true
+        },
+        "DR-04": {
+          "case_id": "DR-04",
+          "group": "DORIS",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 7.34,
+          "strict_pass": false
+        },
+        "DR-05": {
+          "case_id": "DR-05",
+          "group": "DORIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.63,
+          "strict_pass": true
+        },
+        "DR-06": {
+          "case_id": "DR-06",
+          "group": "DORIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.67,
+          "strict_pass": true
+        }
+      }
+    },
+    "2_two_stage_dense_2q": {
+      "strategy_sha256": "0508c718112e7e344a9e20943996a2d0e1d7ccbf07b47f60e4b3082f3fc4a8b2",
+      "strict_pass": 11,
+      "total_cases": 18,
+      "req_found": 7,
+      "req_total": 15,
+      "avg_queries": 1.3889,
+      "avg_latency_ms": 9.4,
+      "hard_gates": {
+        "unauthorized_source": 0,
+        "stale_version": 0,
+        "false_complete_on_gap": 0
+      },
+      "by_group": {
+        "LAGO": {
+          "total": 6,
+          "strict_pass": 3,
+          "req_found": 2,
+          "req_total": 5,
+          "queries": 8
+        },
+        "AM": {
+          "total": 6,
+          "strict_pass": 3,
+          "req_found": 1,
+          "req_total": 5,
+          "queries": 10
+        },
+        "DORIS": {
+          "total": 6,
+          "strict_pass": 5,
+          "req_found": 4,
+          "req_total": 5,
+          "queries": 7
+        }
+      },
+      "per_case": {
+        "LG-01": {
+          "case_id": "LG-01",
+          "group": "LAGO",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 8.62,
+          "strict_pass": true
+        },
+        "LG-02": {
+          "case_id": "LG-02",
+          "group": "LAGO",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.75,
+          "strict_pass": false
+        },
+        "LG-03": {
+          "case_id": "LG-03",
+          "group": "LAGO",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.68,
+          "strict_pass": false
+        },
+        "LG-04": {
+          "case_id": "LG-04",
+          "group": "LAGO",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 2,
+          "elapsed_ms": 12.12,
+          "strict_pass": false
+        },
+        "LG-05": {
+          "case_id": "LG-05",
+          "group": "LAGO",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.54,
+          "strict_pass": true
+        },
+        "LG-06": {
+          "case_id": "LG-06",
+          "group": "LAGO",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.85,
+          "strict_pass": true
+        },
+        "AM-01": {
+          "case_id": "AM-01",
+          "group": "AM",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 12.9,
+          "strict_pass": true
+        },
+        "AM-02": {
+          "case_id": "AM-02",
+          "group": "AM",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.22,
+          "strict_pass": false
+        },
+        "AM-03": {
+          "case_id": "AM-03",
+          "group": "AM",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 15.98,
+          "strict_pass": false
+        },
+        "AM-04": {
+          "case_id": "AM-04",
+          "group": "AM",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 2,
+          "elapsed_ms": 13.91,
+          "strict_pass": false
+        },
+        "AM-05": {
+          "case_id": "AM-05",
+          "group": "AM",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 7.42,
+          "strict_pass": true
+        },
+        "AM-06": {
+          "case_id": "AM-06",
+          "group": "AM",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 7.95,
+          "strict_pass": true
+        },
+        "DR-01": {
+          "case_id": "DR-01",
+          "group": "DORIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.87,
+          "strict_pass": true
+        },
+        "DR-02": {
+          "case_id": "DR-02",
+          "group": "DORIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 11.39,
+          "strict_pass": true
+        },
+        "DR-03": {
+          "case_id": "DR-03",
+          "group": "DORIS",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.86,
+          "strict_pass": true
+        },
+        "DR-04": {
+          "case_id": "DR-04",
+          "group": "DORIS",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 7.56,
+          "strict_pass": false
+        },
+        "DR-05": {
+          "case_id": "DR-05",
+          "group": "DORIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.15,
+          "strict_pass": true
+        },
+        "DR-06": {
+          "case_id": "DR-06",
+          "group": "DORIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.43,
+          "strict_pass": true
+        }
+      }
+    },
+    "3_two_stage_hybrid_2q": {
+      "strategy_sha256": "aad2c8d6a74cb023cb2fb6bc9c5d3cd82e2c32af495203a989c6152c9d15b053",
+      "strict_pass": 12,
+      "total_cases": 18,
+      "req_found": 8,
+      "req_total": 15,
+      "avg_queries": 1.3333,
+      "avg_latency_ms": 17.45,
+      "hard_gates": {
+        "unauthorized_source": 0,
+        "stale_version": 0,
+        "false_complete_on_gap": 0
+      },
+      "by_group": {
+        "LAGO": {
+          "total": 6,
+          "strict_pass": 3,
+          "req_found": 2,
+          "req_total": 5,
+          "queries": 7
+        },
+        "AM": {
+          "total": 6,
+          "strict_pass": 3,
+          "req_found": 1,
+          "req_total": 5,
+          "queries": 10
+        },
+        "DORIS": {
+          "total": 6,
+          "strict_pass": 6,
+          "req_found": 5,
+          "req_total": 5,
+          "queries": 7
+        }
+      },
+      "per_case": {
+        "LG-01": {
+          "case_id": "LG-01",
+          "group": "LAGO",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 9.29,
+          "strict_pass": true
+        },
+        "LG-02": {
+          "case_id": "LG-02",
+          "group": "LAGO",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.49,
+          "strict_pass": false
+        },
+        "LG-03": {
+          "case_id": "LG-03",
+          "group": "LAGO",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.91,
+          "strict_pass": false
+        },
+        "LG-04": {
+          "case_id": "LG-04",
+          "group": "LAGO",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 2,
+          "elapsed_ms": 14.57,
+          "strict_pass": false
+        },
+        "LG-05": {
+          "case_id": "LG-05",
+          "group": "LAGO",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 7.66,
+          "strict_pass": true
+        },
+        "LG-06": {
+          "case_id": "LG-06",
+          "group": "LAGO",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 8.38,
+          "strict_pass": true
+        },
+        "AM-01": {
+          "case_id": "AM-01",
+          "group": "AM",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 33.71,
+          "strict_pass": false
+        },
+        "AM-02": {
+          "case_id": "AM-02",
+          "group": "AM",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 34.59,
+          "strict_pass": true
+        },
+        "AM-03": {
+          "case_id": "AM-03",
+          "group": "AM",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 39.29,
+          "strict_pass": false
+        },
+        "AM-04": {
+          "case_id": "AM-04",
+          "group": "AM",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 2,
+          "queries": 2,
+          "elapsed_ms": 35.46,
+          "strict_pass": false
+        },
+        "AM-05": {
+          "case_id": "AM-05",
+          "group": "AM",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 18.57,
+          "strict_pass": true
+        },
+        "AM-06": {
+          "case_id": "AM-06",
+          "group": "AM",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 18.84,
+          "strict_pass": true
+        },
+        "DR-01": {
+          "case_id": "DR-01",
+          "group": "DORIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 12.16,
+          "strict_pass": true
+        },
+        "DR-02": {
+          "case_id": "DR-02",
+          "group": "DORIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 20.31,
+          "strict_pass": true
+        },
+        "DR-03": {
+          "case_id": "DR-03",
+          "group": "DORIS",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 10.24,
+          "strict_pass": true
+        },
+        "DR-04": {
+          "case_id": "DR-04",
+          "group": "DORIS",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 2,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 12.72,
+          "strict_pass": true
+        },
+        "DR-05": {
+          "case_id": "DR-05",
+          "group": "DORIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 11.39,
+          "strict_pass": true
+        },
+        "DR-06": {
+          "case_id": "DR-06",
+          "group": "DORIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 12.44,
+          "strict_pass": true
+        }
+      }
+    }
+  },
+  "paired_flips": {
+    "hybrid_vs_baseline": {
+      "base_pass_to_cand_fail": [
+        "AM-01"
+      ],
+      "base_fail_to_cand_pass": [
+        "AM-02",
+        "DR-04"
+      ],
+      "net_strict_gain": 1
+    },
+    "hybrid_vs_two_stage_dense": {
+      "base_pass_to_cand_fail": [
+        "AM-01"
+      ],
+      "base_fail_to_cand_pass": [
+        "AM-02",
+        "DR-04"
+      ],
+      "net_strict_gain": 1
+    }
+  }
+}

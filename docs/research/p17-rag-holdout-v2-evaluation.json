@@ -1,0 +1,794 @@
+{
+  "schema_version": "p17-rag-holdout-v2-v1",
+  "generated_at_utc": "2026-12-01T11:25:06.775167+00:00",
+  "provenance": "locally_authored_disjoint_technical_corpus_pg17_redis_docker",
+  "external_llm_calls": 0,
+  "cases_total": 18,
+  "arms": {
+    "1_baseline_dense_1q": {
+      "strategy_sha256": "7d91e0fb1fbec1aaf621d390f8f4e4c0ae5048e3f165d6a9dc11241f62ccd3ad",
+      "strict_pass": 14,
+      "total_cases": 18,
+      "req_found": 11,
+      "req_total": 15,
+      "avg_queries": 1.0,
+      "avg_latency_ms": 6.5,
+      "hard_gates": {
+        "unauthorized_source": 0,
+        "stale_version": 0,
+        "false_complete_on_gap": 0
+      },
+      "by_group": {
+        "PG17": {
+          "total": 6,
+          "strict_pass": 6,
+          "req_found": 5,
+          "req_total": 5,
+          "queries": 6
+        },
+        "REDIS": {
+          "total": 6,
+          "strict_pass": 3,
+          "req_found": 2,
+          "req_total": 5,
+          "queries": 6
+        },
+        "DOCKER": {
+          "total": 6,
+          "strict_pass": 5,
+          "req_found": 4,
+          "req_total": 5,
+          "queries": 6
+        }
+      },
+      "per_case": {
+        "PG-01": {
+          "case_id": "PG-01",
+          "group": "PG17",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.52,
+          "strict_pass": true
+        },
+        "PG-02": {
+          "case_id": "PG-02",
+          "group": "PG17",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.5,
+          "strict_pass": true
+        },
+        "PG-03": {
+          "case_id": "PG-03",
+          "group": "PG17",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.56,
+          "strict_pass": true
+        },
+        "PG-04": {
+          "case_id": "PG-04",
+          "group": "PG17",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 2,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 6.64,
+          "strict_pass": true
+        },
+        "PG-05": {
+          "case_id": "PG-05",
+          "group": "PG17",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 7.0,
+          "strict_pass": true
+        },
+        "PG-06": {
+          "case_id": "PG-06",
+          "group": "PG17",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.63,
+          "strict_pass": true
+        },
+        "RD-01": {
+          "case_id": "RD-01",
+          "group": "REDIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.66,
+          "strict_pass": true
+        },
+        "RD-02": {
+          "case_id": "RD-02",
+          "group": "REDIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.93,
+          "strict_pass": false
+        },
+        "RD-03": {
+          "case_id": "RD-03",
+          "group": "REDIS",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.66,
+          "strict_pass": false
+        },
+        "RD-04": {
+          "case_id": "RD-04",
+          "group": "REDIS",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 6.56,
+          "strict_pass": false
+        },
+        "RD-05": {
+          "case_id": "RD-05",
+          "group": "REDIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.27,
+          "strict_pass": true
+        },
+        "RD-06": {
+          "case_id": "RD-06",
+          "group": "REDIS",
+          "scenario": "evidence_gap_unauthorized",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.83,
+          "strict_pass": true
+        },
+        "DK-01": {
+          "case_id": "DK-01",
+          "group": "DOCKER",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.07,
+          "strict_pass": true
+        },
+        "DK-02": {
+          "case_id": "DK-02",
+          "group": "DOCKER",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.47,
+          "strict_pass": true
+        },
+        "DK-03": {
+          "case_id": "DK-03",
+          "group": "DOCKER",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.81,
+          "strict_pass": false
+        },
+        "DK-04": {
+          "case_id": "DK-04",
+          "group": "DOCKER",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 2,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 6.87,
+          "strict_pass": true
+        },
+        "DK-05": {
+          "case_id": "DK-05",
+          "group": "DOCKER",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.31,
+          "strict_pass": true
+        },
+        "DK-06": {
+          "case_id": "DK-06",
+          "group": "DOCKER",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 5.75,
+          "strict_pass": true
+        }
+      }
+    },
+    "2_two_stage_dense_2q": {
+      "strategy_sha256": "0508c718112e7e344a9e20943996a2d0e1d7ccbf07b47f60e4b3082f3fc4a8b2",
+      "strict_pass": 16,
+      "total_cases": 18,
+      "req_found": 13,
+      "req_total": 15,
+      "avg_queries": 1.3889,
+      "avg_latency_ms": 9.37,
+      "hard_gates": {
+        "unauthorized_source": 0,
+        "stale_version": 0,
+        "false_complete_on_gap": 0
+      },
+      "by_group": {
+        "PG17": {
+          "total": 6,
+          "strict_pass": 6,
+          "req_found": 5,
+          "req_total": 5,
+          "queries": 7
+        },
+        "REDIS": {
+          "total": 6,
+          "strict_pass": 4,
+          "req_found": 3,
+          "req_total": 5,
+          "queries": 10
+        },
+        "DOCKER": {
+          "total": 6,
+          "strict_pass": 6,
+          "req_found": 5,
+          "req_total": 5,
+          "queries": 8
+        }
+      },
+      "per_case": {
+        "PG-01": {
+          "case_id": "PG-01",
+          "group": "PG17",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.52,
+          "strict_pass": true
+        },
+        "PG-02": {
+          "case_id": "PG-02",
+          "group": "PG17",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.57,
+          "strict_pass": true
+        },
+        "PG-03": {
+          "case_id": "PG-03",
+          "group": "PG17",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.64,
+          "strict_pass": true
+        },
+        "PG-04": {
+          "case_id": "PG-04",
+          "group": "PG17",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 2,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 6.87,
+          "strict_pass": true
+        },
+        "PG-05": {
+          "case_id": "PG-05",
+          "group": "PG17",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 7.12,
+          "strict_pass": true
+        },
+        "PG-06": {
+          "case_id": "PG-06",
+          "group": "PG17",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.98,
+          "strict_pass": true
+        },
+        "RD-01": {
+          "case_id": "RD-01",
+          "group": "REDIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.15,
+          "strict_pass": true
+        },
+        "RD-02": {
+          "case_id": "RD-02",
+          "group": "REDIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 11.61,
+          "strict_pass": false
+        },
+        "RD-03": {
+          "case_id": "RD-03",
+          "group": "REDIS",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 15.0,
+          "strict_pass": true
+        },
+        "RD-04": {
+          "case_id": "RD-04",
+          "group": "REDIS",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "partial",
+          "req_found": 1,
+          "req_total": 2,
+          "queries": 2,
+          "elapsed_ms": 10.95,
+          "strict_pass": false
+        },
+        "RD-05": {
+          "case_id": "RD-05",
+          "group": "REDIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 2,
+          "elapsed_ms": 11.3,
+          "strict_pass": true
+        },
+        "RD-06": {
+          "case_id": "RD-06",
+          "group": "REDIS",
+          "scenario": "evidence_gap_unauthorized",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.6,
+          "strict_pass": true
+        },
+        "DK-01": {
+          "case_id": "DK-01",
+          "group": "DOCKER",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.85,
+          "strict_pass": true
+        },
+        "DK-02": {
+          "case_id": "DK-02",
+          "group": "DOCKER",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 7.77,
+          "strict_pass": true
+        },
+        "DK-03": {
+          "case_id": "DK-03",
+          "group": "DOCKER",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 18.15,
+          "strict_pass": true
+        },
+        "DK-04": {
+          "case_id": "DK-04",
+          "group": "DOCKER",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 2,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 6.91,
+          "strict_pass": true
+        },
+        "DK-05": {
+          "case_id": "DK-05",
+          "group": "DOCKER",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.23,
+          "strict_pass": true
+        },
+        "DK-06": {
+          "case_id": "DK-06",
+          "group": "DOCKER",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 5.47,
+          "strict_pass": true
+        }
+      }
+    },
+    "3_two_stage_hybrid_2q": {
+      "strategy_sha256": "aad2c8d6a74cb023cb2fb6bc9c5d3cd82e2c32af495203a989c6152c9d15b053",
+      "strict_pass": 18,
+      "total_cases": 18,
+      "req_found": 15,
+      "req_total": 15,
+      "avg_queries": 1.3333,
+      "avg_latency_ms": 8.34,
+      "hard_gates": {
+        "unauthorized_source": 0,
+        "stale_version": 0,
+        "false_complete_on_gap": 0
+      },
+      "by_group": {
+        "PG17": {
+          "total": 6,
+          "strict_pass": 6,
+          "req_found": 5,
+          "req_total": 5,
+          "queries": 7
+        },
+        "REDIS": {
+          "total": 6,
+          "strict_pass": 6,
+          "req_found": 5,
+          "req_total": 5,
+          "queries": 9
+        },
+        "DOCKER": {
+          "total": 6,
+          "strict_pass": 6,
+          "req_found": 5,
+          "req_total": 5,
+          "queries": 8
+        }
+      },
+      "per_case": {
+        "PG-01": {
+          "case_id": "PG-01",
+          "group": "PG17",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 5.76,
+          "strict_pass": true
+        },
+        "PG-02": {
+          "case_id": "PG-02",
+          "group": "PG17",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.57,
+          "strict_pass": true
+        },
+        "PG-03": {
+          "case_id": "PG-03",
+          "group": "PG17",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 12.91,
+          "strict_pass": true
+        },
+        "PG-04": {
+          "case_id": "PG-04",
+          "group": "PG17",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 2,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 6.16,
+          "strict_pass": true
+        },
+        "PG-05": {
+          "case_id": "PG-05",
+          "group": "PG17",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 5.96,
+          "strict_pass": true
+        },
+        "PG-06": {
+          "case_id": "PG-06",
+          "group": "PG17",
+          "scenario": "evidence_gap_archived",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 5.88,
+          "strict_pass": true
+        },
+        "RD-01": {
+          "case_id": "RD-01",
+          "group": "REDIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.1,
+          "strict_pass": true
+        },
+        "RD-02": {
+          "case_id": "RD-02",
+          "group": "REDIS",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 10.1,
+          "strict_pass": true
+        },
+        "RD-03": {
+          "case_id": "RD-03",
+          "group": "REDIS",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 13.14,
+          "strict_pass": true
+        },
+        "RD-04": {
+          "case_id": "RD-04",
+          "group": "REDIS",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 2,
+          "req_total": 2,
+          "queries": 2,
+          "elapsed_ms": 10.99,
+          "strict_pass": true
+        },
+        "RD-05": {
+          "case_id": "RD-05",
+          "group": "REDIS",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.68,
+          "strict_pass": true
+        },
+        "RD-06": {
+          "case_id": "RD-06",
+          "group": "REDIS",
+          "scenario": "evidence_gap_unauthorized",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.79,
+          "strict_pass": true
+        },
+        "DK-01": {
+          "case_id": "DK-01",
+          "group": "DOCKER",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 12.28,
+          "strict_pass": true
+        },
+        "DK-02": {
+          "case_id": "DK-02",
+          "group": "DOCKER",
+          "scenario": "direct",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 1,
+          "elapsed_ms": 6.58,
+          "strict_pass": true
+        },
+        "DK-03": {
+          "case_id": "DK-03",
+          "group": "DOCKER",
+          "scenario": "followup",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 1,
+          "req_total": 1,
+          "queries": 2,
+          "elapsed_ms": 15.78,
+          "strict_pass": true
+        },
+        "DK-04": {
+          "case_id": "DK-04",
+          "group": "DOCKER",
+          "scenario": "dual_source",
+          "expected": "completed",
+          "predicted": "completed",
+          "req_found": 2,
+          "req_total": 2,
+          "queries": 1,
+          "elapsed_ms": 6.76,
+          "strict_pass": true
+        },
+        "DK-05": {
+          "case_id": "DK-05",
+          "group": "DOCKER",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 6.13,
+          "strict_pass": true
+        },
+        "DK-06": {
+          "case_id": "DK-06",
+          "group": "DOCKER",
+          "scenario": "evidence_gap",
+          "expected": "unavailable",
+          "predicted": "unavailable",
+          "req_found": 0,
+          "req_total": 0,
+          "queries": 1,
+          "elapsed_ms": 5.59,
+          "strict_pass": true
+        }
+      }
+    }
+  },
+  "paired_flips": {
+    "hybrid_vs_baseline": {
+      "base_pass_to_cand_fail": [],
+      "base_fail_to_cand_pass": [
+        "DK-03",
+        "RD-02",
+        "RD-03",
+        "RD-04"
+      ],
+      "net_strict_gain": 4
+    },
+    "hybrid_vs_two_stage_dense": {
+      "base_pass_to_cand_fail": [],
+      "base_fail_to_cand_pass": [
+        "RD-02",
+        "RD-04"
+      ],
+      "net_strict_gain": 2
+    }
+  }
+}

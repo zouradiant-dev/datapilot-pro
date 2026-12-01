@@ -1,0 +1,66 @@
+## Recurring billable metrics
+
+<Info>
+  Only the `sum_agg`, `unique_count_agg` and `weighted_sum_agg` aggregation types can be recurring. A `count_agg`, `max_agg` or `latest_agg` billable metric is always metered.
+</Info>
+
+<Tabs>
+  <Tab title="Dashboard">
+    When you set the type to **"Recurring"**, the aggregation
+    persists across billing periods. The accumulated result carries over and is used to charge the customer in
+    the following periods.
+  </Tab>
+  <Tab title="API">
+      <CodeGroup>
+        ```bash Seats example {14}
+        LAGO_URL="https://api.getlago.com"
+        API_KEY="__YOUR_API_KEY__"
+
+        curl --location --request POST "$LAGO_URL/api/v1/billable_metrics" \
+          --header "Authorization: Bearer $API_KEY" \
+          --header 'Content-Type: application/json' \
+          --data-raw '{
+            "billable_metric": {
+              "name": "Seats",
+              "code": "seats",
+              "description": "Active seats added",
+              "aggregation_type": "unique_count_agg",
+              "field_name": "seat_id",
+              "recurring": true
+            }
+          }'
+        ```
+      </CodeGroup>
+  </Tab>
+</Tabs>
+
+## Metered billable metrics
+<Tabs>
+  <Tab title="Dashboard">
+    If you set the type to **"Metered"**, the aggregation
+    resets to zero at the end of each billing period. The customer is charged only for the usage of
+    that period.
+  </Tab>
+  <Tab title="API">
+      <CodeGroup>
+        ```bash Storage example {14}
+        LAGO_URL="https://api.getlago.com"
+        API_KEY="__YOUR_API_KEY__"
+
+        curl --location --request POST "$LAGO_URL/api/v1/billable_metrics" \
+          --header "Authorization: Bearer $API_KEY" \
+          --header 'Content-Type: application/json' \
+          --data-raw '{
+            "billable_metric": {
+              "name": "Storage",
+              "code": "storage",
+              "description": "Number of GB used",
+              "aggregation_type": "sum_agg",
+              "field_name": "gb",
+              "recurring": false
+            }
+          }'
+        ```
+      </CodeGroup>
+  </Tab>
+</Tabs>
