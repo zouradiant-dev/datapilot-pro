@@ -88,6 +88,7 @@ flowchart LR
 | 模型路由、健康切换、精确/受审阅结构缓存与容量 SLO（P11A–D） | ✅ 本地已验收 | 结构精确缓存默认关闭；向量语义缓存未通过准入；真实备用供应商为 `not_run` |
 | 隔离租户单元 `FORCE RLS`（P10A）与加密备份/PITR（P10B） | 🟡 本地合成演练通过 | 覆盖 43 张应用表；生产 IdP、KMS、异地切换与分布式配额未实现 |
 | 本地主动监测、确定性信号、有界调查与站内通知（P12–P16） | 🟡 本机单用户 MVP 已验收 | 52 周独立合成回放精确率/召回率各 11/12；租户模式禁用，真实供应商 `not_run` |
+| 受控自进化主动闭环（P17，`0024`） | 🟡 本机真库闭环已验收 | 告警标注 → 反思提案 → 离线 Shadow Replay 门禁 → 审批晋升/一键回滚 → 运行期生效；Fake/Mock 反思器，租户模式经 `FORCE RLS` 关闭 |
 | 干洗店 POS 合成领域包与本机问答（P9） | 🟡 合成与本机已验证 | 复用原 P3/Durable；真实门店报表与 POS 在线连接待确认 |
 | Qwen3 Embedding | 🟡 可选 opt-in | 默认仍是 BGE 512/ONNX；CUDA/生产切换未验收 |
 | 真实 DeepSeek 业务质量 | ✅ 正式 Gate 通过 | Flash 48k，宿主审阅的有限范围 |
@@ -178,7 +179,7 @@ uv run --locked datapilot rag model-fetch            # 仅使用 RAG 时需要�
 | [day1-delivery.md](docs/day1-delivery.md) | Day 1 历史验收记录 |
 | [showcase.md](docs/showcase.md) | 求职展示：亮点、难点、演示脚本、限制 |
 | [engineering-history.md](docs/engineering-history.md) | 分阶段实现、复现命令与历史验收（原 README 详版） |
-| [api-v1.md](docs/api-v1.md) · [api-v1-openapi.json](docs/api-v1-openapi.json) | 版本化 HTTP 契约（47 条路径） |
+| [api-v1.md](docs/api-v1.md) · [api-v1-openapi.json](docs/api-v1-openapi.json) | 版本化 HTTP 契约（53 条路径） |
 | [conversation-memory.md](docs/conversation-memory.md) · [revenue-revision.md](docs/revenue-revision.md) · [billing-reconciliation.md](docs/billing-reconciliation.md) | 四层会话记忆、月度收入修订核对、发票与支付退款对账 |
 | [p11-delivery-review.md](docs/p11-delivery-review.md) · [tenant-isolation.md](docs/tenant-isolation.md) · [backup-retention.md](docs/backup-retention.md) | P11 网关/缓存/容量审阅、P10A 租户隔离、P10B 备份与保留 |
 | [proactive-evaluation.md](docs/proactive-evaluation.md) · [p9-drycleaning.md](docs/p9-drycleaning.md) | P12–P16 主动监测评测、P9 干洗店报表问答 |

@@ -198,7 +198,7 @@ flowchart TB
 | 层 | 目录/模块 | 职责 | 边界 |
 |---|---|---|---|
 | 交互 | `web/ui.py`、`web/ui_chat.py`、`web/ui_management.py`、`web/ui_billing.py`、`web/ui_revenue_revision.py`、`web/ui_delivery.py`、`web/ui_drycleaning.py` | Chat-first 工作台、管理页、对账/修订核对、站内通知与干洗店页；只渲染 HTTP 结果 | 不导入 Runtime/MCP/Repository |
-| Host/API | `web/app.py`、`web/chat_routes.py`、`web/billing_templates.py`、`web/billing_trace.py`、`web/revenue_revision_routes.py`、`web/delivery_routes.py`、`web/drycleaning_routes.py`、`web/body_limit.py` | 版本化 `/api/v1`（47 条路径）；Host/Origin/Session/CSRF；请求体与速率限制 | 只回环监听；无模型工具可调用的维护端点 |
+| Host/API | `web/app.py`、`web/chat_routes.py`、`web/billing_templates.py`、`web/billing_trace.py`、`web/revenue_revision_routes.py`、`web/delivery_routes.py`、`web/drycleaning_routes.py`、`web/body_limit.py` | 版本化 `/api/v1`（53 条路径）；Host/Origin/Session/CSRF；请求体与速率限制 | 只回环监听；无模型工具可调用的维护端点 |
 | 会话与确认 | `web/chat.py`、`web/conversation_memory.py`、`web/goal_confirmation.py`、`web/intent.py`、`web/billing_intent.py`、`web/cash_intent.py` | 四层会话记忆、有界候选、脱敏账单草案辅助、Goal v4 确认事件、追问新 Run | 消息不存业务原始行/文档正文/Prompt |
 | 派发、缓存与容量 | `web/store.py`、`web/worker.py`、`web/metric_cache.py`、`web/service_policy.py`、`web/service_quota.py`、`web/slo.py` | PG Outbox、幂等、进程槽、按问法/受审阅结构精确缓存（P11C）、服务等级与内部容量 SLO（P11D） | 不实现第二套 Scheduler/Checkpoint；结构缓存默认关闭 |
 | 编排 | `orchestration/coordinator.py`、`orchestration/loop.py`、`orchestration/context.py`、`orchestration/contracts.py` | StateGraph、Send、Verifier、L0–L4 视图压缩、有界 Replan | 模型只产出 Plan 数据 |
@@ -207,9 +207,9 @@ flowchart TB
 | 指标与领域 | `semantics/service.py`、`semantics/recipes.py`、`semantics/recompute.py`、`semantics/billing.py`、`semantics/pos.py`、`harness/metric_verification.py` | 封闭配方（SaaS / Cash / Billing / 干洗店 POS）、独立复算、六层验证 | 不训练模型；不猜 MRR 或账单口径 |
 | RAG | `rag/parsing.py`、`rag/models.py`、`rag/storage.py`、`rag/mcp.py`、`rag/qwen.py` | 授权 TXT/MD、固定 BGE ONNX（及显式 opt-in Qwen 1024）、pgvector 精确检索 | 不自动下载模型；不接受任意路径/URL |
 | 报告 | `reporting/service.py`、`reporting/contracts.py`、`reporting/billing.py`、`reporting/opaque_planner.py` | MetricBridge、claims、图表、账单净额与跨来源四态完成 | 只投影已验证证据 |
-| 持久化与运维 | `persistence/session.py`、`persistence/journal.py`、`persistence/backend.py`、`db/tenant_cell.py`、`operations/{backup,lifecycle,monitoring,signals,investigation,delivery}.py` | 官方 Checkpoint、Journal、Ledger、P10A 租户单元 RLS、P10B 备份恢复、P12–P16 本地主动监测与通知 | 元数据与监测通道均不向模型暴露业务写权限 |
+| 持久化与运维 | `persistence/session.py`、`persistence/journal.py`、`persistence/backend.py`、`db/tenant_cell.py`、`operations/{backup,lifecycle,monitoring,signals,investigation,delivery,evolution}.py` | 官方 Checkpoint、Journal、Ledger、P10A 租户单元 RLS、P10B 备份恢复、P12–P17 本地主动监测与受控自进化闭环 | 元数据与监测通道均不向模型暴露业务写权限 |
 | 模型网关 | `llm/provider.py`、`llm/routing.py`、`llm/failover.py`、`llm/egress.py`、`orchestration/model.py`、`llm/fake.py` | 异步 NativeTransport、路由（P11A）、健康与签名拒绝切换（P11B）、出站白名单、Fake 决策 | Fake 不返回业务结果 |
-| 数据 | `db/schema.py`、`db/catalog.py`、`db/management.py`、`ingestion/service.py` | 固定结构（迁移 `0001`–`0023`）与受限上传入库 | 上传 DDL 只由 ingest 服务执行 |
+| 数据 | `db/schema.py`、`db/catalog.py`、`db/management.py`、`ingestion/service.py` | 固定结构（迁移 `0001`–`0024`）与受限上传入库 | 上传 DDL 只由 ingest 服务执行 |
 
 ## 未实现或限于本地合成演练的边界
 

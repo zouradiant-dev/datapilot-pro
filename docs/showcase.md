@@ -16,6 +16,8 @@ DataPilot Pro 是一个面向 SaaS 经营分析的 **Evidence-driven AI Agent**�
 | 工具使用与协议 | 真实 MCP SDK stdio、ToolRegistry、每条 tool_call 一一配对反馈、能力最小化 |
 | 可信与安全 | 宿主绑定 scope、SQLGlot AST + 只读角色、模型无 DDL/文件/Shell、凭据按用途隔离 |
 | 可观测与可恢复 | Journal/Ledger/Artifact、unknown-outcome 阻断重发、跨进程重启一致性 |
+| 主动监测与受控自进化 | P12–P17 监测控制面、离线 Shadow Replay 门禁、单事务晋升/一键回滚、运行期自动加载 `active` 策略与调查剧本 |
+| 隔离与模型网关 | P10A 43 张应用表 `FORCE RLS` 租户单元演练、P11 模型路由/签名拒绝切换/精确与受审阅结构缓存/容量 SLO |
 | 评测 | 正式 DeepSeek Flash 48k 批次分别报告严格分、业务分及边界结果，历次 STOP 和未运行项独立留档 |
 | 工程交付 | 发布提交 `23c44c7` 的 Python 3.11／3.13 CI 均通过，包括真实 PostgreSQL／MCP 回归。[CI 运行](https://github.com/zouradiant-dev/datapilot-pro/actions/runs/42354878566) |
 
@@ -28,6 +30,7 @@ DataPilot Pro 是一个面向 SaaS 经营分析的 **Evidence-driven AI Agent**�
 5. **真实数据边界**：SQL MCP 只有 `datapilot_reader` / `datapilot_upload_reader`，RAG MCP 只有 `rag_reader`；模型侧不存在管理员、Owner、Seed、Registry 凭据。
 6. **可追溯的评测**。正式 60 题使用预注册评分，涵盖 54 个模型执行 Run 和 6 项零模型调用的宿主拒绝。旧 Gate 2B 在预算预留失败处停止，29 条 `not_run` 保留在旧批次。[评测索引](evaluation.md)
 7. **可复现的工程证据**：五个 Demo Run、重启前后签名快照、撤回后 `403 GOAL_REVOKED`、unknown 不重发，均有本地工件与公开脱敏副本（见 [交付索引](releases/p7-engineering-candidate-v1/README.md)）。
+8. **可审计的受控自进化主动闭环（P12–P17）**：在主动监测、确定性信号、有界调查与站内通知之上，进一步落地“告警质量标注 → 周期/一键反思提案（支持受限 LLM 经 `Gateway` 反思）→ 离线 Shadow Replay 门禁拦截无收益或劣化提案 → 乐观锁单事务晋升/一键回滚 → 下一轮监测与剧本联合调查自动生效”，已通过隔离 PostgreSQL 17.11 + 真实 MCP 端到端闭环验证（Fake/Mock 反思器，零外部费用）。
 
 ## 3. 三个技术难点与解决方案
 
@@ -138,6 +141,7 @@ Demo 中两条 paid/CNY 账单合计 **1432.25 CNY**，受限 MCP SQL 与独立 
 - **"怎么防止 Prompt Injection？"** 文档只作为数据，不执行其中指令；工具权限由宿主绑定，文档不能扩大权限。报告另有指令式片段过滤，但这只是附加防线，不是完整检测器。
 - **"为什么不用向量数据库？"** 单实例 pgvector 已能满足 512 维精确 cosine 与授权过滤；引入独立服务会增加一致性与运维面，当前没有性能证据支持。
 - **“60/60 能说明什么？”** 说明固定候选在这 60 道合成 SaaS 题及已审阅范围内满足预注册门槛。要评价真实客户场景，仍需要独立抽样与外部语义审查。
+- **“怎么防止自进化 Agent 越进化越差或越权改规则？”** 模型只能产出受硬性上下界约束的 JSON 提案（`DetectorParams` / `InvestigationPlaybook`），不能改代码、改 P3 公式或扩权；提案必须先在历史标注集上跑离线 Shadow Replay 门禁证明指标提升且零回归，再由人工审批晋升版本号，随时一键回滚。
 
 ## 事实边界
 
