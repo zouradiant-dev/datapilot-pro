@@ -6,7 +6,6 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from secrets import token_urlsafe
 from threading import Barrier
 from types import SimpleNamespace
 from uuid import uuid4
@@ -26,7 +25,7 @@ APP = "datapilot.operations.monitoring"
 
 
 @pytest.fixture(scope="module")
-def cell(portable_pg):
+def cell(portable_pg, monitor_role_passwords):
     admin = make_url(os.environ["DATAPILOT_ADMIN_DATABASE_URL"])
     name = f"datapilot_test_p12_{uuid4().hex[:12]}"
     with engine_for(admin) as engine:
@@ -46,8 +45,7 @@ def cell(portable_pg):
             command.upgrade(migration_config(), "0016")
             assert call(owner, "SELECT version_num FROM saas.alembic_version") == "0016"
         urls = {}
-        for role in (OPERATOR, WORKER):
-            password = token_urlsafe(32)
+        for role, password in monitor_role_passwords.items():
             key = role.upper()
             patch.setenv(f"{key}_PASSWORD", password)
             url = admin.set(database=name, username=role, password=password)

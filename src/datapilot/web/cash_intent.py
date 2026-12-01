@@ -117,6 +117,14 @@ def cash_scope_issue(text, metric_ids):
 
 
 def resolve_chat(text, selection, datasets, *, today, previous=None):
+    if (
+        selection.document_facts_independent
+        and selection.metric_id is not None
+        and selection.metric_id not in CASH_METRIC_IDS
+    ):
+        # Independent document facts can mention cash events unrelated to the selected metric.
+        return resolve(text, selection, datasets, today=today, previous=previous)
+
     events = [e for e, pattern in EVENT_PATTERNS.items() if re.search(pattern, text, re.I)]
     follow = bool(CURRENCY_FOLLOWUP.search(text) or FOLLOW.search(text))
     prior = previous.get("metrics", []) if follow and previous else []
