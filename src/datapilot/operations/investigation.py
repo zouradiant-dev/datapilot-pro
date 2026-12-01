@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import NAMESPACE_URL, uuid5
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -44,13 +44,54 @@ class Background(DTO):
     question: str = Field(min_length=1, max_length=256, pattern=r"\S")
 
 
+StepKind = Literal["metric", "document"]
+StepCondition = Literal["always", "on_unresolved", "on_critical"]
+PlaybookMetric = Literal[
+    "paid_invoice_revenue",
+    "subscription_churn",
+    "customer_churn",
+    "active_subscriptions",
+    "usage",
+    "pos_receipt_total",
+    "pos_refund_total",
+    "pos_receipt_less_refunds",
+    "pos_order_amount",
+    "pos_order_count",
+    "pos_member_recharge",
+    "pos_member_spend",
+    "billing_valid_invoiced",
+    "billing_collected",
+    "billing_refunded",
+    "billing_retry_invoices",
+    "billing_multiple_success_invoices",
+]
+
+
+class InvestigationStep(DTO):
+    """Bounded, ordered investigation step; non-executable host checklist item."""
+
+    step_kind: StepKind
+    metric_id: PlaybookMetric | None = None
+    condition: StepCondition = "always"
+    max_tool_calls: int = Field(default=2, ge=1, le=4)
+
+    @model_validator(mode="after")
+    def match_step_kind(self):
+        if self.step_kind == "metric" and self.metric_id is None:
+            raise ValueError("metric step requires metric_id")
+        if self.step_kind == "document" and self.metric_id is not None:
+            raise ValueError("document step must not specify metric_id")
+        return self
+
+
 class PlaybookRule(DTO):
-    """Non-executable, versioned follow-up checklist bound to registered P3 metrics only."""
+    """Non-executable, versioned follow-up checklist bound to verified P3 metrics only."""
 
     metric_id: Metric
     direction: Literal["increase", "decrease", "any"] = "any"
     min_severity: Severity = "warning"
-    follow_up_metrics: list[Metric] = Field(min_length=1, max_length=2)
+    follow_up_metrics: list[PlaybookMetric] = Field(min_length=1, max_length=4)
+    steps: list[InvestigationStep] = Field(default_factory=list, max_length=6)
     background_question: str | None = Field(
         default=None, min_length=1, max_length=256, pattern=r"\S"
     )
@@ -74,19 +115,44 @@ def match_playbook(playbook: InvestigationPlaybook, event: SignalEvent) -> Playb
     return None
 
 
+def ordered_followup_metrics(
+    rule: PlaybookRule,
+    *,
+    severity: Severity = "warning",
+    unresolved: bool = False,
+) -> list[PlaybookMetric]:
+    """Return follow-up metrics in priority order, filtering conditional on-demand steps."""
+    if not rule.steps:
+        return list(rule.follow_up_metrics)
+    ordered: list[PlaybookMetric] = []
+    for step in rule.steps:
+        if step.step_kind != "metric" or step.metric_id is None:
+            continue
+        if step.condition == "on_critical" and severity != "critical":
+            continue
+        if step.condition == "on_unresolved" and not unresolved:
+            continue
+        if step.metric_id not in ordered:
+            ordered.append(step.metric_id)
+    return ordered
+
+
 def resolve_followup_metrics(
     grant_payload: dict,
     primary_requests: list[MetricRequest],
     rule: PlaybookRule | None,
+    *,
+    severity: Severity = "warning",
+    unresolved: bool = False,
 ) -> list[MetricRequest]:
-    """Expand confirmed secondary metrics from a matched playbook rule."""
+    """Expand confirmed secondary metrics from a matched playbook rule in priority order."""
     if rule is None or not primary_requests:
         return []
     primary = primary_requests[-1]
     semantics = {s["semantic_version"]: s for s in grant_payload.get("semantics", [])}
     extras: list[MetricRequest] = []
     seen = {primary.metric_id}
-    for metric_id in rule.follow_up_metrics:
+    for metric_id in ordered_followup_metrics(rule, severity=severity, unresolved=unresolved):
         if metric_id in seen:
             continue
         candidates = [
@@ -285,17 +351,30 @@ class InvestigationHost:
         )
 
     async def _dispatch(self, signal_id, *, resume, transport, interrupt_after, publication):
-        from datapilot.operations.evolution import load_active_playbook
+        from datapilot.operations.evolution import (
+            list_playbook_versions,
+            load_active_playbook,
+            load_signal_params_version,
+        )
 
         with self.store.transaction() as conn:
             event = self.signal(conn, signal_id)
-            playbook_version, active_playbook = load_active_playbook(conn, self.owner)
+            pinned_params = load_signal_params_version(conn, self.owner, event.detector_version)
+            existing_bound = binding_row(conn, self.owner, signal_id)
+            if existing_bound is not None:
+                playbook_candidates = list_playbook_versions(conn, self.owner)
+                playbook_version, active_playbook = playbook_candidates[0]
+            else:
+                playbook_version, active_playbook = load_active_playbook(conn, self.owner)
+                playbook_candidates = [(playbook_version, active_playbook)]
             grant_row = self.resolver._grant(conn, event.dataset_id)
             grant_payload = dataset_payload(grant_row) if grant_row is not None else {}
-        matched_rule = match_playbook(active_playbook, event) if active_playbook else None
         signal_policy = self.policy.signal
         async with self.resolver.resolve(
-            signal_policy, event.references[-1].window.end_exclusive
+            signal_policy,
+            event.references[-1].window.end_exclusive,
+            params=pinned_params,
+            detector_version=event.detector_version,
         ) as (snapshot, context, tools):
             pairs = [
                 await _verified_window(tools, context, request, link)
@@ -305,9 +384,26 @@ class InvestigationHost:
             comparison = compare(
                 signal_policy.metric_id, list(values), params=snapshot.detector_params
             )
+            repro_values = (
+                [
+                    str(v.numerator)
+                    if signal_policy.metric_id == "subscription_churn"
+                    else str(v.value)
+                    for v in values
+                ]
+                if event.window_values is not None
+                else None
+            )
             if (
                 comparison.severity is None
-                or build_signal(self.owner, signal_policy, snapshot, comparison, list(references))
+                or build_signal(
+                    self.owner,
+                    signal_policy,
+                    snapshot,
+                    comparison,
+                    list(references),
+                    window_values=repro_values,
+                )
                 != event
             ):
                 raise AgentFailure("P14_SIGNAL_INVALID", "Signal could not be reproduced")
@@ -315,42 +411,57 @@ class InvestigationHost:
             bindings=[DatasetBinding(dataset_id=event.dataset_id, version=event.dataset_version)]
         )
         primary_metrics = list(snapshot.requests[-2:])
-        followup_metrics = resolve_followup_metrics(grant_payload, primary_metrics, matched_rule)
-        metrics = [*primary_metrics, *followup_metrics]
         background = self.policy.background
-        document, rag = None, None
-        if background:
-            document = DocumentGoal(
-                goal_id="background",
-                question=(
-                    matched_rule.background_question
-                    if matched_rule and matched_rule.background_question
-                    else background.question
-                ),
-                purpose="locate",
-                metric_goals=[r.goal_id for r in metrics],
+
+        def _assemble_binding(pv: int, pb):
+            rule = match_playbook(pb, event) if pb else None
+            followups = resolve_followup_metrics(
+                grant_payload, primary_metrics, rule, severity=event.severity
             )
-            rag = RagScope(
-                owner=self.owner,
-                corpora=[background.corpus],
-                datasets=scope,
-                embedding_profile=self.store.policy.rag_embedding_profile,
-            )
-        admission_input = {
-            "signal": digest(event),
-            "policy": digest(self.policy),
-            "grant": snapshot.grant_hash,
-            "generation": snapshot.generation,
-            "settings": self.settings.execution_policy(),
-            "runtime": self.runtime_sha256,
-            "rag": rag.model_dump(mode="json") if rag else None,
-        }
-        if playbook_version > 0 and active_playbook is not None:
-            admission_input["playbook"] = {
-                "version": playbook_version,
-                "sha256": digest(active_playbook),
+            all_metrics = [*primary_metrics, *followups]
+            doc, rag_scope = None, None
+            if background:
+                doc = DocumentGoal(
+                    goal_id="background",
+                    question=(
+                        rule.background_question
+                        if rule and rule.background_question
+                        else background.question
+                    ),
+                    purpose="locate",
+                    metric_goals=[r.goal_id for r in all_metrics],
+                )
+                rag_scope = RagScope(
+                    owner=self.owner,
+                    corpora=[background.corpus],
+                    datasets=scope,
+                    embedding_profile=self.store.policy.rag_embedding_profile,
+                )
+            adm_input = {
+                "signal": digest(event),
+                "policy": digest(self.policy),
+                "grant": snapshot.grant_hash,
+                "generation": snapshot.generation,
+                "settings": self.settings.execution_policy(),
+                "runtime": self.runtime_sha256,
+                "rag": rag_scope.model_dump(mode="json") if rag_scope else None,
             }
-        admission = digest(admission_input)
+            if pv > 0 and pb is not None:
+                adm_input["playbook"] = {"version": pv, "sha256": digest(pb)}
+            return all_metrics, doc, rag_scope, digest(adm_input)
+
+        metrics, document, rag, admission = _assemble_binding(playbook_version, active_playbook)
+        if existing_bound is not None and admission != existing_bound["binding_sha256"]:
+            for pv, pb in playbook_candidates[1:]:
+                cand_metrics, cand_doc, cand_rag, cand_adm = _assemble_binding(pv, pb)
+                if cand_adm == existing_bound["binding_sha256"]:
+                    metrics, document, rag, admission = (
+                        cand_metrics,
+                        cand_doc,
+                        cand_rag,
+                        cand_adm,
+                    )
+                    break
         report_scope = ReportScope(
             owner=self.owner,
             question=QUESTION,

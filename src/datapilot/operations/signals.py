@@ -158,6 +158,7 @@ class SignalEvent(DTO):
     signal_id: Digest
     detector: Literal["median-28d-v1"] = ALGORITHM
     parameters: Literal["p13-thresholds-v1"] = PARAMETERS
+    detector_version: int = Field(default=0, ge=0, le=2**53 - 1)
     policy_id: Name
     approval_sha256: Digest
     dataset_id: DatasetId
@@ -173,6 +174,7 @@ class SignalEvent(DTO):
     severity: Severity
     comparison: Comparison
     references: list[WindowReference] = Field(min_length=4, max_length=4)
+    window_values: list[str] | None = Field(default=None, min_length=4, max_length=4)
 
 
 class Detection(DTO):

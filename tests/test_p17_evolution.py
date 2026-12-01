@@ -15,10 +15,13 @@ from datapilot.contracts import AgentFailure
 from datapilot.operations.evolution import (
     EvolutionProposalSpec,
     PeriodicReflectionConfig,
+    PlaybookReplayCase,
     ReplayCase,
     evaluate_signal_cases,
+    list_playbook_versions,
     load_active_playbook,
     load_active_signal_params,
+    load_signal_params_version,
     reflect_playbook,
     reflect_signal_policy,
     reflect_with_llm,
@@ -137,8 +140,30 @@ def test_playbook_distillation_validation_and_matching():
         None,
     )
     assert proposal.playbook is not None
-    report = shadow_replay_playbook(None, proposal.playbook, {"insufficient_context": 1})
+    pb_cases = [
+        PlaybookReplayCase(
+            case_id="pb-rev-1",
+            metric_id="paid_invoice_revenue",
+            direction="decrease",
+            severity="warning",
+            expected_followup=True,
+        ),
+        PlaybookReplayCase(
+            case_id="pb-rev-fp",
+            metric_id="paid_invoice_revenue",
+            direction="increase",
+            severity="warning",
+            expected_followup=False,
+        ),
+    ]
+    report = shadow_replay_playbook(None, proposal.playbook, pb_cases)
     assert report.gate_passed is True
+    assert report.candidate.tp == 1 and report.candidate.fp == 0
+
+    # Empty replay set fails closed
+    empty_report = shadow_replay_playbook(None, proposal.playbook, [])
+    assert empty_report.gate_passed is False
+    assert "empty_replay_set" in empty_report.gate_reasons
 
     # Duplicate trigger rules are rejected by shadow replay gate
     dup_pb = InvestigationPlaybook(
@@ -158,7 +183,7 @@ def test_playbook_distillation_validation_and_matching():
             ),
         ],
     )
-    dup_report = shadow_replay_playbook(None, dup_pb, {})
+    dup_report = shadow_replay_playbook(None, dup_pb, pb_cases)
     assert dup_report.gate_passed is False
     assert "duplicate_playbook_trigger" in dup_report.gate_reasons
 
@@ -419,3 +444,97 @@ def test_periodic_reflection_config_bounds():
     assert cfg.min_feedback_count == 2
     with pytest.raises(ValidationError):
         PeriodicReflectionConfig(min_feedback_count=0)
+
+
+def test_delivery_ui_renders_billing_and_pos_notifications_without_keyerror():
+    ui = AppTest.from_string(
+        "from datapilot.web.ui_delivery import render_delivery\n"
+        "class API:\n"
+        "  def get(self, path):\n"
+        "    if path.endswith('preferences'):\n"
+        "      return dict(enabled=True, subscribed=True, version=1, muted_until=None)\n"
+        "    if path.endswith('inbox'):\n"
+        "      return {'items': [\n"
+        "        {'id': 'd1', 'run_id': 'r1', 'metric_id': 'billing_collected',\n"
+        "         'window_end': '2025-06-02', 'severity': 'warning', 'completion': 'completed',\n"
+        "         'verified_goals': 2, 'state': 'unread', 'decision': None},\n"
+        "        {'id': 'd2', 'run_id': 'r2', 'metric_id': 'pos_receipt_less_refunds',\n"
+        "         'window_end': '2025-06-09', 'severity': 'critical', 'completion': 'completed',\n"
+        "         'verified_goals': 2, 'state': 'unread', 'decision': None},\n"
+        "      ]}\n"
+        "    return {\n"
+        "      'active_versions': {\n"
+        "        'signal_policy': {'version': 0, 'spec': {}},\n"
+        "        'investigation_playbook': {'version': 0, 'spec': None},\n"
+        "      },\n"
+        "      'proposals': [],\n"
+        "    }\n"
+        "  def post(self, path, body, key=None):\n"
+        "    return {}\n"
+        "render_delivery(API())\n"
+    ).run(timeout=15)
+    assert not ui.exception
+    headers = [h.value for h in ui.subheader]
+    assert any("账单对账实收" in h for h in headers)
+    assert any("干洗净实收" in h for h in headers)
+
+
+def test_synthesize_replay_cases_uses_actual_window_values_for_drift(monkeypatch):
+    class _Result:
+        def __init__(self, rows):
+            self._rows = rows
+
+        def mappings(self):
+            return self
+
+        def all(self):
+            return self._rows
+
+    did = str(uuid4())
+    fake_rows = [
+        {
+            "delivery_id": did,
+            "label": "missed_drift",
+            "window_end": date(2025, 6, 2),
+            "body": {
+                "metric_id": "billing_collected",
+                "comparison": {"baseline": "9200", "current": "7600", "unit": "USD"},
+                "window_values": ["10000", "9200", "8450", "7600"],
+            },
+        }
+    ]
+    monkeypatch.setattr(
+        "datapilot.operations.evolution.execute", lambda *_a, **_kw: _Result(fake_rows)
+    )
+    cases = synthesize_replay_cases(object(), "owner")
+    assert len(cases) == 1
+    assert cases[0].values == ["10000", "9200", "8450", "7600"]
+    assert cases[0].unit == "USD"
+    # Static P13 misses the 4-window monotonic drift; drift-enabled detector catches it!
+    assert evaluate_signal_cases(cases, DEFAULT_P13_PARAMS).fn == 1
+    assert evaluate_signal_cases(cases, DetectorParams(enable_monotonic_drift=True)).tp == 1
+
+
+def test_pinned_version_loaders_support_historical_versions_and_fail_closed(monkeypatch):
+    assert load_signal_params_version(object(), "owner", 0) == DEFAULT_P13_PARAMS
+
+    class _Result:
+        def __init__(self, row):
+            self._row = row
+
+        def mappings(self):
+            return self
+
+        def one_or_none(self):
+            return self._row
+
+        def all(self):
+            return self._row
+
+    monkeypatch.setattr("datapilot.operations.evolution.execute", lambda *_a, **_kw: _Result(None))
+    with pytest.raises(AgentFailure) as exc:
+        load_signal_params_version(object(), "owner", 1)
+    assert exc.value.error.code == "P17_CORRUPT"
+
+    monkeypatch.setattr("datapilot.operations.evolution.execute", lambda *_a, **_kw: _Result([]))
+    assert list_playbook_versions(object(), "owner") == [(0, None)]

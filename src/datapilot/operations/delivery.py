@@ -74,16 +74,43 @@ class ApprovalRecord(DTO):
     decision: Literal["approved", "rejected"]
 
 
+class DeliveryPolicyParams(DTO):
+    """Bounded, versioned notification throttling and digest policy. Critical alerts never defer."""
+
+    schema_version: Literal["p17-delivery-policy-v1"] = "p17-delivery-policy-v1"
+    cooldown_minutes: int = Field(default=15, ge=5, le=1440)
+    burst_window_minutes: int = Field(default=10, ge=5, le=120)
+    burst_limit: int = Field(default=5, ge=1, le=50)
+    pending_limit: int = Field(default=20, ge=1, le=100)
+    digest_warning_only: bool = False
+
+
+DEFAULT_P15_DELIVERY_PARAMS = DeliveryPolicyParams()
+
+
 def db_now(conn):
     return conn.exec_driver_sql("SELECT clock_timestamp()").scalar_one()
 
 
-def state_reason(latest, recent, pending, *, now, window, severity):
+def state_reason(
+    latest,
+    recent,
+    pending,
+    *,
+    now,
+    window,
+    severity,
+    policy: DeliveryPolicyParams | None = None,
+):
+    cfg = policy or DEFAULT_P15_DELIVERY_PARAMS
     if latest and window < latest["latest_window"]:
         return "stale_window"
-    if pending >= PENDING or recent >= BURST:
+    if cfg.digest_warning_only and severity == "warning":
+        return "digest_deferred"
+    if pending >= cfg.pending_limit or recent >= cfg.burst_limit:
         return "capacity"
-    if latest and latest["last_delivery"] and now - latest["last_delivery"] < COOLDOWN:
+    cooldown = timedelta(minutes=cfg.cooldown_minutes)
+    if latest and latest["last_delivery"] and now - latest["last_delivery"] < cooldown:
         if severity != "critical" or latest["last_severity"] != "warning":
             return "cooldown"
     return None
@@ -299,6 +326,9 @@ class Delivery:
         return None
 
     def admission_limit(self, conn, family, receipt, now):
+        from datapilot.operations.evolution import load_active_delivery_policy
+
+        _, policy = load_active_delivery_policy(conn, self.owner)
         latest = (
             execute(
                 conn,
@@ -322,7 +352,7 @@ class Delivery:
             "count(*) FILTER (WHERE expires_at>:now AND status IN ('queued','claimed')) "
             "FROM execution.p15_outbox WHERE owner=:owner",
             owner=self.owner,
-            since=now - BURST_WINDOW,
+            since=now - timedelta(minutes=policy.burst_window_minutes),
             now=now,
         ).one()
         return state_reason(
@@ -331,6 +361,7 @@ class Delivery:
             now=now,
             window=receipt.window_end,
             severity=receipt.severity,
+            policy=policy,
         )
 
     def read_receipt(self, row):

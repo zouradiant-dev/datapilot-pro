@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from datapilot.config import Settings
 from datapilot.contracts import AgentFailure
 from datapilot.operations.evolution import (
+    PlaybookReplayCase,
     ReplayCase,
     ReplayMetrics,
     evaluate_signal_cases,
@@ -690,7 +691,19 @@ async def run_s2_adversarial_stress() -> dict:
             ),
         ],
     )
-    r6 = shadow_replay_playbook(None, dup_pb, {"useful_incident": 2})
+    r6 = shadow_replay_playbook(
+        None,
+        dup_pb,
+        [
+            PlaybookReplayCase(
+                case_id="pb-dup-1",
+                metric_id="paid_invoice_revenue",
+                direction="decrease",
+                severity="warning",
+                expected_followup=True,
+            )
+        ],
+    )
     scenarios.append(
         {
             "id": "S2.6_duplicate_playbook_trigger",

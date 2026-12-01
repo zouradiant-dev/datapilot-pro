@@ -39,10 +39,22 @@ def render_delivery(api):
     items = api.get("/proactive/inbox")["items"]
     if not items:
         st.info("暂无当前授权范围内的通知。")
-    names = {"paid_invoice_revenue": "已付账单收入", "subscription_churn": "期初订阅流失率"}
+    names = {
+        "paid_invoice_revenue": "已付账单收入",
+        "subscription_churn": "期初订阅流失率",
+        "pos_receipt_total": "干洗实收合计",
+        "pos_refund_total": "干洗退款合计",
+        "pos_receipt_less_refunds": "干洗净实收（实收减退款）",
+        "pos_member_recharge": "干洗会员充值",
+        "pos_member_spend": "干洗会员消费",
+        "billing_collected": "账单对账实收",
+        "billing_refunded": "账单对账退款",
+        "billing_valid_invoiced": "账单有效开票",
+    }
     for item in items:
         id_ = item["id"]
-        st.subheader(names[item["metric_id"]] + " · " + item["window_end"])
+        label_name = names.get(item["metric_id"], item["metric_id"])
+        st.subheader(label_name + " · " + item["window_end"])
         st.text(f"{item['severity']} · {item['completion']} · {item['verified_goals']} 项已验证")
         st.caption(f"Run {item['run_id']} · {item['state']}")
         left, right = st.columns(2)
@@ -77,12 +89,15 @@ def render_delivery(api):
         st.subheader("受控策略自进化审阅")
         st.caption("提案必须先通过离线回放门禁，再由人工批准晋升；所有版本均可一键回滚。")
         active = evo["active_versions"]
-        col_sig, col_pb = st.columns(2)
+        row1 = st.columns(2)
+        row2 = st.columns(2)
         for col, kind, title in (
-            (col_sig, "signal_policy", "信号检测策略"),
-            (col_pb, "investigation_playbook", "调查剧本"),
+            (row1[0], "signal_policy", "信号检测策略"),
+            (row1[1], "investigation_playbook", "调查剧本"),
+            (row2[0], "delivery_policy", "通知限流与汇总策略"),
+            (row2[1], "metric_alias_ranking", "问法候选排序"),
         ):
-            v = active[kind]["version"]
+            v = active.get(kind, {"version": 0})["version"]
             col.text(f"{title}：当前 v{v}")
             if col.button(f"基于反馈反思{title}", key=f"propose-{kind}-{v}"):
                 api.post(

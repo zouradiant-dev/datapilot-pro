@@ -3,7 +3,7 @@
 import argparse
 import json
 import re
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -15,8 +15,17 @@ from pydantic import Field, ValidationError, model_validator
 from datapilot.contracts import AgentFailure
 from datapilot.ingestion.common import digest
 from datapilot.ingestion.contracts import DTO, Digest
-from datapilot.operations.delivery import db_now
-from datapilot.operations.investigation import InvestigationPlaybook, PlaybookRule
+from datapilot.operations.delivery import (
+    DEFAULT_P15_DELIVERY_PARAMS,
+    DeliveryPolicyParams,
+    db_now,
+    state_reason,
+)
+from datapilot.operations.investigation import (
+    InvestigationPlaybook,
+    InvestigationStep,
+    PlaybookRule,
+)
 from datapilot.operations.signals import (
     BILLING_SIGNAL_METRICS,
     CURRENCY_METRICS,
@@ -25,12 +34,13 @@ from datapilot.operations.signals import (
     DetectorParams,
     Held,
     Metric,
+    Severity,
     SignalPolicy,
     compare,
     windows,
 )
 from datapilot.persistence.backend import execute, json_value
-from datapilot.semantics.contracts import MetricValue
+from datapilot.semantics.contracts import MetricId, MetricValue
 from datapilot.web.store import deny
 
 FeedbackLabel = Literal[
@@ -40,7 +50,12 @@ FeedbackLabel = Literal[
     "missed_drift",
     "insufficient_context",
 ]
-EvolutionKind = Literal["signal_policy", "investigation_playbook"]
+EvolutionKind = Literal[
+    "signal_policy",
+    "investigation_playbook",
+    "delivery_policy",
+    "metric_alias_ranking",
+]
 
 
 class SignalFeedbackInput(DTO):
@@ -59,6 +74,16 @@ class ReplayCase(DTO):
     denominator: int | None = Field(default=None, ge=1)
     expected_incident: bool
     calendar_event: bool = False
+
+
+class PlaybookReplayCase(DTO):
+    """Labeled historical signal outcome for offline investigation-playbook shadow replay."""
+
+    case_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    metric_id: Metric
+    direction: Literal["increase", "decrease"]
+    severity: Severity
+    expected_followup: bool
 
 
 class ReplayMetrics(DTO):
@@ -82,20 +107,127 @@ class ShadowReplayReport(DTO):
     replay_sha256: Digest | None = None
 
 
+class AliasRankingRule(DTO):
+    """Non-authoritative candidate ordering preference for a business term."""
+
+    term: str = Field(min_length=1, max_length=64, pattern=r"\S")
+    preferred_metrics: list[MetricId] = Field(min_length=1, max_length=4)
+
+    @model_validator(mode="after")
+    def unique_metrics(self):
+        if len(set(self.preferred_metrics)) != len(self.preferred_metrics):
+            raise ValueError("Preferred metrics per term must be unique")
+        return self
+
+
+class MetricAliasRanking(DTO):
+    """Versioned candidate ranking; never adds unauthorized metrics or skips human confirmation."""
+
+    schema_version: Literal["p17-metric-alias-ranking-v1"] = "p17-metric-alias-ranking-v1"
+    rules: list[AliasRankingRule] = Field(min_length=1, max_length=32)
+
+    @model_validator(mode="after")
+    def unique_terms(self):
+        terms = [r.term.strip().lower() for r in self.rules]
+        if len(set(terms)) != len(terms):
+            raise ValueError("Alias ranking terms must be unique")
+        return self
+
+
+class MetricSelectionInput(DTO):
+    """Host-recorded user confirmation of a metric candidate for a queried business term."""
+
+    term: str = Field(min_length=1, max_length=64, pattern=r"\S")
+    selected_metric_id: MetricId
+    candidate_metrics: list[MetricId] = Field(min_length=1, max_length=8)
+
+    @model_validator(mode="after")
+    def selected_in_candidates(self):
+        if self.selected_metric_id not in self.candidate_metrics:
+            raise ValueError("Selected metric must be one of the presented candidates")
+        return self
+
+
+class DeliveryReplayCase(DTO):
+    """Historical notification case for offline delivery-policy shadow replay."""
+
+    case_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    severity: Severity
+    minutes_since_last: int | None = Field(default=None, ge=0, le=10080)
+    last_severity: Severity | None = None
+    recent_count: int = Field(default=0, ge=0, le=500)
+    pending_count: int = Field(default=0, ge=0, le=500)
+    user_acknowledged: bool
+
+
+class InvestigationOrderCase(DTO):
+    """Observed historical investigation trace for evaluating step-ordering efficiency."""
+
+    case_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    metric_id: Metric
+    direction: Literal["increase", "decrease"]
+    severity: Severity
+    resolving_steps: list[str] = Field(min_length=1, max_length=4)
+    step_latency_ms: dict[str, int] = Field(default_factory=dict)
+    step_tool_calls: dict[str, int] = Field(default_factory=dict)
+
+
+class OrderEvalMetrics(DTO):
+    verified_conclusion_rate: float
+    avg_latency_ms: float
+    avg_tool_calls: float
+    resolved_cases: int = Field(ge=0)
+    total_cases: int = Field(ge=0)
+
+
+class AliasReplayCase(DTO):
+    """Historical user metric confirmation for offline alias-ranking shadow replay."""
+
+    case_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    term: str = Field(min_length=1, max_length=64, pattern=r"\S")
+    candidate_metrics: list[MetricId] = Field(min_length=1, max_length=8)
+    selected_metric_id: MetricId
+
+
+def rank_metric_candidates(
+    term: str,
+    available_metrics: list[MetricId],
+    ranking: MetricAliasRanking | None,
+) -> list[MetricId]:
+    """Reorder already-authorized candidate metrics only; never introduces unauthorized metrics."""
+    if ranking is None or len(available_metrics) <= 1:
+        return list(available_metrics)
+    norm = term.strip().lower()
+    matched = next((r for r in ranking.rules if r.term.strip().lower() == norm), None)
+    if matched is None:
+        return list(available_metrics)
+    available_set = set(available_metrics)
+    ordered = [m for m in matched.preferred_metrics if m in available_set]
+    ordered.extend(m for m in available_metrics if m not in ordered)
+    return ordered
+
+
 class EvolutionProposalSpec(DTO):
     kind: EvolutionKind
     rationale: str = Field(min_length=1, max_length=512)
     evidence_delivery_ids: list[UUID] = Field(default_factory=list, max_length=32)
     detector_params: DetectorParams | None = None
     playbook: InvestigationPlaybook | None = None
+    delivery_policy: DeliveryPolicyParams | None = None
+    alias_ranking: MetricAliasRanking | None = None
 
     @model_validator(mode="after")
     def match_kind_payload(self):
-        if self.kind == "signal_policy":
-            if self.detector_params is None or self.playbook is not None:
-                raise ValueError("signal_policy proposal requires only detector_params")
-        elif self.playbook is None or self.detector_params is not None:
-            raise ValueError("investigation_playbook proposal requires only playbook")
+        payloads = {
+            "signal_policy": self.detector_params,
+            "investigation_playbook": self.playbook,
+            "delivery_policy": self.delivery_policy,
+            "metric_alias_ranking": self.alias_ranking,
+        }
+        if payloads[self.kind] is None or any(
+            v is not None for k, v in payloads.items() if k != self.kind
+        ):
+            raise ValueError(f"{self.kind} proposal requires only its matching payload")
         return self
 
 
@@ -104,6 +236,8 @@ class ProposeRequest(DTO):
     replay_cases: list[ReplayCase] = Field(default_factory=list, max_length=200)
     candidate_params: DetectorParams | None = None
     candidate_playbook: InvestigationPlaybook | None = None
+    candidate_delivery_policy: DeliveryPolicyParams | None = None
+    candidate_alias_ranking: MetricAliasRanking | None = None
 
 
 class PromoteDecision(DTO):
@@ -122,7 +256,7 @@ class PeriodicReflectionConfig(DTO):
     kinds: list[EvolutionKind] = Field(
         default_factory=lambda: ["signal_policy", "investigation_playbook"],
         min_length=1,
-        max_length=2,
+        max_length=4,
     )
 
 
@@ -334,25 +468,62 @@ def shadow_replay_signal(
     )
 
 
+def evaluate_playbook_cases(
+    cases: list[PlaybookReplayCase], playbook: InvestigationPlaybook | None
+) -> ReplayMetrics:
+    """Evaluate a playbook against observed historical signal outcomes."""
+    rank = {"warning": 1, "critical": 2}
+    tp = fp = tn = fn = 0
+    for case in cases:
+        hit = False
+        if playbook is not None:
+            for rule in playbook.rules:
+                if (
+                    rule.metric_id == case.metric_id
+                    and rule.direction in {"any", case.direction}
+                    and rank[case.severity] >= rank[rule.min_severity]
+                ):
+                    hit = True
+                    break
+        if hit and case.expected_followup:
+            tp += 1
+        elif hit and not case.expected_followup:
+            fp += 1
+        elif not hit and not case.expected_followup:
+            tn += 1
+        else:
+            fn += 1
+    return _metrics_from_counts(tp, fp, tn, fn)
+
+
 def shadow_replay_playbook(
     baseline: InvestigationPlaybook | None,
     candidate: InvestigationPlaybook,
-    feedback_counts: dict[str, int],
+    cases: list[PlaybookReplayCase],
 ) -> ShadowReplayReport:
-    """Validate a candidate playbook against bounded P3 metrics and non-duplication invariants."""
+    """Validate a candidate playbook on observed historical outcomes and non-duplication rules."""
     reasons: list[str] = []
     keys = [(r.metric_id, r.direction, r.min_severity) for r in candidate.rules]
     if len(set(keys)) != len(keys):
         reasons.append("duplicate_playbook_trigger")
     if baseline is not None and digest(baseline) == digest(candidate):
         reasons.append("no_playbook_change")
-    base_rules = len(baseline.rules) if baseline else 0
-    cand_rules = len(candidate.rules)
-    useful = feedback_counts.get("useful_incident", 0) + feedback_counts.get(
-        "insufficient_context", 0
+    if not cases:
+        reasons.append("empty_replay_set")
+    base_metrics = evaluate_playbook_cases(cases, baseline)
+    cand_metrics = evaluate_playbook_cases(cases, candidate)
+    base_f1 = base_metrics.f1 or 0.0
+    cand_f1 = cand_metrics.f1 or 0.0
+    if cand_metrics.fp > base_metrics.fp:
+        reasons.append("false_positives_regressed")
+    if cand_metrics.fn > base_metrics.fn and cand_f1 <= base_f1:
+        reasons.append("missed_incidents_regressed")
+    improved = (cand_f1 > base_f1) or (
+        cand_f1 == base_f1
+        and (cand_metrics.fp < base_metrics.fp or cand_metrics.fn < base_metrics.fn)
     )
-    base_metrics = _metrics_from_counts(base_rules, 0, 0, max(0, cand_rules - base_rules))
-    cand_metrics = _metrics_from_counts(cand_rules, 0, useful, 0)
+    if cases and not improved:
+        reasons.append("no_measurable_gain")
     return _seal_replay(
         ShadowReplayReport(
             kind="investigation_playbook",
@@ -476,6 +647,20 @@ _DOMAIN_PLAYBOOK_TEMPLATES: dict[DomainName, list[tuple[str, PlaybookRule]]] = {
                 direction="decrease",
                 min_severity="warning",
                 follow_up_metrics=["billing_collected", "billing_refunded"],
+                steps=[
+                    InvestigationStep(
+                        step_kind="metric", metric_id="billing_collected", condition="always"
+                    ),
+                    InvestigationStep(
+                        step_kind="metric", metric_id="billing_refunded", condition="always"
+                    ),
+                    InvestigationStep(
+                        step_kind="metric",
+                        metric_id="billing_retry_invoices",
+                        condition="on_unresolved",
+                    ),
+                    InvestigationStep(step_kind="document", condition="on_unresolved"),
+                ],
                 background_question="核对当期支付失败重试、退款冲销及未结发票记录",
             ),
         ),
@@ -519,6 +704,7 @@ def reflect_playbook(
     current: InvestigationPlaybook | None,
     *,
     domain: DomainName | None = None,
+    cases: list[PlaybookReplayCase] | None = None,
 ) -> EvolutionProposalSpec:
     """Distill a bounded P3-only investigation playbook from observed inbox feedback."""
     delivery_ids = [UUID(str(row["delivery_id"])) for row in feedback_rows[:32]]
@@ -526,12 +712,40 @@ def reflect_playbook(
     existing = {(r.metric_id, r.direction, r.min_severity) for r in rules}
     target_domain = domain or _infer_playbook_domain(feedback_rows, current)
     added: list[str] = []
-    for title, rule in _DOMAIN_PLAYBOOK_TEMPLATES[target_domain]:
-        key = (rule.metric_id, rule.direction, rule.min_severity)
-        if key not in existing:
-            rules.append(rule)
-            existing.add(key)
-            added.append(title)
+    if cases:
+        negative_keys = {(c.metric_id, c.direction) for c in cases if not c.expected_followup}
+        for case in cases:
+            if not case.expected_followup or (case.metric_id, case.direction) in negative_keys:
+                continue
+            key = (case.metric_id, case.direction, "warning")
+            if key not in existing:
+                followups = [case.metric_id]
+                if case.metric_id == "paid_invoice_revenue":
+                    followups.append("subscription_churn")
+                elif case.metric_id == "subscription_churn":
+                    followups.append("paid_invoice_revenue")
+                elif case.metric_id == "pos_receipt_less_refunds":
+                    followups.append("pos_refund_total")
+                elif case.metric_id == "billing_collected":
+                    followups.append("billing_refunded")
+                rules.append(
+                    PlaybookRule(
+                        metric_id=case.metric_id,
+                        direction=case.direction,
+                        min_severity="warning",
+                        follow_up_metrics=followups,
+                        background_question="核对异常窗口内的已授权运营变更或业务背景说明",
+                    )
+                )
+                existing.add(key)
+                added.append(f"{case.metric_id}({case.direction})联查规则")
+    else:
+        for title, rule in _DOMAIN_PLAYBOOK_TEMPLATES[target_domain]:
+            key = (rule.metric_id, rule.direction, rule.min_severity)
+            if key not in existing:
+                rules.append(rule)
+                existing.add(key)
+                added.append(title)
     playbook = InvestigationPlaybook(
         playbook_id=(
             current.playbook_id
@@ -554,6 +768,418 @@ def reflect_playbook(
         rationale=rationale,
         evidence_delivery_ids=delivery_ids,
         playbook=playbook,
+    )
+
+
+def load_signal_params_version(conn, owner: str, version: int) -> DetectorParams:
+    """Load an immutable historical or active DetectorParams version for signal reproduction."""
+    if version == 0:
+        return DEFAULT_P13_PARAMS
+    row = (
+        execute(
+            conn,
+            "SELECT spec,spec_sha256 FROM execution.p17_policy_versions "
+            "WHERE owner=:owner AND kind='signal_policy' AND version=:version",
+            owner=owner,
+            version=version,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None or digest(row["spec"]) != row["spec_sha256"]:
+        deny("P17_CORRUPT", "Pinned signal policy version is missing or tampered")
+    return DetectorParams.model_validate_json(json_value(row["spec"]))
+
+
+def list_playbook_versions(conn, owner: str) -> list[tuple[int, InvestigationPlaybook | None]]:
+    """Return all immutable playbook versions (active first, plus v0 None) for resume matching."""
+    rows = (
+        execute(
+            conn,
+            "SELECT version,status,spec,spec_sha256 FROM execution.p17_policy_versions "
+            "WHERE owner=:owner AND kind='investigation_playbook' "
+            "ORDER BY (status = 'active') DESC, version DESC",
+            owner=owner,
+        )
+        .mappings()
+        .all()
+    )
+    versions: list[tuple[int, InvestigationPlaybook | None]] = []
+    for row in rows:
+        if digest(row["spec"]) != row["spec_sha256"]:
+            deny("P17_CORRUPT", "Stored investigation playbook hash differs")
+        versions.append(
+            (
+                int(row["version"]),
+                InvestigationPlaybook.model_validate_json(json_value(row["spec"])),
+            )
+        )
+    versions.append((0, None))
+    return versions
+
+
+def _step_name(step: InvestigationStep) -> str:
+    return step.metric_id if step.step_kind == "metric" and step.metric_id else "document"
+
+
+def evaluate_investigation_order(
+    cases: list[InvestigationOrderCase], playbook: InvestigationPlaybook | None
+) -> OrderEvalMetrics:
+    """Simulate staged playbook steps; measure conclusion rate, latency and tool calls."""
+    if not cases:
+        return OrderEvalMetrics(
+            verified_conclusion_rate=0.0,
+            avg_latency_ms=0.0,
+            avg_tool_calls=0.0,
+            resolved_cases=0,
+            total_cases=0,
+        )
+    rank = {"warning": 1, "critical": 2}
+    resolved = 0
+    total_latency = 0
+    total_tools = 0
+    for case in cases:
+        matched = None
+        if playbook is not None:
+            for rule in playbook.rules:
+                if (
+                    rule.metric_id == case.metric_id
+                    and rule.direction in {"any", case.direction}
+                    and rank[case.severity] >= rank[rule.min_severity]
+                ):
+                    matched = rule
+                    break
+        if matched is None:
+            continue
+        steps = (
+            list(matched.steps)
+            if matched.steps
+            else [
+                InvestigationStep(step_kind="metric", metric_id=m, condition="always")
+                for m in matched.follow_up_metrics
+            ]
+        )
+        targets = set(case.resolving_steps)
+        found = False
+        # Phase 1: run always / on_critical steps in declared priority order (stop once resolved)
+        for step in steps:
+            if step.condition == "on_unresolved":
+                continue
+            if step.condition == "on_critical" and case.severity != "critical":
+                continue
+            name = _step_name(step)
+            total_latency += case.step_latency_ms.get(name, 200)
+            total_tools += case.step_tool_calls.get(name, 1)
+            if name in targets:
+                found = True
+                break
+        # Phase 2: only if unresolved, run on_unresolved steps in declared order
+        if not found:
+            for step in steps:
+                if step.condition != "on_unresolved":
+                    continue
+                name = _step_name(step)
+                total_latency += case.step_latency_ms.get(name, 200)
+                total_tools += case.step_tool_calls.get(name, 1)
+                if name in targets:
+                    found = True
+                    break
+        if found:
+            resolved += 1
+    n = len(cases)
+    return OrderEvalMetrics(
+        verified_conclusion_rate=round(resolved / n, 6),
+        avg_latency_ms=round(total_latency / n, 2),
+        avg_tool_calls=round(total_tools / n, 4),
+        resolved_cases=resolved,
+        total_cases=n,
+    )
+
+
+def shadow_replay_investigation_order(
+    cases: list[InvestigationOrderCase],
+    baseline: InvestigationPlaybook | None,
+    candidate: InvestigationPlaybook,
+) -> tuple[ShadowReplayReport, dict]:
+    """Gate step-order evolution on conclusion rate non-regression + efficiency/conclusion gain."""
+    reasons: list[str] = []
+    keys = [(r.metric_id, r.direction, r.min_severity) for r in candidate.rules]
+    if len(set(keys)) != len(keys):
+        reasons.append("duplicate_playbook_trigger")
+    if baseline is not None and digest(baseline) == digest(candidate):
+        reasons.append("no_playbook_change")
+    if not cases:
+        reasons.append("empty_replay_set")
+    base = evaluate_investigation_order(cases, baseline)
+    cand = evaluate_investigation_order(cases, candidate)
+    if cand.verified_conclusion_rate < base.verified_conclusion_rate:
+        reasons.append("conclusion_rate_regressed")
+    better_rate = cand.verified_conclusion_rate > base.verified_conclusion_rate
+    better_efficiency = cand.verified_conclusion_rate == base.verified_conclusion_rate and (
+        cand.avg_tool_calls < base.avg_tool_calls or cand.avg_latency_ms < base.avg_latency_ms
+    )
+    if cases and not (better_rate or better_efficiency):
+        reasons.append("no_measurable_gain")
+    report = _seal_replay(
+        ShadowReplayReport(
+            kind="investigation_playbook",
+            baseline=_metrics_from_counts(
+                base.resolved_cases, 0, 0, base.total_cases - base.resolved_cases
+            ),
+            candidate=_metrics_from_counts(
+                cand.resolved_cases, 0, 0, cand.total_cases - cand.resolved_cases
+            ),
+            gate_passed=not reasons,
+            gate_reasons=reasons,
+            safety_violations=0,
+        )
+    )
+    details = {"baseline": base.model_dump(mode="json"), "candidate": cand.model_dump(mode="json")}
+    return report, details
+
+
+def reflect_investigation_order(
+    cases: list[InvestigationOrderCase],
+    current: InvestigationPlaybook | None,
+) -> EvolutionProposalSpec:
+    """Reorder investigation steps by observed hit-rate/cost ratio; demote rare steps on-demand."""
+    grouped: dict[tuple[str, str], list[InvestigationOrderCase]] = {}
+    for case in cases:
+        grouped.setdefault((case.metric_id, case.direction), []).append(case)
+    rules: list[PlaybookRule] = []
+    notes: list[str] = []
+    for (metric_id, direction), group in sorted(grouped.items()):
+        hits: dict[str, int] = {}
+        cost: dict[str, list[int]] = {}
+        for c in group:
+            for s in c.resolving_steps:
+                hits[s] = hits.get(s, 0) + 1
+                cost.setdefault(s, []).append(c.step_tool_calls.get(s, 1))
+        ranked = sorted(
+            hits,
+            key=lambda s: (-(hits[s] / max(1.0, sum(cost[s]) / len(cost[s]))), -hits[s], s),
+        )[:6]
+        steps: list[InvestigationStep] = []
+        followups: list[str] = []
+        for idx, name in enumerate(ranked):
+            cond = "always" if idx < 2 and name != "document" else "on_unresolved"
+            if name == "document":
+                steps.append(InvestigationStep(step_kind="document", condition=cond))
+            else:
+                steps.append(InvestigationStep(step_kind="metric", metric_id=name, condition=cond))
+                if len(followups) < 4:
+                    followups.append(name)
+        if not followups:
+            followups = [metric_id]
+        rules.append(
+            PlaybookRule(
+                metric_id=metric_id,
+                direction=direction,
+                min_severity="warning",
+                follow_up_metrics=followups,
+                steps=steps,
+                background_question="按高频低成本顺序核对已验证指标，未定位根因时再按需查文档与重试记录",
+            )
+        )
+        notes.append(f"{metric_id}({direction})按 {' → '.join(ranked)} 排序")
+    if not rules:
+        deny("P17_NO_FEEDBACK", "No historical investigation traces available for ordering")
+    playbook = InvestigationPlaybook(
+        playbook_id=current.playbook_id if current else "proactive_ordered_playbook",
+        rules=rules[:8],
+    )
+    return EvolutionProposalSpec(
+        kind="investigation_playbook",
+        rationale="优化调查步骤顺序：" + "；".join(notes),
+        playbook=playbook,
+    )
+
+
+def evaluate_delivery_cases(
+    cases: list[DeliveryReplayCase], policy: DeliveryPolicyParams
+) -> tuple[ReplayMetrics, int]:
+    """Run P15 state_reason() over historical notification cases; return (metrics, critical_fn)."""
+    anchor = datetime(2025, 6, 2, 12, 0, tzinfo=UTC)
+    window = date(2025, 6, 2)
+    tp = fp = tn = fn = critical_fn = 0
+    for case in cases:
+        latest = None
+        if case.minutes_since_last is not None:
+            latest = {
+                "latest_window": window,
+                "last_delivery": anchor - timedelta(minutes=case.minutes_since_last),
+                "last_severity": case.last_severity or "warning",
+            }
+        reason = state_reason(
+            latest,
+            case.recent_count,
+            case.pending_count,
+            now=anchor,
+            window=window,
+            severity=case.severity,
+            policy=policy,
+        )
+        delivered = reason is None
+        if delivered and case.user_acknowledged:
+            tp += 1
+        elif delivered and not case.user_acknowledged:
+            fp += 1
+        elif not delivered and not case.user_acknowledged:
+            tn += 1
+        else:
+            fn += 1
+            if case.severity == "critical":
+                critical_fn += 1
+    return _metrics_from_counts(tp, fp, tn, fn), critical_fn
+
+
+def shadow_replay_delivery(
+    cases: list[DeliveryReplayCase],
+    baseline: DeliveryPolicyParams,
+    candidate: DeliveryPolicyParams,
+) -> ShadowReplayReport:
+    """Offline shadow replay for delivery_policy; never suppresses acknowledged critical alerts."""
+    base, base_crit_fn = evaluate_delivery_cases(cases, baseline)
+    cand, cand_crit_fn = evaluate_delivery_cases(cases, candidate)
+    reasons: list[str] = []
+    if not cases:
+        reasons.append("empty_replay_set")
+    if digest(baseline) == digest(candidate):
+        reasons.append("no_policy_change")
+    if cand_crit_fn > base_crit_fn:
+        reasons.append("critical_alert_suppressed")
+    base_f1 = base.f1 or 0.0
+    cand_f1 = cand.f1 or 0.0
+    if cand.fp > base.fp:
+        reasons.append("false_positives_regressed")
+    if cand.fn > base.fn and cand_f1 <= base_f1:
+        reasons.append("missed_incidents_regressed")
+    improved = (cand_f1 > base_f1) or (
+        cand_f1 == base_f1 and (cand.fp < base.fp or cand.fn < base.fn)
+    )
+    if cases and not improved:
+        reasons.append("no_measurable_gain")
+    return _seal_replay(
+        ShadowReplayReport(
+            kind="delivery_policy",
+            baseline=base,
+            candidate=cand,
+            gate_passed=not reasons,
+            gate_reasons=reasons,
+            safety_violations=0,
+        )
+    )
+
+
+def reflect_delivery_policy(
+    cases: list[DeliveryReplayCase], current: DeliveryPolicyParams
+) -> EvolutionProposalSpec:
+    """Bounded reflector adjusting cooldown or warning-only digest from inbox outcomes."""
+    updates: dict = {}
+    notes: list[str] = []
+    ignored_short = [
+        c.minutes_since_last
+        for c in cases
+        if not c.user_acknowledged
+        and c.minutes_since_last is not None
+        and c.minutes_since_last >= current.cooldown_minutes
+    ]
+    if ignored_short:
+        target_cd = min(1440, max(ignored_short) + 5)
+        if target_cd > current.cooldown_minutes:
+            updates["cooldown_minutes"] = target_cd
+            notes.append(f"将同族告警冷却期调整至 {target_cd} 分钟以抑制重复提醒")
+    ignored_warnings = [c for c in cases if c.severity == "warning" and not c.user_acknowledged]
+    acked_warnings = [c for c in cases if c.severity == "warning" and c.user_acknowledged]
+    if ignored_warnings and not acked_warnings and not current.digest_warning_only:
+        updates["digest_warning_only"] = True
+        notes.append("开启低优先级 warning 告警日报汇总，保留 critical 实时推送")
+    candidate = current.model_copy(update=updates) if updates else current
+    rationale = "；".join(notes) if notes else "当前通知记录未发现可验证的限流或汇总改进空间"
+    return EvolutionProposalSpec(
+        kind="delivery_policy",
+        rationale=rationale,
+        delivery_policy=candidate,
+    )
+
+
+def evaluate_alias_cases(
+    cases: list[AliasReplayCase], ranking: MetricAliasRanking | None
+) -> ReplayMetrics:
+    """Measure Top-1 metric candidate acceptance rate against historical user confirmations."""
+    tp = fn = 0
+    for case in cases:
+        ranked = rank_metric_candidates(case.term, case.candidate_metrics, ranking)
+        if ranked and ranked[0] == case.selected_metric_id:
+            tp += 1
+        else:
+            fn += 1
+    return _metrics_from_counts(tp, 0, 0, fn)
+
+
+def shadow_replay_alias(
+    cases: list[AliasReplayCase],
+    baseline: MetricAliasRanking | None,
+    candidate: MetricAliasRanking,
+) -> ShadowReplayReport:
+    """Offline shadow replay for metric_alias_ranking; requires strict Top-1 acceptance gain."""
+    reasons: list[str] = []
+    if not cases:
+        reasons.append("empty_replay_set")
+    if baseline is not None and digest(baseline) == digest(candidate):
+        reasons.append("no_ranking_change")
+    base = evaluate_alias_cases(cases, baseline)
+    cand = evaluate_alias_cases(cases, candidate)
+    if cand.tp <= base.tp:
+        reasons.append("no_measurable_gain")
+    return _seal_replay(
+        ShadowReplayReport(
+            kind="metric_alias_ranking",
+            baseline=base,
+            candidate=cand,
+            gate_passed=not reasons,
+            gate_reasons=reasons,
+            safety_violations=0,
+        )
+    )
+
+
+def reflect_alias_ranking(
+    cases: list[AliasReplayCase], current: MetricAliasRanking | None
+) -> EvolutionProposalSpec:
+    """Distill preferred metric candidate ordering per business term from confirmed selections."""
+    by_term: dict[str, dict[str, int]] = {}
+    canonical_term: dict[str, str] = {}
+    for case in cases:
+        norm = case.term.strip().lower()
+        canonical_term.setdefault(norm, case.term.strip())
+        counts = by_term.setdefault(norm, {})
+        counts[case.selected_metric_id] = counts.get(case.selected_metric_id, 0) + 1
+    rules_map: dict[str, AliasRankingRule] = {}
+    if current is not None:
+        for r in current.rules:
+            rules_map[r.term.strip().lower()] = r
+    changed_terms: list[str] = []
+    for norm, counts in sorted(by_term.items()):
+        ordered = [m for m, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))][:4]
+        new_rule = AliasRankingRule(term=canonical_term[norm], preferred_metrics=ordered)
+        if rules_map.get(norm) != new_rule:
+            rules_map[norm] = new_rule
+            changed_terms.append(canonical_term[norm])
+    rules = list(rules_map.values())[:32]
+    if not rules:
+        deny("P17_NO_FEEDBACK", "No confirmed metric selections available for alias ranking")
+    candidate = MetricAliasRanking(rules=rules)
+    rationale = (
+        f"基于历史人工确认偏好更新 {len(changed_terms)} 个业务问法的候选指标排序："
+        + "、".join(changed_terms[:5])
+        if changed_terms
+        else "当前问法候选排序已与历史人工选择一致"
+    )
+    return EvolutionProposalSpec(
+        kind="metric_alias_ranking",
+        rationale=rationale,
+        alias_ranking=candidate,
     )
 
 
@@ -595,6 +1221,44 @@ def load_active_playbook(conn, owner: str) -> tuple[int, InvestigationPlaybook |
     return int(row["version"]), InvestigationPlaybook.model_validate_json(json_value(row["spec"]))
 
 
+def load_active_delivery_policy(conn, owner: str) -> tuple[int, DeliveryPolicyParams]:
+    """Fail-closed runtime loader for active P17 DeliveryPolicyParams."""
+    row = (
+        execute(
+            conn,
+            "SELECT version,spec,spec_sha256 FROM execution.p17_policy_versions "
+            "WHERE owner=:owner AND kind='delivery_policy' AND status='active'",
+            owner=owner,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        return 0, DEFAULT_P15_DELIVERY_PARAMS
+    if digest(row["spec"]) != row["spec_sha256"]:
+        deny("P17_CORRUPT", "Stored active delivery policy hash differs")
+    return int(row["version"]), DeliveryPolicyParams.model_validate_json(json_value(row["spec"]))
+
+
+def load_active_alias_ranking(conn, owner: str) -> tuple[int, MetricAliasRanking | None]:
+    """Fail-closed runtime loader for active P17 MetricAliasRanking."""
+    row = (
+        execute(
+            conn,
+            "SELECT version,spec,spec_sha256 FROM execution.p17_policy_versions "
+            "WHERE owner=:owner AND kind='metric_alias_ranking' AND status='active'",
+            owner=owner,
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        return 0, None
+    if digest(row["spec"]) != row["spec_sha256"]:
+        deny("P17_CORRUPT", "Stored active metric alias ranking hash differs")
+    return int(row["version"]), MetricAliasRanking.model_validate_json(json_value(row["spec"]))
+
+
 def synthesize_replay_cases(conn, owner: str) -> list[ReplayCase]:
     """Build labeled offline replay cases directly from observed P13 signals + P17 feedback."""
     rows = (
@@ -627,14 +1291,21 @@ def synthesize_replay_cases(conn, owner: str) -> list[ReplayCase]:
         if isinstance(end, str):
             end = date.fromisoformat(end)
         label = row["label"]
+        window_values = body.get("window_values")
         if metric_id == "subscription_churn":
-            base_n = max(0, min(100, round(Decimal(baseline) * 100)))
-            curr_n = max(0, min(100, round(Decimal(current) * 100)))
-            vals = [str(base_n), str(base_n), str(base_n), str(curr_n)]
+            if isinstance(window_values, list) and len(window_values) == 4:
+                vals = [str(v) for v in window_values]
+            else:
+                base_n = max(0, min(100, round(Decimal(baseline) * 100)))
+                curr_n = max(0, min(100, round(Decimal(current) * 100)))
+                vals = [str(base_n), str(base_n), str(base_n), str(curr_n)]
             denom = 100
             unit = "CNY"
         else:
-            vals = [str(baseline), str(baseline), str(baseline), str(current)]
+            if isinstance(window_values, list) and len(window_values) == 4:
+                vals = [str(v) for v in window_values]
+            else:
+                vals = [str(baseline), str(baseline), str(baseline), str(current)]
             denom = None
             raw_unit = comp.get("unit")
             unit = raw_unit if raw_unit in ("CNY", "USD") else "CNY"
@@ -649,6 +1320,118 @@ def synthesize_replay_cases(conn, owner: str) -> list[ReplayCase]:
                 expected_incident=label
                 in {"useful_incident", "missed_drift", "insufficient_context"},
                 calendar_event=label == "false_positive_calendar",
+            )
+        )
+    return cases
+
+
+def synthesize_playbook_cases(conn, owner: str) -> list[PlaybookReplayCase]:
+    """Build host-trusted playbook replay cases from observed P13 signals + P17 feedback."""
+    rows = (
+        execute(
+            conn,
+            "SELECT f.delivery_id, f.label, s.body "
+            "FROM execution.p17_signal_feedback f "
+            "JOIN execution.p15_outbox o ON o.owner = f.owner AND o.id = f.delivery_id "
+            "JOIN execution.p13_signal_events s "
+            "  ON s.owner = f.owner AND s.signal_id = o.receipt->>'signal_id' "
+            "WHERE f.owner = :owner "
+            "ORDER BY f.recorded_at DESC LIMIT 64",
+            owner=owner,
+        )
+        .mappings()
+        .all()
+    )
+    cases: list[PlaybookReplayCase] = []
+    for row in rows:
+        body = row["body"]
+        metric_id = body.get("metric_id")
+        direction = body.get("direction")
+        severity = body.get("severity")
+        if (
+            (metric_id not in CURRENCY_METRICS and metric_id != "subscription_churn")
+            or direction not in ("increase", "decrease")
+            or severity not in ("warning", "critical")
+        ):
+            continue
+        label = row["label"]
+        cases.append(
+            PlaybookReplayCase(
+                case_id=f"pb-{str(row['delivery_id'])[:12]}",
+                metric_id=metric_id,
+                direction=direction,
+                severity=severity,
+                expected_followup=label in {"useful_incident", "insufficient_context"},
+            )
+        )
+    return cases
+
+
+def synthesize_delivery_cases(conn, owner: str) -> list[DeliveryReplayCase]:
+    """Build host-trusted delivery replay cases from P15 outbox + inbox user actions."""
+    rows = (
+        execute(
+            conn,
+            "SELECT o.id, o.family_key, o.severity, COALESCE(o.sent_at, o.created_at) AS ts, "
+            "       i.state "
+            "FROM execution.p15_outbox o "
+            "JOIN execution.p15_inbox i USING (owner, id) "
+            "WHERE o.owner = :owner AND o.status = 'sent' "
+            "AND i.state IN ('acknowledged', 'ignored') "
+            "ORDER BY ts ASC LIMIT 64",
+            owner=owner,
+        )
+        .mappings()
+        .all()
+    )
+    last_by_family: dict[str, tuple[datetime, str]] = {}
+    cases: list[DeliveryReplayCase] = []
+    for row in rows:
+        fam = str(row["family_key"])
+        ts = row["ts"]
+        prev = last_by_family.get(fam)
+        mins = None
+        last_sev = None
+        if prev is not None:
+            mins = max(0, min(10080, int((ts - prev[0]).total_seconds() // 60)))
+            last_sev = prev[1]
+        last_by_family[fam] = (ts, row["severity"])
+        cases.append(
+            DeliveryReplayCase(
+                case_id=f"del-{str(row['id'])[:12]}",
+                severity=row["severity"],
+                minutes_since_last=mins,
+                last_severity=last_sev,
+                user_acknowledged=row["state"] == "acknowledged",
+            )
+        )
+    return cases
+
+
+def synthesize_alias_cases(conn, owner: str) -> list[AliasReplayCase]:
+    """Build host-trusted metric-selection replay cases from confirmed user selections."""
+    rows = (
+        execute(
+            conn,
+            "SELECT event_id, term, selected_metric_id, candidate_metrics "
+            "FROM execution.p17_metric_selection_feedback "
+            "WHERE owner = :owner ORDER BY recorded_at DESC LIMIT 128",
+            owner=owner,
+        )
+        .mappings()
+        .all()
+    )
+    cases: list[AliasReplayCase] = []
+    for row in rows:
+        cands = list(row["candidate_metrics"] or [])
+        if not cands or row["selected_metric_id"] not in cands:
+            continue
+        cases.append(
+            AliasReplayCase(
+                case_id=f"sel-{row['event_id']}",
+                term=row["term"],
+                candidate_metrics=cands,
+                selected_metric_id=row["selected_metric_id"],
             )
         )
     return cases
@@ -721,38 +1504,104 @@ class EvolutionService:
             json_value(row["spec"])
         )
 
-    def record_feedback(self, actor: str, delivery_id: UUID, body: SignalFeedbackInput) -> dict:
+    def _active_delivery_policy(self, conn) -> tuple[int, DeliveryPolicyParams]:
+        row = self._active_row(conn, "delivery_policy")
+        if row is None:
+            return 0, DEFAULT_P15_DELIVERY_PARAMS
+        return int(row["version"]), DeliveryPolicyParams.model_validate_json(
+            json_value(row["spec"])
+        )
+
+    def _active_alias_ranking(self, conn) -> tuple[int, MetricAliasRanking | None]:
+        row = self._active_row(conn, "metric_alias_ranking")
+        if row is None:
+            return 0, None
+        return int(row["version"]), MetricAliasRanking.model_validate_json(json_value(row["spec"]))
+
+    def record_metric_selection(self, actor: str, body: MetricSelectionInput) -> dict:
         with self.store.transaction() as conn:
             self.store.active_session(conn, actor)
             self._lock(conn)
-            exists = execute(
-                conn,
-                "SELECT 1 FROM execution.p15_inbox WHERE owner=:owner AND id=:id",
-                owner=self.owner,
-                id=str(delivery_id),
-            ).first()
-            if not exists:
-                deny("P17_NOT_FOUND", "Inbox notification does not exist for this owner")
             row = (
                 execute(
                     conn,
-                    "INSERT INTO execution.p17_signal_feedback "
-                    "(owner,delivery_id,label,note,actor_sha256,recorded_at) "
-                    "VALUES (:owner,:id,:label,:note,:actor,:now) "
-                    "ON CONFLICT (owner,delivery_id) DO UPDATE SET "
-                    "label=EXCLUDED.label,note=EXCLUDED.note,"
-                    "actor_sha256=EXCLUDED.actor_sha256,recorded_at=EXCLUDED.recorded_at "
-                    "RETURNING delivery_id,label,note,recorded_at",
+                    "INSERT INTO execution.p17_metric_selection_feedback "
+                    "(owner,term,selected_metric_id,candidate_metrics,actor_sha256,recorded_at) "
+                    "VALUES (:owner,:term,:selected,CAST(:cands AS jsonb),:actor,:now) "
+                    "RETURNING event_id,term,selected_metric_id,candidate_metrics,recorded_at",
                     owner=self.owner,
-                    id=str(delivery_id),
-                    label=body.label,
-                    note=body.note,
+                    term=body.term.strip(),
+                    selected=body.selected_metric_id,
+                    cands=json_value(body.candidate_metrics),
                     actor=self._actor_hash(actor),
                     now=db_now(conn),
                 )
                 .mappings()
                 .one()
             )
+            return {
+                "event_id": int(row["event_id"]),
+                "term": row["term"],
+                "selected_metric_id": row["selected_metric_id"],
+                "candidate_metrics": list(row["candidate_metrics"]),
+                "recorded_at": row["recorded_at"].isoformat(),
+            }
+
+    def record_feedback(self, actor: str, delivery_id: UUID, body: SignalFeedbackInput) -> dict:
+        from datapilot.operations.delivery import Delivery
+
+        delivery = Delivery(self.store, self.settings)
+        with self.store.transaction() as conn:
+            self.store.active_session(conn, actor)
+            self._lock(conn)
+            outbox_row = delivery.row(conn, delivery_id)
+            receipt = (
+                delivery.read_receipt(outbox_row)
+                if outbox_row and outbox_row["status"] == "sent"
+                else None
+            )
+            with delivery.current(conn, receipt) as valid:
+                now = db_now(conn)
+                if (
+                    not valid
+                    or outbox_row["expires_at"] <= now
+                    or not delivery.subscribed(delivery.preference(conn), now)
+                ):
+                    deny("P17_NOT_FOUND", "No currently authorized local notification")
+                item = (
+                    execute(
+                        conn,
+                        "SELECT i.id,p.expires_at FROM execution.p15_inbox i "
+                        "JOIN execution.p15_action_proposals p USING(owner,id) "
+                        "WHERE i.owner=:owner AND i.id=:id FOR SHARE OF i",
+                        owner=self.owner,
+                        id=str(delivery_id),
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                if item is None or item["expires_at"] <= db_now(conn):
+                    deny("P17_NOT_FOUND", "The notification has expired")
+                row = (
+                    execute(
+                        conn,
+                        "INSERT INTO execution.p17_signal_feedback "
+                        "(owner,delivery_id,label,note,actor_sha256,recorded_at) "
+                        "VALUES (:owner,:id,:label,:note,:actor,:now) "
+                        "ON CONFLICT (owner,delivery_id) DO UPDATE SET "
+                        "label=EXCLUDED.label,note=EXCLUDED.note,"
+                        "actor_sha256=EXCLUDED.actor_sha256,recorded_at=EXCLUDED.recorded_at "
+                        "RETURNING delivery_id,label,note,recorded_at",
+                        owner=self.owner,
+                        id=str(delivery_id),
+                        label=body.label,
+                        note=body.note,
+                        actor=self._actor_hash(actor),
+                        now=db_now(conn),
+                    )
+                    .mappings()
+                    .one()
+                )
             return {
                 "delivery_id": str(row["delivery_id"]),
                 "label": row["label"],
@@ -765,6 +1614,8 @@ class EvolutionService:
             self.store.active_session(conn, actor)
             sig_v, sig_params = self._active_signal_params(conn)
             pb_v, pb = self._active_playbook(conn)
+            del_v, del_policy = self._active_delivery_policy(conn)
+            alias_v, alias_rank = self._active_alias_ranking(conn)
             rows = (
                 execute(
                     conn,
@@ -808,6 +1659,14 @@ class EvolutionService:
                         "version": pb_v,
                         "spec": pb.model_dump(mode="json") if pb else None,
                     },
+                    "delivery_policy": {
+                        "version": del_v,
+                        "spec": del_policy.model_dump(mode="json"),
+                    },
+                    "metric_alias_ranking": {
+                        "version": alias_v,
+                        "spec": alias_rank.model_dump(mode="json") if alias_rank else None,
+                    },
                 },
                 "proposals": proposals,
             }
@@ -850,7 +1709,8 @@ class EvolutionService:
             ]
             if request.kind == "signal_policy":
                 base_version, current_params = self._active_signal_params(conn)
-                cases = request.replay_cases or synthesize_replay_cases(conn, self.owner)
+                # Host-fixed replay set: untrusted request replay_cases never override DB truth.
+                cases = synthesize_replay_cases(conn, self.owner)
                 if request.candidate_params is not None:
                     spec = EvolutionProposalSpec(
                         kind="signal_policy",
@@ -863,8 +1723,9 @@ class EvolutionService:
                 else:
                     spec = reflect_signal_policy(feedback_rows, cases, current_params)
                 replay = shadow_replay_signal(cases, current_params, spec.detector_params)
-            else:
+            elif request.kind == "investigation_playbook":
                 base_version, current_pb = self._active_playbook(conn)
+                pb_cases = synthesize_playbook_cases(conn, self.owner)
                 if request.candidate_playbook is not None:
                     spec = EvolutionProposalSpec(
                         kind="investigation_playbook",
@@ -875,11 +1736,32 @@ class EvolutionService:
                         playbook=request.candidate_playbook,
                     )
                 else:
-                    spec = reflect_playbook(feedback_rows, current_pb)
-                counts: dict[str, int] = {}
-                for r in feedback_rows:
-                    counts[r["label"]] = counts.get(r["label"], 0) + 1
-                replay = shadow_replay_playbook(current_pb, spec.playbook, counts)
+                    spec = reflect_playbook(feedback_rows, current_pb, cases=pb_cases)
+                replay = shadow_replay_playbook(current_pb, spec.playbook, pb_cases)
+            elif request.kind == "delivery_policy":
+                base_version, current_del = self._active_delivery_policy(conn)
+                del_cases = synthesize_delivery_cases(conn, self.owner)
+                if request.candidate_delivery_policy is not None:
+                    spec = EvolutionProposalSpec(
+                        kind="delivery_policy",
+                        rationale="宿主提交的受限通知限流与汇总策略候选",
+                        delivery_policy=request.candidate_delivery_policy,
+                    )
+                else:
+                    spec = reflect_delivery_policy(del_cases, current_del)
+                replay = shadow_replay_delivery(del_cases, current_del, spec.delivery_policy)
+            else:
+                base_version, current_alias = self._active_alias_ranking(conn)
+                alias_cases = synthesize_alias_cases(conn, self.owner)
+                if request.candidate_alias_ranking is not None:
+                    spec = EvolutionProposalSpec(
+                        kind="metric_alias_ranking",
+                        rationale="宿主提交的业务问法候选排序更新",
+                        alias_ranking=request.candidate_alias_ranking,
+                    )
+                else:
+                    spec = reflect_alias_ranking(alias_cases, current_alias)
+                replay = shadow_replay_alias(alias_cases, current_alias, spec.alias_ranking)
 
             proposal_id = str(uuid4())
             proposal_dict = spec.model_dump(mode="json")
@@ -938,11 +1820,13 @@ class EvolutionService:
                 deny("P17_VERSION_CONFLICT", "Active policy version changed; replay again")
 
             spec = EvolutionProposalSpec.model_validate_json(json_value(row["proposal"]))
-            payload = (
-                spec.detector_params.model_dump(mode="json")
-                if kind == "signal_policy"
-                else spec.playbook.model_dump(mode="json")
-            )
+            payload_obj = {
+                "signal_policy": spec.detector_params,
+                "investigation_playbook": spec.playbook,
+                "delivery_policy": spec.delivery_policy,
+                "metric_alias_ranking": spec.alias_ranking,
+            }[kind]
+            payload = payload_obj.model_dump(mode="json")
             max_version = execute(
                 conn,
                 "SELECT COALESCE(MAX(version), 0) FROM execution.p17_policy_versions "

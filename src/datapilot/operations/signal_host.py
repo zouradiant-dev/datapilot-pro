@@ -69,7 +69,12 @@ class SnapshotResolver:
 
     @asynccontextmanager
     async def resolve(
-        self, policy: SignalPolicy, end: date, *, params: DetectorParams | None = None
+        self,
+        policy: SignalPolicy,
+        end: date,
+        *,
+        params: DetectorParams | None = None,
+        detector_version: int = 0,
     ):
         from datapilot.operations.evolution import load_active_signal_params
 
@@ -115,11 +120,11 @@ class SnapshotResolver:
             ).scalar_one()
             grant_hash, generation = grant["payload_hash"], str(grant["cache_generation"])
             if params is None:
-                detector_version, active_params = load_active_signal_params(
+                resolved_version, active_params = load_active_signal_params(
                     conn, self.store.policy.owner
                 )
             else:
-                detector_version, active_params = 0, params
+                resolved_version, active_params = detector_version, params
         requests = tuple(
             MetricRequest(
                 goal_id=f"p13_{policy.metric_id}_{window.end_exclusive:%Y%m%d}",
@@ -167,7 +172,7 @@ class SnapshotResolver:
                 generation,
                 requests,
                 detector_params=active_params,
-                detector_version=detector_version,
+                detector_version=resolved_version,
             )
             with self.store.transaction() as conn:
                 self.recheck(conn, policy, snapshot)
@@ -238,7 +243,7 @@ async def _verified_window(tools, context, request, link):
     )
 
 
-def build_signal(owner, policy, snapshot, comparison, references):
+def build_signal(owner, policy, snapshot, comparison, references, *, window_values=None):
     identity = {
         field: getattr(policy, field)
         for field in (
@@ -264,6 +269,7 @@ def build_signal(owner, policy, snapshot, comparison, references):
     return SignalEvent(
         **identity,
         signal_id=key,
+        detector_version=snapshot.detector_version,
         policy_id=policy.policy_id,
         approval_sha256=digest(policy),
         watermark=policy.watermark,
@@ -271,12 +277,15 @@ def build_signal(owner, policy, snapshot, comparison, references):
         severity=comparison.severity,
         comparison=comparison,
         references=references,
+        window_values=window_values,
     )
 
 
-def _record(resolver, conn, policy, snapshot, comparison, references):
+def _record(resolver, conn, policy, snapshot, comparison, references, *, window_values=None):
     owner = resolver.store.policy.owner
-    event = build_signal(owner, policy, snapshot, comparison, references)
+    event = build_signal(
+        owner, policy, snapshot, comparison, references, window_values=window_values
+    )
     key = event.signal_id
     body = event.model_dump(mode="json")
     inserted = execute(
@@ -304,11 +313,23 @@ async def detect(resolver, policy, end, links):
             ]
         values, references = zip(*pairs, strict=True)
         comparison = compare(policy.metric_id, list(values), params=snapshot.detector_params)
+        win_vals = [
+            str(v.numerator) if policy.metric_id == "subscription_churn" else str(v.value)
+            for v in values
+        ]
         with resolver.store.transaction() as conn:
             resolver.recheck(conn, policy, snapshot)
             if comparison.severity is None:
                 return Detection(status="normal", comparison=comparison)
-            return _record(resolver, conn, policy, snapshot, comparison, list(references))
+            return _record(
+                resolver,
+                conn,
+                policy,
+                snapshot,
+                comparison,
+                list(references),
+                window_values=win_vals,
+            )
     except Held as exc:
         return Detection(status=exc.status, reason=exc.reason)
     except AgentFailure as exc:

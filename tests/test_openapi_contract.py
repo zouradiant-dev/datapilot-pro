@@ -28,6 +28,28 @@ class _StubService:
         pass
 
 
+_HTTP_PHRASE_SYNONYMS = {
+    "Request Entity Too Large": "Content Too Large",
+    "Unprocessable Entity": "Unprocessable Content",
+}
+
+
+def _normalize_http_phrases(node):
+    """Normalize Python 3.11 vs 3.13 RFC 9110 HTTPStatus phrase differences in OpenAPI."""
+    if isinstance(node, dict):
+        return {
+            k: (
+                _HTTP_PHRASE_SYNONYMS.get(v, v)
+                if k == "description" and isinstance(v, str)
+                else _normalize_http_phrases(v)
+            )
+            for k, v in node.items()
+        }
+    if isinstance(node, list):
+        return [_normalize_http_phrases(item) for item in node]
+    return node
+
+
 def test_committed_openapi_snapshot_matches_registered_v1_routes(monkeypatch, tmp_path):
     monkeypatch.setattr(web, "WebStore", _StubStore)
     monkeypatch.setattr(web, "ProductService", _StubService)
@@ -45,4 +67,4 @@ def test_committed_openapi_snapshot_matches_registered_v1_routes(monkeypatch, tm
     )
     snapshot_path = Path(__file__).resolve().parents[1] / "docs/api-v1-openapi.json"
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
-    assert app.openapi() == snapshot
+    assert _normalize_http_phrases(app.openapi()) == _normalize_http_phrases(snapshot)

@@ -8,6 +8,7 @@ from fastapi import Header, Request
 from datapilot.operations.delivery import ApprovalRecord, Delivery, InboxFeedback, PreferencesUpdate
 from datapilot.operations.evolution import (
     EvolutionService,
+    MetricSelectionInput,
     PromoteDecision,
     ProposeRequest,
     RollbackRequest,
@@ -75,3 +76,7 @@ def register_delivery_routes(app, service):
     @app.post("/api/v1/proactive/evolution/rollback")
     def evolution_rollback(request: Request, body: RollbackRequest):
         return evolution().rollback(request.state.actor_session_hash, body)
+
+    @app.post("/api/v1/proactive/evolution/metric-selections")
+    def evolution_metric_selection(request: Request, body: MetricSelectionInput):
+        return evolution().record_metric_selection(request.state.actor_session_hash, body)

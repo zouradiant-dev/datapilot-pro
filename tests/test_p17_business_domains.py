@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 
 from datapilot.operations.evolution import (
+    PlaybookReplayCase,
     ReplayCase,
     default_domain_playbook,
     evaluate_signal_cases,
@@ -163,7 +164,19 @@ def test_drycleaning_pos_signal_evolution_and_playbook():
     pb_proposal = reflect_playbook(feedback, None)
     assert pb_proposal.playbook is not None
     assert pb_proposal.playbook.playbook_id == "proactive_drycleaning_playbook"
-    assert shadow_replay_playbook(None, pb_proposal.playbook, {"useful_incident": 1}).gate_passed
+    assert shadow_replay_playbook(
+        None,
+        pb_proposal.playbook,
+        [
+            PlaybookReplayCase(
+                case_id="pos-pb-1",
+                metric_id="pos_receipt_less_refunds",
+                direction="decrease",
+                severity="warning",
+                expected_followup=True,
+            )
+        ],
+    ).gate_passed
     matched = match_playbook(
         pb_proposal.playbook, _signal_event("pos_receipt_less_refunds", "decrease", "warning")
     )
