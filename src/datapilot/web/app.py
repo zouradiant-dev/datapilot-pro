@@ -35,9 +35,12 @@ from datapilot.web.contracts import (
     DocumentIngested,
     ErrorResponse,
     HealthView,
+    IdempotencyKey,
     ImportUpload,
     MetricFact,
     MetricReview,
+    ModelProfileSelect,
+    ModelProfilesView,
     ReportView,
     SchemaReview,
     SemanticReview,
@@ -50,6 +53,8 @@ from datapilot.web.contracts import (
 )
 from datapilot.web.delivery_routes import register_delivery_routes
 from datapilot.web.drycleaning_routes import register_drycleaning_routes, require_local
+from datapilot.web.profiles import ModelProfileCatalog
+from datapilot.web.profiles import require_local as require_local_profiles
 from datapilot.web.request_limit import RequestLimiter
 from datapilot.web.service import ProductService, preview, public_schema, report_view
 from datapilot.web.service_observation import observe_admission, observe_pending
@@ -69,9 +74,14 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
         store = WebStore(management_url("web"), policy)
     policy = store.policy
     limiter = RequestLimiter(policy.request_rate) if policy.request_rate else None
-    service = ProductService(settings, store)
-    service.bind_host_settings()
-    service.admission.validate()
+    try:
+        service = ProductService(settings, store)
+        service.profiles = ModelProfileCatalog.for_host(policy_file, service.settings, policy)
+        service.bind_host_settings()
+        service.admission.validate()
+    except Exception:
+        store.close()
+        raise
     store.settings_provider = lambda: service.settings
 
     @asynccontextmanager
@@ -157,6 +167,15 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
     @app.exception_handler(AgentFailure)
     async def domain_error(request, exc):
         code = exc.error.code
+        if request.url.path in {"/api/v1/models", "/api/v1/models/select"} and code in {
+            "WEB_MODEL_PROFILE",
+            "WEB_MODEL_PROFILE_UNCONFIGURED",
+            "WEB_MODEL_PROFILES_DISABLED",
+            "WEB_CONFIRMATION_REQUIRED",
+            "WEB_BUSY",
+        }:
+            status = {"WEB_BUSY": 409, "WEB_CONFIRMATION_REQUIRED": 422}.get(code, 403)
+            return response_error(code, exc.error.message, status)
         if request.url.path.startswith("/api/v1/drycleaning/") and code in {
             "P9_GOAL_LIMIT",
             "P9_LOCAL_REQUIRED",
@@ -332,11 +351,25 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
             conn.exec_driver_sql("SELECT 1 FROM execution.web_runs LIMIT 0")
         return {
             "status": "ready",
-            "mode": settings.llm_mode,
+            "mode": service.settings.llm_mode,
             "durable": True,
             "telemetry": policy.telemetry,
             "production_multi_tenant": False,
         }
+
+    @app.get("/api/v1/models", response_model=ModelProfilesView)
+    def models():
+        require_local_profiles(policy)
+        return service.list_profiles()
+
+    @app.post("/api/v1/models/select", response_model=ModelProfilesView)
+    def select_model(
+        request: ModelProfileSelect, idempotency_key: Annotated[IdempotencyKey, Header()]
+    ):
+        require_local_profiles(policy)
+        return service.select_profile(
+            request.profile_id, confirmed=request.confirmed, key=idempotency_key
+        )
 
     @app.post("/api/v1/uploads", response_model=UploadView)
     async def upload(
@@ -588,9 +621,10 @@ def create_app(*, policy=None, settings=None, dispatch=True, policy_file=None):
 
     @app.get("/api/v1/tasks/{id_}/trace", response_model=TraceView)
     def trace(id_: UUID, incoming: Request):
-        view, _ = run_async(service.inspect(str(id_), actor=incoming.state.actor_session_hash))
+        view, _, runtime = run_async(
+            service.inspect_with_settings(str(id_), actor=incoming.state.actor_session_hash)
+        )
         payload = store.run(str(id_))["payload"]
-        runtime = service.run_settings(payload)
         if view.execution_status is None:
             # A host-authorized outbox command may precede runtime registration.
             # No calls have been observed yet; do not fabricate a runtime record.

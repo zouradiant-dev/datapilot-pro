@@ -43,6 +43,9 @@ TaskStatus = Literal[
     "cancelled",
 ]
 IdempotencyKey = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{8,128}$")]
+ModelProfileId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,47}$")]
+ModelMode = Literal["fake", "live"]
+ModelProvider = Literal["openai_compatible", "deepseek"]
 
 
 def database_text(value: str) -> str:
@@ -354,6 +357,30 @@ class HealthView(DTO):
     durable: Literal[True]
     telemetry: str
     production_multi_tenant: Literal[False]
+
+
+class ModelProfileView(DTO):
+    id: ModelProfileId
+    label: str = Field(min_length=1, max_length=64)
+    llm_mode: ModelMode
+    model_provider: ModelProvider
+    model: str = Field(max_length=128)
+    endpoint_host: str = Field(max_length=260)
+    configured: bool
+    active: bool
+    description: str = Field(max_length=160)
+    billing_notice: str
+
+
+class ModelProfilesView(DTO):
+    active_profile_id: ModelProfileId
+    profiles: list[ModelProfileView]
+    profiles_file_name: Literal["model_profiles.json"] = "model_profiles.json"
+
+
+class ModelProfileSelect(DTO):
+    profile_id: ModelProfileId
+    confirmed: bool
 
 
 class DocumentIngested(DTO):

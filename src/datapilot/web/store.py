@@ -14,6 +14,7 @@ from datapilot.ingestion.common import digest
 from datapilot.persistence.backend import execute, json_value
 from datapilot.web import tenant_access
 from datapilot.web.config import STRUCTURE_CACHE_VERSION
+from datapilot.web.profiles import BUILTIN_PROFILE_IDS
 from datapilot.web.service_quota import ServiceQuota
 
 
@@ -159,22 +160,131 @@ class WebStore:
             }
         )
 
-    def publish_host_settings(self, settings):
+    def publish_host_settings(self, settings, *, profiles=None, disable_profiles=False):
         # Only the trusted API configuration lifecycle calls this; workers only compare.
         with self.transaction() as conn:
             if self.quota:
                 self.quota.publish(conn)
             else:
                 ServiceQuota.check_legacy(conn)
+            self._lock_owner(conn)
+            profile_id = None
+            if profiles is not None:
+                profile_id, settings = self.resolve_model_profile(profiles, settings, conn=conn)
+            elif disable_profiles and not self.policy.tenant:
+                execute(
+                    conn,
+                    "UPDATE execution.web_requests SET retired=true WHERE owner=:o "
+                    "AND idempotency_key='host_model_profile' AND operation='host_model_profile'",
+                    o=self.policy.owner,
+                )
+            self._put_host_record(
+                conn, "host_policy", "host_policy", self.host_settings_hash(settings)
+            )
+            return profile_id, settings
+
+    def _lock_owner(self, conn):
+        execute(
+            conn, "SELECT pg_advisory_xact_lock(hashtextextended(:o,6153))", o=self.policy.owner
+        )
+
+    def _put_host_record(self, conn, name, object_id, hashed):
+        execute(
+            conn,
+            "INSERT INTO execution.web_requests "
+            "(owner,idempotency_key,operation,body_hash,object_id,response) "
+            "VALUES (:o,:n,:n,:h,:id,'{}'::jsonb) "
+            "ON CONFLICT(owner,idempotency_key) DO UPDATE SET "
+            "body_hash=EXCLUDED.body_hash,object_id=EXCLUDED.object_id,retired=false",
+            o=self.policy.owner,
+            n=name,
+            h=hashed,
+            id=object_id,
+        )
+
+    def _model_profile(self, conn):
+        return execute(
+            conn,
+            "SELECT object_id,body_hash FROM execution.web_requests WHERE owner=:o "
+            "AND idempotency_key='host_model_profile' AND operation='host_model_profile' "
+            "AND NOT retired",
+            o=self.policy.owner,
+        ).one_or_none()
+
+    def resolve_model_profile(self, profiles, settings, *, conn=None):
+        with self.transaction() if conn is None else nullcontext(conn) as conn:
+            saved = self._model_profile(conn)
+            if saved is None:
+                return None, settings
+            profile_id, pinned_hash = saved
+            if profiles.configured(profile_id):
+                candidate = self.effective_settings(profiles.settings_for(profile_id))
+                if self.host_settings_hash(candidate) == pinned_hash:
+                    return profile_id, candidate
+            deny("RECOVERY_VERSION", "Saved model profile is unavailable or has changed")
+
+    def active_profile_id(self):
+        with self.transaction() as conn:
+            saved = self._model_profile(conn)
+            return saved.object_id if saved else None
+
+    def set_active_profile(self, profile_id, settings, *, current, key, confirmed):
+        if self.policy.tenant:
+            deny()
+        with self.transaction() as conn:
+            if self.quota:
+                self.quota.lock(conn)
+            else:
+                ServiceQuota.check_legacy(conn)
+            self._lock_owner(conn)
+            current_id, current_settings = current
+            self.check_host_settings(current_settings, conn=conn)
+            saved = self._model_profile(conn)
+            if (saved.object_id if saved else None) != current_id:
+                deny("RECOVERY_VERSION", "Current model profile changed")
+            selection = digest({"profile_id": profile_id, "confirmed": confirmed})
+            old = execute(
+                conn,
+                "SELECT operation,body_hash,retired FROM execution.web_requests "
+                "WHERE owner=:o AND idempotency_key=:k",
+                o=self.policy.owner,
+                k=key,
+            ).one_or_none()
+            if old:
+                if old.retired:
+                    deny("WEB_EXPIRED", "The original command has expired")
+                if (old.operation, old.body_hash) != ("model_select", selection):
+                    deny("WEB_IDEMPOTENCY_CONFLICT", "Key is bound to another request")
+                return False
+            if execute(
+                conn,
+                "SELECT EXISTS (SELECT 1 FROM execution.web_runs WHERE "
+                "owner=:o AND command_seq>processed_seq AND expires_at>now())",
+                o=self.policy.owner,
+            ).scalar_one():
+                deny("WEB_BUSY", "有任务正在执行中，请等待完成或取消后再切换模型 Profile")
             execute(
                 conn,
                 "INSERT INTO execution.web_requests "
                 "(owner,idempotency_key,operation,body_hash,object_id,response) "
-                "VALUES (:o,'host_policy','host_policy',:h,'host_policy','{}'::jsonb) "
-                "ON CONFLICT(owner,idempotency_key) DO UPDATE SET body_hash=EXCLUDED.body_hash",
+                "VALUES (:o,:k,'model_select',:h,:id,'{}'::jsonb)",
                 o=self.policy.owner,
-                h=self.host_settings_hash(settings),
+                k=key,
+                h=selection,
+                id=profile_id,
             )
+            hashed = self.host_settings_hash(settings)
+            self._put_host_record(conn, "host_model_profile", profile_id, hashed)
+            self._put_host_record(conn, "host_policy", "host_policy", hashed)
+            return True
+
+    def _host_policy_hash(self, conn):
+        return execute(
+            conn,
+            "SELECT body_hash FROM execution.web_requests WHERE owner=:o "
+            "AND idempotency_key='host_policy' AND operation='host_policy' FOR SHARE",
+            o=self.policy.owner,
+        ).scalar_one_or_none()
 
     def check_host_settings(self, settings, *, conn=None):
         with self.transaction() if conn is None else nullcontext(conn) as conn:
@@ -182,12 +292,7 @@ class WebStore:
                 self.quota.check(conn)
             else:
                 ServiceQuota.check_legacy(conn)
-            actual = execute(
-                conn,
-                "SELECT body_hash FROM execution.web_requests WHERE owner=:o "
-                "AND idempotency_key='host_policy' AND operation='host_policy' FOR SHARE",
-                o=self.policy.owner,
-            ).scalar_one_or_none()
+            actual = self._host_policy_hash(conn)
         if actual != self.host_settings_hash(settings):
             deny("RECOVERY_VERSION", "Current host policy differs; reauthorization is required")
 
@@ -494,6 +599,30 @@ class WebStore:
             return key
         return "tenant-" + digest({"subject": principal.subject, "key": key})
 
+    @staticmethod
+    def check_idempotency(key):
+        if (
+            not 8 <= len(key) <= 128
+            or not all(c.isalnum() or c in "_-" for c in key)
+            or key in {"host_policy", "host_model_profile"}
+        ):
+            deny("WEB_IDEMPOTENCY", "Use an 8-128 character idempotency key")
+
+    def check_task_profile(self, conn, payload):
+        if self.policy.tenant:
+            return
+        pinned_id = payload.get("model_profile_id")
+        saved = self._model_profile(conn)
+        if saved is None and pinned_id is None:
+            return
+        policy_hash = self._host_policy_hash(conn)
+        active_id = saved.object_id if saved and saved.body_hash == policy_hash else None
+        expected_id = None if active_id in BUILTIN_PROFILE_IDS else active_id
+        if pinned_id != expected_id or (
+            active_id and payload.get("host_policy_sha256", policy_hash) != policy_hash
+        ):
+            deny("RECOVERY_VERSION", "Current model profile differs from the task policy")
+
     def replay(self, key, operation, body, run_id=None):
         key = self._tenant_request_key(key)
         hashed = digest(
@@ -532,12 +661,7 @@ class WebStore:
         cache_actor=None,
     ):
         """Serialize identical requests and changes to one run in a single PG transaction."""
-        if (
-            not 8 <= len(key) <= 128
-            or not all(c.isalnum() or c in "_-" for c in key)
-            or key == "host_policy"
-        ):
-            deny("WEB_IDEMPOTENCY", "Use an 8-128 character idempotency key")
+        self.check_idempotency(key)
         principal = tenant_access.actor(self.policy.tenant, required=True)
         if (
             principal
@@ -556,9 +680,7 @@ class WebStore:
                 self.quota.lock(conn)
             else:
                 ServiceQuota.check_legacy(conn)
-            execute(
-                conn, "SELECT pg_advisory_xact_lock(hashtextextended(:o,6153))", o=self.policy.owner
-            )
+            self._lock_owner(conn)
             execute(
                 conn,
                 "SELECT pg_advisory_xact_lock(hashtextextended(:key,6154))",
@@ -577,6 +699,8 @@ class WebStore:
             if old:
                 if old["retired"]:
                     deny("WEB_EXPIRED", "The original command has expired")
+                if old["operation"] != operation:
+                    deny("WEB_IDEMPOTENCY_CONFLICT", "Key is bound to another request")
                 original = self.run(old["object_id"], conn)
                 if (old["operation"], old["body_hash"]) != (operation, hashed):
                     # Only the additive Web policy pin may differ on an upgrade retry.
@@ -610,6 +734,7 @@ class WebStore:
             ):
                 tenant_access.reject()
             if operation == "create":
+                self.check_task_profile(conn, payload)
                 if self.quota:
                     if payload.get("service_policy") != self.quota.binding:
                         deny("RECOVERY_IDENTITY", "Command must bind the trusted service policy")
@@ -637,6 +762,8 @@ class WebStore:
                 )
             else:
                 row = self.run(run_id, conn)
+                if operation != "cancel":
+                    self.check_task_profile(conn, row["payload"])
                 if row["cancel_requested"] and operation != "cancel":
                     deny("CANCELLED", "Accepted cancellation cannot be reversed")
                 if row["command_seq"] != row["processed_seq"]:

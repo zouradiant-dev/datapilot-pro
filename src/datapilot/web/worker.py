@@ -22,6 +22,7 @@ from datapilot.rag.contracts import RagScope
 from datapilot.reporting.contracts import ReportScope
 from datapilot.web.config import load_policy
 from datapilot.web.metric_cache import ReviewedMetric
+from datapilot.web.profiles import ModelProfileCatalog
 from datapilot.web.service import ProductService
 from datapilot.web.service_observation import observe_run
 from datapilot.web.service_quota import DOMAIN, ServiceQuota
@@ -125,11 +126,16 @@ async def _execute_one(settings, store, run_id, *, transport, fault, interrupt_a
                 store.check_host_settings(settings)
                 if not store.claim_service_command(run_id, seq):
                     return False
-                service = ProductService(current, store)
+                model_profile_id = (
+                    store.active_profile_id()
+                    if not store.policy.tenant and current.model_routing is None
+                    else None
+                )
+                service = ProductService(current, store, model_profile_id=model_profile_id)
                 if row["action"] != "cancel" and service.admission.enabled:
                     service.admission.check_run(run_id)
                 p = row["payload"]
-                runtime = service.run_settings(p)
+                runtime = settings if row["cancel_requested"] else service.run_settings(p)
                 backend = Backend(
                     settings.runtime_database_url.get_secret_value(), run_id, store.policy.owner
                 )
@@ -452,7 +458,14 @@ def main():
     with tenant_context(policy.tenant):
         store = WebStore(management_url("web"), policy)
     try:
-        completed = run_async(execute_one(Settings(), store, args.run_id))
+        settings = Settings()
+        if not policy.tenant:
+            settings = store.effective_settings(settings)
+            profiles = ModelProfileCatalog.for_host(args.host_file, settings, store.policy)
+            if profiles is not None:
+                _, settings = store.resolve_model_profile(profiles, settings)
+            store.settings_provider = lambda: settings
+        completed = run_async(execute_one(settings, store, args.run_id))
         if not completed:
             raise SystemExit(75)
     finally:

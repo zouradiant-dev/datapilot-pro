@@ -18,6 +18,8 @@ Schema、业务映射、指标定义和任务审核都需要明确的人工确�
 |---|---|---|
 | POST `/session` | HostBootstrap → SessionView | 发放 8 小时本地会话 |
 | GET `/health` | → HealthView | 检查 Web 元数据访问，标明 fake/live 与 Durable；完整数据库健康另用 CLI |
+| GET `/models` | → ModelProfilesView | 返回允许切换的宿主 Profile、当前选中项与费用提示 |
+| POST `/models/select` | ModelProfileSelect → ModelProfilesView | 绑定幂等键，切换后续任务的宿主 Profile |
 | POST `/uploads` | multipart file + ParseOptions JSON → UploadView | CSV/XLSX 有界解析；不返回业务原始行 |
 | POST `/samples` | → UploadView | 只读取仓库内固定合成 XLSX，仍需确认后入库 |
 | GET `/uploads/{id}` | → UploadView | owner、hash、TTL 检查后的画像与 Schema |
@@ -39,6 +41,14 @@ Schema、业务映射、指标定义和任务审核都需要明确的人工确�
 | GET `/tasks/{run}/trace` | → TraceView | 脱敏关联、真实已记录 latency/usage；不返回 SQL/Prompt/原文 |
 
 ## 任务、幂等与错误
+
+### 宿主模型 Profile
+
+可信本地宿主可在 `host.json` 同目录配置 `model_profiles.json`，也可通过宿主环境变量 `DATAPILOT_WEB_PROFILES_FILE` 指定路径。Live Profile 仅从宿主环境或本地 `.env` 读取密钥。目录响应只返回端点主机名或端口等显示字段。选择请求仅接受宿主预配置的 `profile_id` 和布尔值 `confirmed`，选择 Live 时必须显式传入 `true`。
+
+存在未处理命令时返回 `WEB_BUSY`。相同幂等键及请求只返回当前目录，异请求返回冲突。`host_model_profile` 与 `host_policy` 为内部保留键。新任务绑定当前配置，旧任务的批准和恢复继续核对原配置。已注册的历史任务可在原 Profile 仍可核验时只读查看。API 和 Worker 从宿主重建生效配置，已保存配置的身份校验失败时要求恢复原配置。
+
+隔离租户部署、已封存 Live 准入和使用 P11 持久模型路由的宿主拒绝这两个接口。模型路由和服务配额继续使用现有宿主策略。
 
 ### P6C.1 交互索引（chat-v1）
 

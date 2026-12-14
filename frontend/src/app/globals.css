@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: oklch(0.985 0.003 250);
+  --foreground: oklch(0.185 0.015 260);
+  --sidebar: oklch(0.966 0.004 250);
+  --sidebar-foreground: oklch(0.24 0.014 260);
+  --sidebar-border: oklch(0.905 0.006 250);
+  --sidebar-accent: oklch(0.935 0.010 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.185 0.015 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.185 0.015 260);
+  --primary: oklch(0.47 0.165 258);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.005 250);
+  --secondary-foreground: oklch(0.25 0.015 260);
+  --muted: oklch(0.958 0.004 250);
+  --muted-foreground: oklch(0.49 0.012 255);
+  --accent: oklch(0.945 0.018 258);
+  --accent-foreground: oklch(0.35 0.12 258);
+  --destructive: oklch(0.55 0.21 25);
+  --border: oklch(0.912 0.006 250);
+  --input: oklch(0.89 0.007 250);
+  --ring: oklch(0.55 0.15 258);
+}
+
+@theme inline {
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+}
+
+@layer base {
+  body { @apply m-0 bg-background font-sans text-sm text-foreground antialiased; }
+  button, select, summary { @apply cursor-pointer; }
+  button:disabled { @apply cursor-not-allowed; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  ::selection { @apply bg-accent text-accent-foreground; }
+}
+
+@layer components {
+  .surface { @apply rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)]; }
+  .field { @apply min-w-0 rounded-lg border border-input bg-white px-3 py-2 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.03)] disabled:opacity-55; }
+  .form-label { @apply grid min-w-0 gap-1.5 text-sm font-medium text-slate-700; }
+  .page-content { @apply mx-auto w-full max-w-7xl px-4 py-7 sm:px-8 sm:py-10; }
+  .table-wrap { @apply max-w-full overflow-x-auto rounded-lg border border-border; }
+  .data-table { @apply w-full border-collapse text-left text-xs tabular-nums; }
+  .data-table th { @apply bg-secondary px-3 py-2.5 font-semibold whitespace-nowrap; }
+  .data-table td { @apply border-t border-border px-3 py-2.5 align-top; }
+  .json-editor { @apply min-h-36 w-full min-w-0 resize-y rounded-lg border border-input bg-white px-3 py-2 font-mono text-xs leading-relaxed; }
+  .report-markdown { @apply min-w-0 space-y-4 break-words leading-relaxed; }
+  .report-markdown :is(h1,h2,h3,h4) { @apply mt-5 font-semibold tracking-tight; }
+  .report-markdown h1 { @apply text-xl; }
+  .report-markdown h2 { @apply text-lg; }
+  .report-markdown ul { @apply list-disc space-y-1 pl-6; }
+  .report-markdown ol { @apply list-decimal space-y-1 pl-6; }
+  .report-markdown blockquote { @apply border-l-2 border-input pl-3 text-muted-foreground; }
+  .report-markdown code { @apply rounded bg-secondary px-1 py-0.5 font-mono text-xs; }
+  .report-markdown pre { @apply overflow-x-auto rounded-lg bg-secondary p-3; }
+}
+
+.hero-grid {
+  background-image: radial-gradient(oklch(0.72 0.045 258 / 0.38) 0.8px, transparent 0.8px);
+  background-size: 19px 19px;
+  mask-image: radial-gradient(ellipse 65% 65% at 50% 34%, black, transparent 83%);
+}

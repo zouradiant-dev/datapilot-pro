@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from threading import Lock
 from uuid import uuid4
 
 from datapilot.contracts import AgentFailure
@@ -26,6 +27,7 @@ from datapilot.semantics.registry import RegistryStore
 from datapilot.web.admission import AdmissionGate
 from datapilot.web.config import STRUCTURE_CACHE_VERSION, private_directory
 from datapilot.web.contracts import CitationView, ErrorInfo, MetricFact, ReportView, TaskView
+from datapilot.web.profiles import BUILTIN_PROFILE_IDS, ModelProfileCatalog
 from datapilot.web.store import dataset_payload, deny
 
 DRYCLEANING_PURPOSE = "drycleaning"
@@ -229,30 +231,72 @@ def report_view(run_id, report):
 
 
 class ProductService:
-    def __init__(self, settings, store):
-        self._settings, self.store, self.policy = (
-            store.effective_settings(settings),
-            store,
-            store.policy,
-        )
+    def __init__(self, settings, store, *, model_profile_id=None):
+        self.store, self.policy = store, store.policy
+        self.profiles: ModelProfileCatalog | None = None
+        self._model_state = (model_profile_id, store.effective_settings(settings))
+        self._profile_lock = Lock()
         self._host_bound = False
-        self.admission = AdmissionGate(self.policy, store, self._settings)
+        self.admission = AdmissionGate(self.policy, store, self.settings)
 
     @property
     def settings(self):
-        return self._settings
+        return self._model_state[1]
+
+    @property
+    def active_profile_id(self):
+        return self._model_state[0] or self.profiles.default_id
 
     @settings.setter
     def settings(self, value):
-        value = self.store.effective_settings(value)
-        if self._host_bound:
-            self.store.publish_host_settings(value)
-        self._settings = value
-        self.admission.update_settings(value)
+        with self._profile_lock:
+            value = self.store.effective_settings(value)
+            profile_id = self._model_state[0] if value.model_routing is None else None
+            if self._host_bound:
+                self.store.publish_host_settings(
+                    value, disable_profiles=value.model_routing is not None
+                )
+            self._model_state = (profile_id, value)
+            self.admission.update_settings(value)
 
     def bind_host_settings(self):
-        self.store.publish_host_settings(self.settings)
+        self._model_state = self.store.publish_host_settings(
+            self.settings, profiles=self.profiles, disable_profiles=self.profiles is None
+        )
+        self.admission.update_settings(self.settings)
         self._host_bound = True
+
+    def list_profiles(self):
+        return self._profile_catalog().view(self.active_profile_id)
+
+    def _profile_catalog(self):
+        if self.profiles is None or self.settings.model_routing is not None:
+            deny("WEB_MODEL_PROFILES_DISABLED", "当前宿主策略禁用模型 Profile 切换")
+        return self.profiles
+
+    def select_profile(self, profile_id, *, confirmed, key):
+        self.store.check_idempotency(key)
+        with self._profile_lock:
+            catalog = self._profile_catalog()
+            profile = catalog.get(profile_id)
+            if profile is None:
+                deny("WEB_MODEL_PROFILE", "未找到宿主预配置的模型 Profile")
+            if not catalog.configured(profile_id):
+                deny("WEB_MODEL_PROFILE_UNCONFIGURED", "请先在宿主配置该 Profile 的模型密钥")
+            if profile.llm_mode == "live" and not confirmed:
+                deny("WEB_CONFIRMATION_REQUIRED", "请确认后续新任务将产生模型 API 费用")
+            current = self.store.effective_settings(catalog.settings_for(self.active_profile_id))
+            if self.store.host_settings_hash(current) != self.store.host_settings_hash(
+                self.settings
+            ):
+                deny("RECOVERY_VERSION", "Reload current host settings before switching profiles")
+            candidate = self.store.effective_settings(catalog.settings_for(profile_id))
+            if self.store.set_active_profile(
+                profile_id, candidate, current=self._model_state, key=key, confirmed=confirmed
+            ):
+                self._model_state = (profile_id, candidate)
+                self.admission.update_settings(candidate)
+            return self.list_profiles()
 
     def upload(self, data, name, options=None, *, purpose=None):
         safe_name(name, {".xlsx"} if purpose == "drycleaning" else {".csv", ".xlsx"})
@@ -322,10 +366,10 @@ class ProductService:
             deny("WEB_SOURCE_CHANGED", "报表授权或已审阅口径已变化，请重新选择。")
         return adoption
 
-    async def dataset(self, id_, version, *, purpose=None):
+    async def dataset(self, id_, version, *, purpose=None, settings=None):
         p = self.store.dataset(id_, version, purpose=purpose)
         scope = DatasetScope(bindings=[DatasetBinding(dataset_id=id_, version=version)])
-        async with dataset_session(self.settings, scope) as tools:
+        async with dataset_session(self.settings if settings is None else settings, scope) as tools:
             schema = await tools.schema(id_)
         if schema.model_dump(mode="json") != p["schema"]:
             deny("WEB_SOURCE_CHANGED", "Authorized Dataset snapshot changed")
@@ -476,6 +520,7 @@ class ProductService:
             )
         if request.documents and request.documents.purpose is None and not allow_unconfirmed:
             deny("DOCUMENT_CONFIRMATION_REQUIRED", "请先确认文档用途；不会自动推断为总结")
+        profile_id, settings = self._model_state
         bindings, sources, contexts = {}, {}, []
         if drycleaning_source:
             dataset_id, version = adoption["dataset_id"], adoption["dataset_version"]
@@ -490,7 +535,7 @@ class ProductService:
                 for m in request.metrics
             ):
                 deny("METRIC_CONFIRMATION_REQUIRED", "Host review of metric policy is required")
-            async with metric_session(self.settings, DatasetScope(bindings=[b])) as tools:
+            async with metric_session(settings, DatasetScope(bindings=[b])) as tools:
                 schema = await tools.schema(dataset_id)
                 if (
                     schema.model_dump(mode="json") != granted["schema"]
@@ -503,7 +548,7 @@ class ProductService:
             sources[dataset_id] = schema.source_sha256
         else:
             for metric in request.metrics:
-                p = await self.dataset(metric.dataset_id, metric.dataset_version)
+                p = await self.dataset(metric.dataset_id, metric.dataset_version, settings=settings)
                 b = DatasetBinding(dataset_id=metric.dataset_id, version=metric.dataset_version)
                 if metric.dataset_id in bindings and bindings[metric.dataset_id] != b:
                     deny("WEB_SCOPE", "One Dataset version per run is required")
@@ -516,7 +561,7 @@ class ProductService:
                     for m in p["metrics"]
                 ):
                     deny("METRIC_CONFIRMATION_REQUIRED", "Host review of metric policy is required")
-                async with metric_session(self.settings, DatasetScope(bindings=[b])) as tools:
+                async with metric_session(settings, DatasetScope(bindings=[b])) as tools:
                     contexts.append((await tools.context(metric)).context_sha256)
         doc_goal, rag = None, None
         if request.documents:
@@ -536,7 +581,7 @@ class ProductService:
                     deny("WEB_SCOPE", "Choose a current host-authorized document index")
                 if not request.metrics:
                     c = matches[0]
-                    p = await self.dataset(c["dataset_id"], c["dataset_version"])
+                    p = await self.dataset(c["dataset_id"], c["dataset_version"], settings=settings)
                     b = DatasetBinding(dataset_id=c["dataset_id"], version=c["dataset_version"])
                     if b.dataset_id in bindings and bindings[b.dataset_id] != b:
                         deny("WEB_SCOPE", "One Dataset version per run is required")
@@ -580,8 +625,13 @@ class ProductService:
             "rag_scope": rag.model_dump(mode="json") if rag else None,
             "sources": sources,
             "contexts": contexts,
-            "host_policy_sha256": self.store.host_settings_hash(self.settings),
-            "settings": planner_settings(self.settings, report_payload).execution_policy(),
+            "host_policy_sha256": self.store.host_settings_hash(settings),
+            "settings": planner_settings(settings, report_payload).execution_policy(),
+            **(
+                {"model_profile_id": profile_id}
+                if profile_id is not None and profile_id not in BUILTIN_PROFILE_IDS
+                else {}
+            ),
             **({"drycleaning_source": drycleaning_source} if drycleaning_source else {}),
             **({"service_policy": self.store.quota.binding} if self.store.quota else {}),
             **(
@@ -661,6 +711,11 @@ class ProductService:
             self.store.check_host_settings(self.settings, conn=conn)
             row = self.store.run(id_, conn)
             self.store.check_tenant_run(conn, row)
+            self.store.check_task_profile(conn, row["payload"])
+        await self._recheck_run(id_, row)
+        return row
+
+    async def _recheck_run(self, id_, row):
         p = row["payload"]
         drycleaning_source = p.get("drycleaning_source")
         if drycleaning_source:
@@ -719,7 +774,6 @@ class ProductService:
             fresh.pop("host_policy_sha256")
         if fresh != p:
             deny("RECOVERY_VERSION", "Host policy or confirmed scope changed")
-        return row
 
     def ensure_no_unknown(self, run_id):
         backend = Backend(
@@ -763,20 +817,60 @@ class ProductService:
         finally:
             backend.close()
 
-    async def inspect(self, id_, *, actor=None):
-        row = await self.authorize_run(id_)
-        p = row["payload"]
+    def _registered_run(self, id_):
         backend = Backend(
             self.settings.runtime_database_url.get_secret_value(), id_, self.policy.owner
         )
         try:
             with backend.engine.connect() as conn:
-                exists = execute(
-                    conn, "SELECT 1 FROM execution.runs WHERE run_id=:run", run=id_
-                ).first()
+                return (
+                    execute(conn, "SELECT 1 FROM execution.runs WHERE run_id=:run", run=id_).first()
+                    is not None
+                )
         finally:
             backend.close()
-        if not exists:
+
+    async def _authorize_read(self, id_):
+        try:
+            return await self.authorize_run(id_), self
+        except AgentFailure as exc:
+            if exc.error.code != "RECOVERY_VERSION" or self.profiles is None:
+                raise
+            profile_id, current = self._model_state
+            active = profile_id or self.profiles.default_id
+            if not self.profiles.configured(active) or self.store.host_settings_hash(
+                self.store.effective_settings(self.profiles.settings_for(active))
+            ) != self.store.host_settings_hash(current):
+                raise
+            with self.store.transaction() as conn:
+                self.store.check_host_settings(current, conn=conn)
+                row = self.store.run(id_, conn)
+            p = row["payload"]
+            for profile in self.profiles.view(active).profiles:
+                id_pin = None if profile.id in BUILTIN_PROFILE_IDS else profile.id
+                if profile.active or not profile.configured or p.get("model_profile_id") != id_pin:
+                    continue
+                historical = ProductService(
+                    self.profiles.settings_for(profile.id), self.store, model_profile_id=profile.id
+                )
+                if self.store.host_settings_hash(historical.settings) != p.get(
+                    "host_policy_sha256"
+                ):
+                    continue
+                if not historical._registered_run(id_):
+                    break
+                await historical._recheck_run(id_, row)
+                return row, historical
+            raise
+
+    async def inspect(self, id_, *, actor=None):
+        view, report, _ = await self.inspect_with_settings(id_, actor=actor)
+        return view, report
+
+    async def inspect_with_settings(self, id_, *, actor=None):
+        row, authorized = await self._authorize_read(id_)
+        p = row["payload"]
+        if not authorized._registered_run(id_):
             if actor is not None:
                 self.store.confirm_tenant_read(id_, actor)
             error = row["last_error"]
@@ -789,7 +883,7 @@ class ProductService:
                 if error
                 else "pending"
             )
-            return TaskView(
+            view = TaskView(
                 run_id=id_,
                 status=status,
                 usage={} if status == "cancelled" else None,
@@ -799,10 +893,12 @@ class ProductService:
                 requested_metrics=ReportScope.model_validate_json(
                     json.dumps(p["report_scope"])
                 ).metrics,
-            ), None
+            )
+            return view, None, authorized.run_settings(p)
         _, generations = self.check_dispatch_authority(id_, p)
+        runtime = authorized.run_settings(p)
         observed = await inspect_run(
-            self.run_settings(p),
+            runtime,
             id_,
             self.policy.owner,
             p["question"],
@@ -876,7 +972,7 @@ class ProductService:
             }
             for r in s.get("results", {}).values()
         ]
-        return TaskView(
+        view = TaskView(
             run_id=id_,
             status=status,
             execution_status=s.get("status"),
@@ -895,4 +991,5 @@ class ProductService:
             requested_metrics=ReportScope.model_validate_json(
                 json.dumps(p["report_scope"])
             ).metrics,
-        ), report
+        )
+        return view, report, runtime
